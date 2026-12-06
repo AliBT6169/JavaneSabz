@@ -8,8 +8,6 @@ use App\Http\Requests\Admin\Attribute\AttributeUpdateRequest;
 use App\Http\Resources\Admin\Attribute\AttributeEditResource;
 use App\Http\Resources\Admin\Attribute\AttributeResource;
 use App\Models\Attribute;
-use App\Models\Brand;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
@@ -19,6 +17,7 @@ class AttributeController extends Controller
     public function index()
     {
         $attributes = AttributeResource::collection(Attribute::latest()->paginate(10));
+
         return Inertia::render('Admin/pages/Attributes/index', ['Attributes' => $attributes]);
     }
 
@@ -31,53 +30,36 @@ class AttributeController extends Controller
     {
         $image = $request->file('image');
         $URL = '/images/attributes/';
-        $iconName = time() . '.' . $image->getClientOriginalExtension();
+        $iconName = time().'.'.$image->getClientOriginalExtension();
         $image->move(public_path('images/attributes/'), $iconName);
         $attribute = Attribute::create([
             'name' => $request->name,
             'slug' => $request->name,
-            'icon' => $URL . $iconName,
+            'icon' => $URL.$iconName,
             'description' => $request->description,
-            'is_active' => $request->is_active
+            'is_active' => $request->is_active,
         ]);
-//        attach brands
-        if ($request->brand != null)
-            foreach ($request->brand as $brandId) {
-                $brand = Brand::whereId($brandId)->first();
-                $attribute->brands()->attach($brand);
-            }
-//        attach categories
-        if ($request->category != null)
-            foreach ($request->category as $categoryId) {
-                $category = Brand::whereId($categoryId)->first();
-                $attribute->categories()->attach($category);
-            }
-//        attach products
-        if ($request->product != null)
-            foreach ($request->product as $productId) {
-                $product = Brand::whereId($productId)->first();
-                $attribute->products()->attach($product);
-            }
-//        attach product variations
-        if ($request->product_variation != null)
-            foreach ($request->product_variation as $product_variationId) {
-                $product_variation = Brand::whereId($product_variationId)->first();
-                $attribute->product_variations()->attach($product_variation);
-            }
+        $attribute->brands()->sync($request->input('brand', []));
+        $attribute->categories()->sync($request->input('category', []));
+        $attribute->products()->sync($request->input('product', []));
+        $attribute->product_variations()->sync($request->input('product_variation', []));
+
         return response()->json($attribute, 201);
     }
 
     public function toggle(int $id)
     {
         Attribute::whereId($id)->update([
-            'is_active' => DB::raw('NOT is_active')
+            'is_active' => DB::raw('NOT is_active'),
         ]);
+
         return response()->json('عملیات موفقیت آمیز بود!', 200);
     }
 
     public function edit(int $id)
     {
         $attribute = Attribute::whereId($id)->first();
+
         return Inertia::render('Admin/pages/Attributes/edit', ['attributeData' => AttributeEditResource::make($attribute)]);
     }
 
@@ -86,13 +68,14 @@ class AttributeController extends Controller
         $attribute = Attribute::whereId($request->id)->first();
         $URL = $attribute->icon;
         if ($request->hasFile('image')) {
-            if (File::exists(public_path($attribute->icon)))
+            if (File::exists(public_path($attribute->icon))) {
                 unlink(public_path($attribute->icon));
+            }
             $image = $request->file('image');
-            $imageName = time() . '.' . $image->getClientOriginalExtension();
+            $imageName = time().'.'.$image->getClientOriginalExtension();
             $URL = '/images/attributes/';
             $image->move(public_path($URL), $imageName);
-            $URL = $URL . $imageName;
+            $URL = $URL.$imageName;
         }
         $attribute->update([
             'name' => $request->name,
@@ -105,14 +88,16 @@ class AttributeController extends Controller
         $attribute->products()->sync($request->product);
         $attribute->categories()->sync($request->category);
         $attribute->product_variations()->sync($request->product_variation);
+
         return response()->json('موفقیت آمیز بود', 201);
     }
 
     public function destroy(int $id)
     {
         $attribute = Attribute::whereId($id)->first();
-        if (File::exists(public_path($attribute->icon)))
+        if (File::exists(public_path($attribute->icon))) {
             File::delete(public_path($attribute->icon));
+        }
         $attribute->brands()->detach();
         $attribute->categories()->detach();
         $attribute->products()->detach();

@@ -33,6 +33,7 @@ class AttributeEditResource extends JsonResource
         foreach ($data as $item) {
             $ides[] = $item->id;
         }
+
         return $ides;
     }
 }

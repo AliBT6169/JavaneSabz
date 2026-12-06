@@ -2,18 +2,18 @@
 
 namespace App\Models;
 
-use App\Models\BuyCart\BuyCart;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class Transaction extends Model
 {
     use HasFactory;
 
+    protected $casts = ['resolved_at' => 'datetime', 'status' => 'integer', 'amount_rial' => 'integer', 'verified_at' => 'datetime'];
+
     protected $table = 'transactions';
+
     protected $fillable = [
         'id',
         'user_id',
@@ -21,28 +21,18 @@ class Transaction extends Model
         'track_id',
         'gateway_name',
         'status',
+        'amount_rial', 'verified_at', 'gateway_reference',
+        'resolved_at', 'resolved_by', 'resolution', 'resolution_reference',
         'created_at',
     ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
-    }
-
-    public static function Creator($request)
-    {
-        $data = self::create([
-            'user_id' => $request['id'] ?? Auth::id(),
-            'order_id' => $request['order_id'],
-            'gateway_name' => $request['gateway_name'] ?? 'zibal',
-            'status' => $request['status'] ?? 0,
-            'track_id' => $request['trackId'] ?? null,
-        ]);
-        return $data;
     }
 }

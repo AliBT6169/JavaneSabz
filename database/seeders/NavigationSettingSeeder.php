@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\NavBarSetting;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class NavigationSettingSeeder extends Seeder
@@ -13,35 +12,35 @@ class NavigationSettingSeeder extends Seeder
      */
     public function run(): void
     {
-        NavBarSetting::create([
+        NavBarSetting::firstOrCreate(['title' => 'خانه'], [
             'title' => 'خانه',
             'link' => 'index',
             'icon' => 'home',
             'queue' => 0,
         ]);
-        NavBarSetting::create([
+        NavBarSetting::firstOrCreate(['title' => 'محصولات'], [
             'title' => 'محصولات',
             'link' => 'products.showAll',
             'icon' => 'strawberry',
             'queue' => 1,
         ]);
-        NavBarSetting::create([
+        NavBarSetting::firstOrCreate(['title' => 'دسته بندی ها'], [
             'title' => 'دسته بندی ها',
             'icon' => 'indexCategories',
             'queue' => 2,
         ]);
-        NavBarSetting::create([
+        NavBarSetting::firstOrCreate(['title' => 'درباره ما'], [
             'title' => 'درباره ما',
             'link' => 'about-us',
             'icon' => 'about',
             'queue' => 3,
         ]);
-        NavBarSetting::create([
+        NavBarSetting::firstOrCreate(['title' => 'تماس با ما'], [
             'title' => 'تماس با ما',
             'icon' => 'tell',
             'queue' => 4,
         ]);
-        NavBarSetting::create([
+        NavBarSetting::firstOrCreate(['title' => 'وبلاگ'], [
             'title' => 'وبلاگ',
             'icon' => 'blog',
             'link' => 'blogs',

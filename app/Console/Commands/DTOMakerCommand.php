@@ -32,11 +32,12 @@ class DTOMakerCommand extends Command
         $name = Str::studly(end($fullPath));
         $pathDir = 'DTOs\\';
         for ($i = 0; $i < count($fullPath) - 1; $i++) {
-            $pathDir .= $fullPath[$i] . '\\';
+            $pathDir .= $fullPath[$i].'\\';
         }
         $path = app_path("{$pathDir}{$name}.php");
         if (File::exists($path)) {
-            $this->error("DTO already exists!");
+            $this->error('DTO already exists!');
+
             return;
         }
         File::ensureDirectoryExists(app_path($pathDir));

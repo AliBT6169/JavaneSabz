@@ -6,14 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Facades\Auth;
-
 
 class Address extends Model
 {
     use HasFactory;
 
     protected $table = 'addresses';
+
     protected $fillable = [
         'id',
         'address',
@@ -39,13 +38,13 @@ class Address extends Model
     public static function addressStore(int $id, string $address, int $city_id, string $postcode, $type)
     {
 
-        if (self::where('addressable_id', $id)->where('addressable_type', $type)->exists())
+        if (self::where('addressable_id', $id)->where('addressable_type', $type)->exists()) {
             self::where('addressable_id', $id)->where('addressable_type', $type)->update([
                 'address' => $address,
                 'city_id' => $city_id,
                 'postcode' => $postcode,
             ]);
-        else
+        } else {
             self::create([
                 'addressable_id' => $id,
                 'addressable_type' => $type,
@@ -53,5 +52,6 @@ class Address extends Model
                 'city_id' => $city_id,
                 'postcode' => $postcode,
             ]);
+        }
     }
 }

@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\Course\CourseStoreRequest;
 use App\Http\Requests\Course\AddMediaToCourseRequest;
 use App\Http\Resources\Admin\Courses\CourseResource;
 use App\Models\Course;
 use App\Services\CourseService;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,6 +20,7 @@ class CourseController extends Controller
     public function index(): Response
     {
         $courses = CourseResource::collection($this->courseService->getWithPagination(5));
+
         return Inertia::render('Admin/pages/Courses/index', ['courses' => $courses]);
     }
 
@@ -34,38 +32,63 @@ class CourseController extends Controller
     public function store(CourseStoreRequest $request)
     {
         $validated = $request->validated();
-        if ($this->courseService->createCourse($validated))
+        if ($this->courseService->createCourse($validated)) {
             return response()->json([
                 'success' => true,
             ]);
-        else abort(500);
+        } else {
+            abort(500);
+        }
     }
 
     public function show(int $id): Response
     {
         $course = $this->courseService->findById($id);
-        if (!$course)
+        if (! $course) {
             abort(404);
+        }
+
         return Inertia::render('CourseShow', ['course' => CourseResource::make($course)]);
     }
 
-    public function publicPages()
-    {
+    public function publicPages() {}
 
+    public function edit(int $id): Response
+    {
+        return Inertia::render('Admin/pages/Courses/edit', ['course' => CourseResource::make(Course::findOrFail($id))]);
+    }
+
+    public function update(\App\Http\Requests\Admin\Course\CourseUpdateRequest $request)
+    {
+        $data = $request->validated();
+        $this->courseService->save($data, (int) $data['id']);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function search(string $word): Response
+    {
+        abort_if(mb_strlen($word) > 100, 422);
+
+        return Inertia::render('Admin/pages/Courses/index', ['courses' => CourseResource::collection(Course::where('title', 'like', '%'.$word.'%')->latest()->paginate(5))]);
     }
 
     public function destroy(int $id): \Illuminate\Http\Response
     {
-        if ($this->courseService->delete($id))
+        if ($this->courseService->delete($id)) {
             return response()->noContent();
-        else abort(500);
+        } else {
+            abort(500);
+        }
     }
 
     public function increaseView(int $id): \Illuminate\Http\Response
     {
-        if ($this->courseService->increaseView($id))
+        if ($this->courseService->increaseView($id)) {
             return response()->noContent();
-        else abort(500);
+        } else {
+            abort(500);
+        }
 
     }
 
@@ -73,6 +96,7 @@ class CourseController extends Controller
     {
         $validated = $request->validated();
         $mediaPath = $this->courseService->addMedia($validated);
+
         return response()->json([
             'success' => true,
             'type' => $validated['type'],

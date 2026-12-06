@@ -10,7 +10,7 @@ import {useWindowSize} from "@vueuse/core";
 const show_profile = markRaw(showProfile);
 const buyCart = markRaw(BuyCart);
 const favorite = markRaw(Favorite);
-// const productShow = markRaw(ProductShow);
+const productShow = markRaw(ProductShow);
 
 const connectUsModalVisibility = ref(false);
 const profileSidebar = ref(true);

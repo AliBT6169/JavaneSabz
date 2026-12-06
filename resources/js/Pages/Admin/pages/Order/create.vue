@@ -9,11 +9,13 @@ import {useToast} from "vue-toastification";
 import AdminOrderItemsModal from "@/Pages/Admin/Components/AdminOrderItemsModal.vue";
 import AdminAddress from "@/Pages/Admin/Components/Admin-Address.vue";
 import SelectOrderUserModal from "@/Pages/Admin/pages/Order/SelectOrderUserModal.vue";
-import {deliveryAmountHelper} from "@/Pages/Admin/Components/Helpers/deliveryAmountHelper.js";
+
 import AdminCheckBoxInput from "@/Pages/Admin/Components/adminCheckBoxInput.vue";
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
 const form = ref({
+    manual_payment_confirmed: false,
+    payment_reference: '',
     status: -1,
     coupon_amount: 0,
     address: null,
@@ -30,29 +32,27 @@ const coupon_amount = ref(0);
 const paying_amount = ref(0);
 const products = ref([]);
 
-const payAmountChanged = () => {
-    paying_amount.value = total_amount.value + delivery_amount.value - form.value.coupon_amount;
-    VAT.value = paying_amount.value * 15 / 100;
-    paying_amount.value += VAT.value;
-}
-const productSelection = async (e) => {
-    products.value = e === null ? products.value : e;
-    delivery_amount.value = 0;
-    total_amount.value = 0;
-    VAT.value = 0;
-    paying_amount.value = 0;
-    if (products.value.length > 0) {
-        products.value.map((item) => {
-            delivery_amount.value += item.delivery_amount * item.order_quantity;
-            total_amount.value += item.sale_price * item.order_quantity;
-        });
-        if (form.value.city !== null)
-            delivery_amount.value = await deliveryAmountHelper(form.value.city, delivery_amount.value);
-        paying_amount.value = total_amount.value + delivery_amount.value - form.value.coupon_amount;
-        VAT.value = paying_amount.value * 15 / 100;
-        paying_amount.value += VAT.value;
+let quoteSequence = 0;
+const payAmountChanged = () => productSelection(null);
+const productSelection = async (items) => {
+    products.value = items === null ? products.value : items;
+    const sequence = ++quoteSequence;
+    if (!products.value.length) {
+        total_amount.value = delivery_amount.value = VAT.value = paying_amount.value = 0;
+        return;
     }
-}
+    try {
+        const {data} = await axios.post(route('admin.orders.quote'), {
+            city: form.value.city, coupon_amount: Math.trunc(Number(form.value.coupon_amount) || 0),
+            items: products.value.map(item => ({id: item.id, order_quantity: Number(item.order_quantity)})),
+        });
+        if (sequence !== quoteSequence) return;
+        total_amount.value = data.total_amount;
+        delivery_amount.value = data.delivery_amount;
+        VAT.value = data.VAT;
+        paying_amount.value = data.paying_amount;
+    } catch (error) { useToast().error(error.response?.data?.message || 'محاسبه مبلغ انجام نشد.'); }
+};
 const sendData = async () => {
     const content = {
         component: ToastWarning,
@@ -97,6 +97,11 @@ const sendData = async () => {
     <Layout>
         <LoadingComponent :loading="loading"/>
         <form @submit.prevent="sendData">
+            <div v-if="form.status >= 0" class="p-4 space-y-3">
+                <p>در صورت ثبت پرداخت دستی، شناسه رسید و تأیید دریافت واقعی وجه لازم است.</p>
+                <input v-model="form.payment_reference" placeholder="شناسه رسید پرداخت" maxlength="100" class="text-black"/>
+                <label class="block"><input type="checkbox" v-model="form.manual_payment_confirmed"/> دریافت وجه را بررسی و تأیید می‌کنم.</label>
+            </div>
             <div
                 class="space-y-6 py-4 *:w-full *:h-fit md:space-y-0 md:flex md:flex-wrap md:items-center md:justify-center md:gap-5 *:md:w-[45%]">
                 <admin-address v-model="form.city" @update:modelValue="productSelection(null)"/>
@@ -116,8 +121,6 @@ const sendData = async () => {
                         <option :selected="form.status===0" value="0">در انتظار تایید</option>
                         <option :selected="form.status===1" value="1">در انتظار آماده سازی</option>
                         <option :selected="form.status===2" value="2">ارسال شده</option>
-                        <option :selected="form.status===3" value="3">مرجوع شده</option>
-                        <option :selected="form.status===4" value="4">لغو شده</option>
                     </select>
                 </div>
                 <div class="adminOrderEditItems">

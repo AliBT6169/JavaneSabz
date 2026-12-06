@@ -17,6 +17,10 @@
 /public/images/attributes
 /storage/*.key
 /storage/pail
+/storage/framework/testing
+/storage/backups
+/.pint.cache
+/.artifacts
 /vendor
 .env
 .env.backup

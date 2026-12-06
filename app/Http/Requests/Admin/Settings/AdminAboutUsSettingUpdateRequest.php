@@ -26,11 +26,12 @@ class AdminAboutUsSettingUpdateRequest extends FormRequest
             'owner_name' => 'required|string|max:50',
             'description' => 'required|string|max:1000',
             'store_image' => ['required', function ($attribute, $value, $fail) {
-                if (is_string($value))
+                if (is_string($value)) {
                     return;
+                }
                 if (request()->hasFile($attribute)) {
                     $file = request()->file($attribute);
-                    if (!$file->isValid() || !str_starts_with($file->getMimeType(), 'image')) {
+                    if (! $file->isValid() || ! str_starts_with($file->getMimeType(), 'image')) {
                         $fail('فایل ارسالی باید تصویر باشد');
                     }
                 } else {
@@ -38,11 +39,12 @@ class AdminAboutUsSettingUpdateRequest extends FormRequest
                 }
             }, 'max:2048'],
             'owner_image' => ['required', function ($attribute, $value, $fail) {
-                if (is_string($value))
+                if (is_string($value)) {
                     return;
+                }
                 if (request()->hasFile($attribute)) {
                     $file = request()->file($attribute);
-                    if (!$file->isValid() || !str_starts_with($file->getMimeType(), 'image')) {
+                    if (! $file->isValid() || ! str_starts_with($file->getMimeType(), 'image')) {
                         $fail('فایل ارسالی باید تصویر باشد');
                     }
                 } else {

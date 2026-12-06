@@ -20,8 +20,10 @@ class SMSRepository implements smsRepositoryInterface
         $sms = $this->model::create([
             'message' => $message,
         ]);
-        if ($sms)
+        if ($sms) {
             return true;
+        }
+
         return false;
     }
 

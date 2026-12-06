@@ -4,8 +4,10 @@ import PanelInput from "@/Pages/Components/Panel/panel-input.vue";
 import {onMounted, ref} from "vue";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 import axios from "axios";
+import {useToast} from 'vue-toastification';
+import {errorMessage} from '@/Pages/Components/Helper/requestError.js';
 import AddressSelectOptionBt from "@/Pages/Components/Form/addressSelectOptionBT.vue";
-import heic2any from "heic2any";
+
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
 const store = useAuthStore();
@@ -14,16 +16,22 @@ const loading = ref(false);
 
 const form = ref({
     id: userInfo.value.id,
+    marketing_sms_consent: Boolean(userInfo.value.marketing_sms_consent),
     image: userInfo.value.image,
     name: userInfo.value.name,
     full_name: userInfo.value.full_name,
     gender: userInfo.value.gender,
     cellphone: userInfo.value.cellphone,
+    mobile_code: '',
     email: userInfo.value.email,
     address: userInfo.value.user_address.address,
     city_id: userInfo.value.user_address.city.id,
     post_code: userInfo.value.user_post_code,
 });
+const sendMobileCode = async () => {
+    try { await axios.post(route('profile.mobile-code'), {mobile: form.value.cellphone}); useToast().success('کد تأیید ارسال شد.'); }
+    catch (error) { useToast().error(errorMessage(error)); }
+};
 const submitForm = async (form) => {
     loading.value = true;
     await store.informationUpdate(form);
@@ -51,6 +59,7 @@ const checkIfItsHEIC = async (file) => {
     if (!file) return file;
     const converted = ref(file);
     if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
+        const {default: heic2any} = await import('heic2any');
         converted.value = await heic2any({
             blob: file,
             toType: "image/jpeg",
@@ -77,6 +86,7 @@ const checkIfItsHEIC = async (file) => {
                              alt="profile-picture">
                     </label>
                 </div>
+                <label class="block my-5"><input type="checkbox" v-model="form.marketing_sms_consent"/> دریافت پیامک‌های اطلاع‌رسانی و تخفیف را می‌پذیرم.</label>
                 <div class="grid gap-8 place-content-center text-gray-700 dark:text-gray-300 lg:grid-cols-2 lg:text-lg">
                     <panel-input label="نام کاربری : (انگلیسی)" :value="form.name"
                                  @updateValue="(item)=>form.name=item"
@@ -102,6 +112,10 @@ const checkIfItsHEIC = async (file) => {
                     <panel-input label="شماره تماس :" :value="form.cellphone"
                                  @updateValue="(item)=>form.cellphone=item"
                                  placeholder-text="شماره تلفن خود را وارد کنید:"/>
+                    <div v-if="form.cellphone !== userInfo.cellphone" class="space-y-3">
+                        <button type="button" @click="sendMobileCode" class="underline">ارسال کد تأیید شماره جدید</button>
+                        <panel-input label="کد تأیید شماره جدید" :value="form.mobile_code" @updateValue="form.mobile_code = $event"/>
+                    </div>
                     <panel-input label="آدرس ایمیل :" type="email" :value="form.email"
                                  @updateValue="(item)=>form.email = item"
                                  placeholder-text="آدرس ایمیل خود را وارد کنید:"/>

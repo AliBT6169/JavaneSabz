@@ -17,10 +17,10 @@ class TransactionFactory extends Factory
     public function definition(): array
     {
         return [
-            "user_id" => 1,
-            "order_id" => rand(1, 10),
-            "gateway_name" => 1,
-            "status" => rand(0, 2),
+            'user_id' => 1,
+            'order_id' => rand(1, 10),
+            'gateway_name' => 1,
+            'status' => rand(0, 2),
         ];
     }
 }

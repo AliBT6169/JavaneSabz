@@ -2,6 +2,15 @@
 
 تاریخ بررسی: ۲۰۲۶-۱۲-۰۶. مبنا: فایل‌های محلی مخزن، manifest و lockها، routeهای سورس، migrationها، تست‌ها و چند بررسی اجرایی محدود. این مجموعه گزارش مهندسی معکوس وضعیت موجود است؛ سیاست‌های پیشنهادی آن به معنی تصویب سازمانی یا تغییر رفتار نرم‌افزار نیستند.
 
+## اصلاحات پیاده‌شده پس از گزارش مبنا
+
+- [قرارداد اصلاحات](12-IMPLEMENTATION-CONTRACT.md)
+- [نتیجه و معماری فعلی](13-IMPLEMENTATION-RESULTS.md)
+- [انتشار، پیگیری مالی و بازیابی](14-RELEASE-AND-RECOVERY.md)
+- [اعتبارسنجی نهایی](15-FINAL-VALIDATION.md)
+
+اسناد 01 تا 11 گزارش تاریخی پیش از پیاده‌سازی‌اند؛ مراجع تولیدشده زیر، از سورس فعلی بازسازی می‌شوند و با آن snapshot تاریخی یکسان نیستند.
+
 ## مسیر مطالعه
 
 1. [شناخت سیستم](01-SYSTEM-OVERVIEW.md): محصول، بازیگران، مرزها و واژه‌نامه.
@@ -20,11 +29,11 @@
 
 | مرجع | پوشش |
 | --- | --- |
-| [مسیرها](reference/ROUTES.md) | 169 route ثبت‌شده با bootstrap بدون route cache؛ action و middleware |
-| [اسکیما](reference/DATABASE-SCHEMA.md) | 39 migration؛ ستون‌ها، نوع، default، index و delete rules |
-| [موجودی سورس](reference/SOURCE-INVENTORY.md) | فایل‌ها، کلاس‌ها و امضای متدهای PHP؛ 25 متد تست |
-| [نقشه فرانت‌اند](reference/FRONTEND-MAP.md) | 178 فایل Vue و فایل‌های همراه؛ importها و routeهای نام‌دار |
-| [اعتبارسنجی](reference/VALIDATION-RULES.md) | قواعد 34 FormRequest |
+| [مسیرها](reference/ROUTES.md) | 175 route ثبت‌شده با bootstrap بدون route cache؛ action و middleware |
+| [اسکیما](reference/DATABASE-SCHEMA.md) | 43 migration؛ ستون‌ها، نوع، default، index و delete rules |
+| [موجودی سورس](reference/SOURCE-INVENTORY.md) | فایل‌ها، کلاس‌ها و امضای متدهای PHP؛ شامل suite هم‌زمان |
+| [نقشه فرانت‌اند](reference/FRONTEND-MAP.md) | 182 فایل Vue و فایل‌های همراه؛ importها و routeهای نام‌دار |
+| [اعتبارسنجی](reference/VALIDATION-RULES.md) | قواعد 35 FormRequest |
 | [وابستگی‌ها](reference/DEPENDENCIES.md) | تمام وابستگی‌های مستقیم Composer/NPM با نسخه lock |
 
 بازسازی مراجع از ریشه مخزن:

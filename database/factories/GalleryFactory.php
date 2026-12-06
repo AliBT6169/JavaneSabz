@@ -14,13 +14,13 @@ class GalleryFactory extends Factory
      *
      * @return array<string, mixed>
      */
-    public function definition(string $type = "product"): array
+    public function definition(string $type = 'product'): array
     {
-//        for product
+        //        for product
         return [
-            "media" => 'https://picsum.photos/seed/' . fake()->uuid . '/480/480',
-            "gallery_id" => rand(1, 200),
-            "gallery_type" => "App\Models\ProductVariation",
+            'media' => 'https://picsum.photos/seed/'.fake()->uuid.'/480/480',
+            'gallery_id' => rand(1, 200),
+            'gallery_type' => "App\Models\ProductVariation",
         ];
     }
 }

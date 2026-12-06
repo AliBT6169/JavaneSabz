@@ -13,6 +13,7 @@ class Attribute extends Model
     use HasFactory;
 
     protected $table = 'attributes';
+
     protected $fillable = [
         'id',
         'name',
@@ -61,10 +62,11 @@ class Attribute extends Model
     public static function booted()
     {
         static::deleting(function ($model) {
-            if (count($model->banner) > 0)
+            if (count($model->banner) > 0) {
                 $model->banner->each(function ($banner) {
                     $banner->delete();
                 });
+            }
         });
     }
 }

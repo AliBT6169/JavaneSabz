@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BuyCart\BuyCart;
+use App\Models\Coupon;
+use App\Models\User;
+use App\Services\CheckoutService;
+use App\Services\PaymentService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class CommerceSafetyTest extends TestCase
+{
+    use RefreshDatabase;
+    use \Tests\Concerns\CommerceFixtures;
+
+    public function test_checkout_reserves_stock_snapshots_prices_and_clears_cart_atomically(): void
+    {
+        $order = $this->order(2);
+        $this->assertSame(1, $this->variation->fresh()->quantity);
+        $this->assertEquals(200000, $order->total_amount);
+        $this->assertEquals(50000, $order->delivery_amount);
+        $this->assertEquals(18000, $order->VAT);
+        $this->assertEquals(268000, $order->paying_amount);
+        $this->assertSame('Seed', $order->orderItems->first()->product_snapshot['name']);
+        $this->assertDatabaseCount('buy_carts', 0);
+        $this->assertTrue($order->inventory_reserved);
+    }
+
+    public function test_insufficient_inventory_rolls_back_order_and_preserves_cart(): void
+    {
+        try {
+            $this->order(4);
+            $this->fail('Expected validation failure');
+        } catch (ValidationException) {
+        }
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertDatabaseCount('order_items', 0);
+        $this->assertDatabaseCount('buy_carts', 1);
+        $this->assertEquals(3, $this->variation->fresh()->quantity);
+    }
+
+    public function test_second_order_cannot_consume_reserved_stock(): void
+    {
+        $this->order(3);
+        try {
+            $this->order();
+            $this->fail('Expected unavailable inventory');
+        } catch (ValidationException) {
+        }
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertEquals(0, $this->variation->fresh()->quantity);
+    }
+
+    public function test_other_user_cannot_mutate_cart_or_wishlist_or_pay_order(): void
+    {
+        $other = User::factory()->create();
+        $item = BuyCart::create(['user_id' => $this->buyer->id, 'product_variation_id' => $this->variation->id, 'quantity' => 1]);
+        $this->actingAs($other)->postJson(route('BuyCart.CartItemIncrement', $item->id))->assertNotFound();
+        $this->deleteJson(route('BuyCart.deleteItemFromCart', $item->id))->assertNotFound();
+        $this->postJson(route('wishlist.store', [$this->variation->id, $this->buyer->id]))->assertForbidden();
+        $order = app(CheckoutService::class)->checkout($this->buyer);
+        $this->get(route('paymentPage', $order->id))->assertNotFound();
+        $this->postJson(route('ZibalPayPage', $order->id))->assertNotFound();
+        Http::assertNothingSent();
+    }
+
+    public function test_payment_uses_snapshot_amount_and_reuses_pending_attempt(): void
+    {
+        $order = $this->order();
+        $tx = $this->initiation($order);
+        $again = app(PaymentService::class)->initiate($this->buyer, $order->id);
+        $this->assertEquals($tx->id, $again->id);
+        Http::assertSent(fn ($r) => $r['amount'] === 1340000 && (string) $r['orderId'] === (string) $order->id);
+        Http::assertSentCount(1);
+    }
+
+    public function test_public_callback_does_not_need_auth_and_duplicate_is_idempotent(): void
+    {
+        $order = $this->order(2);
+        $tx = $this->initiation($order);
+        Http::fake(['*/v1/verify' => Http::response(['result' => 100, 'amount' => $tx->amount_rial, 'orderId' => (string) $order->id, 'refNumber' => 'bank-reference'])]);
+        $this->get(route('pay.ZibalCallBack', ['trackId' => 12345, 'orderId' => 99999]))->assertOk();
+        $this->get(route('pay.ZibalCallBack', ['trackId' => 12345]))->assertOk();
+        $this->assertEquals(1, $order->fresh()->payment_status);
+        $this->assertEquals(2, $tx->fresh()->status);
+        $this->assertEquals(1, $this->variation->fresh()->quantity);
+        $this->assertEquals(2, $this->variation->fresh()->sailed_quantity);
+        $this->assertEquals(2, $this->buyer->fresh()->buy_item_quantity);
+        Http::assertSentCount(1);
+    }
+
+    public function test_mismatched_amount_is_held_for_review_without_fulfilling(): void
+    {
+        $order = $this->order();
+        $tx = $this->initiation($order);
+        Http::fake(['*/v1/verify' => Http::response(['result' => 100, 'amount' => 1000, 'orderId' => $order->id])]);
+        app(PaymentService::class)->verify('12345');
+        $this->assertEquals(3, $tx->fresh()->status);
+        $this->assertEquals(0, $order->fresh()->payment_status);
+        $this->assertEquals(0, $this->variation->fresh()->sailed_quantity);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
+    public function test_gateway_failure_leaves_attempt_retryable(): void
+    {
+        $order = $this->order();
+        $tx = $this->initiation($order);
+        Http::fake(['*/v1/verify' => Http::response([], 503)]);
+        $this->getJson(route('pay.ZibalCallBack', ['trackId' => 12345]))->assertStatus(503);
+        $this->assertEquals(1, $tx->fresh()->status);
+        $this->assertEquals(0, $order->fresh()->payment_status);
+    }
+
+    public function test_coupon_is_scoped_and_repeat_application_does_not_stack(): void
+    {
+        $order = $this->order();
+        $coupon = Coupon::create(['name' => 'Coupon', 'code' => 'SAVE10', 'status' => 1, 'percentage' => 10, 'quantity' => 1, 'max_amount' => 50000, 'couponable_id' => $this->buyer->id, 'couponable_type' => User::class]);
+        $this->actingAs($this->buyer)->postJson(route('CouponChecker'), ['id' => $order->id, 'coupon_code' => 'SAVE10'])->assertOk();
+        $this->postJson(route('CouponChecker'), ['id' => $order->id, 'coupon_code' => 'SAVE10'])->assertOk();
+        $this->assertEquals(123100, $order->fresh()->paying_amount);
+        $this->assertEquals(0, $coupon->fresh()->quantity);
+        $this->actingAs(User::factory()->create())->postJson(route('CouponChecker'), ['id' => $order->id, 'coupon_code' => 'SAVE10'])->assertNotFound();
+    }
+
+    public function test_read_only_get_cannot_create_checkout_or_gateway_attempt(): void
+    {
+        $this->actingAs($this->buyer)->get('/completePayment')->assertStatus(405);
+        $this->get('/pay/zibal/1')->assertStatus(405);
+        Http::assertNothingSent();
+    }
+}

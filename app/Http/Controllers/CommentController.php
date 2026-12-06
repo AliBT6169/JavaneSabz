@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Http\Requests\User\UserCommentStoreRequest;
 use App\Models\Comment;
 use Illuminate\Http\Request;
@@ -33,9 +32,10 @@ class CommentController extends Controller
     {
         Comment::create([
             'user_id' => Auth::id(),
-            'product_variation_id'=>$request->product_id,
-            'comment'=>$request->comment,
+            'product_variation_id' => $request->product_id,
+            'comment' => $request->comment,
         ]);
+
         return response()->json('کامنت با موفقیت اضافه شد و بعد تاید مدیریت نشان داده میشود.');
     }
 

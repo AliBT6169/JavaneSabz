@@ -14,7 +14,7 @@ const loading = ref(false);
 const changeQuantity = async (e) => {
     if (e === '+') {
         loading.value = true;
-        await axios.get(route('admin.productVariation.Increment', props.product.id)).then(res => {
+        await axios.post(route('admin.productVariation.Increment', props.product.id)).then(res => {
             loading.value = false;
             props.product.quantity++;
         }).catch(err => {
@@ -22,7 +22,7 @@ const changeQuantity = async (e) => {
         });
     } else {
         loading.value = true;
-        await axios.get(route('admin.productVariation.Decrement', props.product.id)).then(res => {
+        await axios.post(route('admin.productVariation.Decrement', props.product.id)).then(res => {
             loading.value = false;
             props.product.quantity--;
         }).catch(err => {

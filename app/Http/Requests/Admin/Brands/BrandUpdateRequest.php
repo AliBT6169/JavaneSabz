@@ -26,17 +26,18 @@ class BrandUpdateRequest extends FormRequest
             'id' => 'required|numeric|exists:brands,id',
             'name' => ['required', 'string', 'max:50', Rule::unique('brands')->ignore($this->request->get('id'))],
             'image' => ['required', function ($attribute, $value, $fail) {
-                if (is_string($value))
+                if (is_string($value)) {
                     return;
+                }
                 if (request()->hasFile($attribute)) {
                     $file = request()->file($attribute);
-                    if (!$file->isValid() || !str_starts_with($file->getMimeType(), 'image')) {
+                    if (! $file->isValid() || ! str_starts_with($file->getMimeType(), 'image')) {
                         $fail('فایل ارسالی باید تصویر باشد');
                     }
                 } else {
                     $fail('فیلد تصویر باید شامل تصویر باشد');
                 }
-            },'max:10240'],
+            }, 'max:10240'],
             'is_active' => 'required|boolean',
         ];
     }

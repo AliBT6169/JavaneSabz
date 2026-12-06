@@ -17,9 +17,9 @@ class BuyCartFactory extends Factory
     public function definition(): array
     {
         return [
-            "user_id" => 1,
-            "product_variation_id" => rand(1, 100),
-            "quantity" => rand(1, 100),
+            'user_id' => 1,
+            'product_variation_id' => rand(1, 100),
+            'quantity' => rand(1, 100),
         ];
     }
 }

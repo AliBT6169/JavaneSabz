@@ -19,7 +19,7 @@ class BrandResource extends JsonResource
             'name' => $this->name,
             'is_active' => $this->is_active,
             'icon' => $this->icon,
-            'productsQuantity'=> $this->products->count()
+            'productsQuantity' => $this->products->count(),
         ];
     }
 }

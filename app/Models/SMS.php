@@ -15,6 +15,6 @@ class SMS extends Model
 
     public static function booted()
     {
-        static::addGlobalScope('created_desc', fn($query) => $query->orderBy('created_at', 'desc'));
+        static::addGlobalScope('created_desc', fn ($query) => $query->orderBy('created_at', 'desc'));
     }
 }

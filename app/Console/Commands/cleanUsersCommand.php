@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\User;
 use Illuminate\Console\Command;
 
 class cleanUsersCommand extends Command
@@ -26,11 +25,8 @@ class cleanUsersCommand extends Command
      */
     public function handle()
     {
-        $users = User::all();
-        foreach ($users as $user) {
-            if ($user->is_admin != 1) {
-                $user->delete();
-            }
-        }
+        $this->error('Bulk user deletion is disabled. Use the reviewed account deletion workflow to preserve commercial history.');
+
+        return self::FAILURE;
     }
 }

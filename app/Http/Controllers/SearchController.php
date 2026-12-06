@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\Home\Product\IndexProductVariationsResource;
-use App\Http\Resources\Home\Product\ProductResource;
-use App\Models\Product;
-use App\Models\ProductVariation;
+use App\Services\CatalogBrowseService;
 use Inertia\Inertia;
 
 class SearchController extends Controller
@@ -15,19 +13,11 @@ class SearchController extends Controller
         return Inertia::render('SearchPage');
     }
 
-    public function search(string $input = '')
+    public function search(CatalogBrowseService $catalog, string $input = '')
     {
-        $productVariations = null;
-        if ($input != '') {
-            $products = Product::where('name', 'like', "%{$input}%")->where('is_active', 1)->get();
-            $variations = ProductVariation::where('value', 'like', "%{$input}%")->get();
-            foreach ($products as $product) {
-                foreach ($product->product_variations as $variation) {
-                    $variations[] = $variation;
-                }
-            }
-            $productVariations = IndexProductVariationsResource::collection($variations);
-            return response()->json($productVariations);
-        } else abort(404);
+        abort_if($input === '' || mb_strlen($input) > 100, 422);
+        $results = $catalog->query()->where(fn ($q) => $q->where('value', 'like', '%'.$input.'%')->orWhereHas('product', fn ($p) => $p->where('name', 'like', '%'.$input.'%')))->latest()->limit(50)->get();
+
+        return response()->json(IndexProductVariationsResource::collection($results));
     }
 }

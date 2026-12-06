@@ -34,7 +34,7 @@ const mailSVGClick = async () => {
                 loading.value = true;
     mailModalStatus.value = !mailModalStatus.value;
     if (!mailSeen.value) {
-        await axios.get(route('admin.seenAllMails')).then(res => {
+        await axios.post(route('admin.seenAllMails')).then(res => {
                     loading.value = false;
 
         }).catch(err => {

@@ -24,8 +24,8 @@ class SendVerifyCodeRequest extends FormRequest
         return [
             'mobile' => ['required', 'numeric', 'digits:11', 'regex:/^(\+98|0)?9\d{9}$/'],
             'code' => 'numeric|required|digits:5',
-            'name' => 'string|max:20|unique:users,name',
-            'full_name' => 'string|max:60|unique:users,full_name',
+            'name' => 'sometimes|nullable|string|max:20',
+            'full_name' => 'sometimes|nullable|string|max:60',
         ];
     }
 }

@@ -22,8 +22,8 @@ class AddMediaToCourseRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => 'required|mimes:jpeg,png,jpg,gif,mp4,mkv,svg,avi,flv,mov,Webm|max:20480',
-            'type' => 'required|string',
+            'file' => ['required', 'file', 'max:20480', $this->input('type') === 'video' ? 'mimetypes:video/mp4,video/webm,video/quicktime' : 'mimetypes:image/jpeg,image/png,image/gif,image/webp'],
+            'type' => 'required|in:image,video',
         ];
     }
 }

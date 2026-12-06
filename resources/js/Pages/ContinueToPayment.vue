@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {ref} from 'vue';
+import axios from 'axios';
+import {useToast} from 'vue-toastification';
 import IndexLyout from "@/Pages/IndexLyout.vue";
 
 const props = defineProps({
@@ -12,9 +14,16 @@ const props = defineProps({
 })
 const isProcessing = ref(false);
 
-const handlePayment = () => {
+const handlePayment = async () => {
+    if (isProcessing.value) return;
     isProcessing.value = true;
-    window.location.replace(route('ZibalPayPage', {order_id: props.order_id}))
+    try {
+        const {data} = await axios.post(route('ZibalPayPage', {order_id: props.order_id}));
+        window.location.assign(data.url);
+    } catch (error) {
+        useToast().error(error.response?.data?.message || 'اتصال به درگاه ناموفق بود.');
+        isProcessing.value = false;
+    }
 };
 </script>
 

@@ -4,26 +4,45 @@
 
 | گروه | تعداد فایل PHP |
 | --- | --- |
-| app/Models/ | 37 |
-| app/Http/Controllers/ | 55 |
-| app/Http/Requests/ | 34 |
+| app/Models/ | 38 |
+| app/Http/Controllers/ | 56 |
+| app/Http/Requests/ | 35 |
 | app/Http/Resources/ | 42 |
-| app/Services/ | 5 |
+| app/Services/ | 23 |
 | app/Repositories/ | 7 |
 | app/Interfaces/ | 3 |
 | app/DTOs/ | 3 |
-| database/migrations/ | 39 |
-| database/factories/ | 19 |
+| database/migrations/ | 43 |
+| database/factories/ | 20 |
 | database/seeders/ | 6 |
-| tests/ | 10 |
+| tests/ | 29 |
 
-فایل‌های Vue: 178. متدهای تست: 25. فایل‌های vendor، node_modules، خروجی SSR/build، لاگ و اطلاعات محیط جزو سورس تألیفی این فهرست نیستند.
+فایل‌های Vue: 182. متدهای تست: 95. فایل‌های vendor، node_modules، خروجی SSR/build، لاگ و اطلاعات محیط جزو سورس تألیفی این فهرست نیستند.
+
+## app/Casts/SafeHtml.php
+
+[app/Casts/SafeHtml.php](../../app/Casts/SafeHtml.php) — SafeHtml
+
+- `get(Model $model, string $key, mixed $value, array $attributes)`
+- `set(Model $model, string $key, mixed $value, array $attributes)`
+
+## app/Console/Commands/CommerceAudit.php
+
+[app/Console/Commands/CommerceAudit.php](../../app/Console/Commands/CommerceAudit.php) — CommerceAudit
+
+- `handle()`
 
 ## app/Console/Commands/Course/CourseMediaCleaner.php
 
 [app/Console/Commands/Course/CourseMediaCleaner.php](../../app/Console/Commands/Course/CourseMediaCleaner.php) — CourseMediaCleaner
 
-- `handle()`
+- `handle(PublicMediaService $media)`
+
+## app/Console/Commands/CreateBackup.php
+
+[app/Console/Commands/CreateBackup.php](../../app/Console/Commands/CreateBackup.php) — CreateBackup
+
+- `handle(BackupService $backups)`
 
 ## app/Console/Commands/DTOMakerCommand.php
 
@@ -31,6 +50,30 @@
 
 - `handle()`
 - `__construct()`
+
+## app/Console/Commands/ExpireReservations.php
+
+[app/Console/Commands/ExpireReservations.php](../../app/Console/Commands/ExpireReservations.php) — ExpireReservations
+
+- `handle(OrderLifecycleService $orders)`
+
+## app/Console/Commands/ExtractBackup.php
+
+[app/Console/Commands/ExtractBackup.php](../../app/Console/Commands/ExtractBackup.php) — ExtractBackup
+
+- `handle(BackupService $backups)`
+
+## app/Console/Commands/OperationalHealth.php
+
+[app/Console/Commands/OperationalHealth.php](../../app/Console/Commands/OperationalHealth.php) — OperationalHealth
+
+- `handle()`
+
+## app/Console/Commands/VerifyBackup.php
+
+[app/Console/Commands/VerifyBackup.php](../../app/Console/Commands/VerifyBackup.php) — VerifyBackup
+
+- `handle(BackupService $backups)`
 
 ## app/Console/Commands/cleanUsersCommand.php
 
@@ -42,7 +85,7 @@
 
 [app/DTOs/Products/EquipmentWithDTO.php](../../app/DTOs/Products/EquipmentWithDTO.php) — EquipmentWithDTO
 
-- `__construct(public ?int $id = null, public string $name, public string $slug, public ?UploadedFile $icon = null, public ?string $description = null, public ?string $iconPath = null, )`
+- `__construct(public ?int $id, public string $name, public string $slug, public ?UploadedFile $icon = null, public ?string $description = null, public ?string $iconPath = null, )`
 - `fromEquipmentController(array $validatedData)`
 - `makeCollectionFromRepository(LengthAwarePaginator $equipments)`
 - `makeWithModel(Equipment $model)`
@@ -171,6 +214,14 @@
 - `search(string $word)`
 - `destroy(int $id)`
 
+## app/Http/Controllers/Admin/FinanceController.php
+
+[app/Http/Controllers/Admin/FinanceController.php](../../app/Http/Controllers/Admin/FinanceController.php) — FinanceController
+
+- `index()`
+- `completeRefund(Request $request, int $id, FinancialResolutionService $finance)`
+- `resolveAttempt(Request $request, int $id, FinancialResolutionService $finance)`
+
 ## app/Http/Controllers/Admin/NavSettingController.php
 
 [app/Http/Controllers/Admin/NavSettingController.php](../../app/Http/Controllers/Admin/NavSettingController.php) — NavSettingController
@@ -186,25 +237,26 @@
 
 - `index()`
 - `create()`
-- `store(OrderStoreRequest $request)`
-- `show(string $id)`
+- `store(OrderStoreRequest $request, AdminOrderService $orders)`
+- `show(int $order)`
 - `edit(int $id)`
-- `update(OrderUpdateRequest $request)`
-- `destroy(string $id)`
-- `disable(int $id)`
+- `update(OrderUpdateRequest $request, AdminOrderService $orders)`
+- `destroy(Request $request, int $order, OrderLifecycleService $orders)`
+- `disable(Request $request, int $id, OrderLifecycleService $orders)`
 - `getProducts(Request $request)`
+- `quote(Request $request, \App\Services\PricingService $pricing)`
 
 ## app/Http/Controllers/Admin/Product/ProductController.php
 
 [app/Http/Controllers/Admin/Product/ProductController.php](../../app/Http/Controllers/Admin/Product/ProductController.php) — ProductController
 
 - `index()`
-- `active_deActive(int $id)`
 - `create()`
-- `store(ProductStoreRequest $request)`
+- `store(ProductStoreRequest $request, CatalogProductService $products)`
 - `edit(int $id)`
-- `update(ProductUpdateRequest $request)`
-- `destroy(int $id)`
+- `update(ProductUpdateRequest $request, CatalogProductService $products)`
+- `destroy(int $id, CatalogProductService $products)`
+- `active_deActive(int $id)`
 - `show()`
 - `search(string $name)`
 
@@ -235,8 +287,8 @@
 
 [app/Http/Controllers/Admin/Setting/AdminPasswordChangeController.php](../../app/Http/Controllers/Admin/Setting/AdminPasswordChangeController.php) — AdminPasswordChangeController
 
-- `sendVerification()`
-- `verifyAndChange(AdminPasswordChangeRequest $request)`
+- `sendVerification(Request $request, OtpService $otp)`
+- `verifyAndChange(AdminPasswordChangeRequest $request, OtpService $otp)`
 
 ## app/Http/Controllers/Admin/Setting/SettingController.php
 
@@ -344,8 +396,8 @@
 
 [app/Http/Controllers/Auth/SMSController.php](../../app/Http/Controllers/Auth/SMSController.php) — SMSController
 
-- `sendAuthSMS(SendLoginMobileRequest $request)`
-- `codeValidation(SendVerifyCodeRequest $request)`
+- `sendAuthSMS(SendLoginMobileRequest $request, OtpService $otp)`
+- `codeValidation(SendVerifyCodeRequest $request, OtpService $otp)`
 
 ## app/Http/Controllers/Auth/VerifyEmailController.php
 
@@ -357,27 +409,15 @@
 
 [app/Http/Controllers/BrandController.php](../../app/Http/Controllers/BrandController.php) — BrandController
 
-- `index()`
-- `create()`
-- `store(Request $request)`
 - `show()`
-- `productsShow(int $brand_id, string $slug)`
-- `edit(Brand $brand)`
-- `update(Request $request, Brand $brand)`
-- `destroy(Brand $brand)`
+- `productsShow(int $id, string $slug, CatalogBrowseService $catalog)`
 
 ## app/Http/Controllers/CategoryController.php
 
 [app/Http/Controllers/CategoryController.php](../../app/Http/Controllers/CategoryController.php) — CategoryController
 
-- `index()`
-- `create()`
-- `store(Request $request)`
 - `show()`
-- `productShow(int $category_id, string $slug)`
-- `edit(Category $category)`
-- `update(Request $request, Category $category)`
-- `destroy(Category $category)`
+- `productShow(int $id, string $slug, CatalogBrowseService $catalog)`
 
 ## app/Http/Controllers/CommentController.php
 
@@ -401,7 +441,7 @@
 
 [app/Http/Controllers/CouponController.php](../../app/Http/Controllers/CouponController.php) — CouponController
 
-- `CouponChecker(Request $request)`
+- `CouponChecker(Request $request, CouponService $coupons)`
 
 ## app/Http/Controllers/CourseController.php
 
@@ -413,6 +453,9 @@
 - `store(CourseStoreRequest $request)`
 - `show(int $id)`
 - `publicPages()`
+- `edit(int $id)`
+- `update(\App\Http\Requests\Admin\Course\CourseUpdateRequest $request)`
+- `search(string $word)`
 - `destroy(int $id)`
 - `increaseView(int $id)`
 - `addMedia(AddMediaToCourseRequest $request)`
@@ -451,26 +494,24 @@
 
 [app/Http/Controllers/PaymentController.php](../../app/Http/Controllers/PaymentController.php) — PaymentController
 
-- `ZibalCallBack(Request $request)`
+- `ZibalCallBack(Request $request, PaymentService $payments)`
 
 ## app/Http/Controllers/ProductController.php
 
 [app/Http/Controllers/ProductController.php](../../app/Http/Controllers/ProductController.php) — ProductController
 
-- `index()`
-- `create()`
-- `getData($id)`
-- `store(Request $request)`
-- `show(int $id, string $slug)`
-- `showAll()`
-- `edit(Product $product)`
-- `update(Request $request, Product $product)`
-- `destroy(Product $product)`
+- `product(int $id, CatalogBrowseService $catalog)`
+- `getData(int $id, CatalogBrowseService $catalog)`
+- `show(int $id, string $slug, CatalogBrowseService $catalog)`
+- `showAll(CatalogBrowseService $catalog)`
 
 ## app/Http/Controllers/ProfileController.php
 
 [app/Http/Controllers/ProfileController.php](../../app/Http/Controllers/ProfileController.php) — ProfileController
 
+- `show()`
+- `sendMobileCode(Request $request, \App\Services\OtpService $otp)`
+- `data(Request $request)`
 - `edit(Request $request)`
 - `update(ProfileUpdateRequest $request)`
 - `destroy(Request $request)`
@@ -492,17 +533,18 @@
 [app/Http/Controllers/SearchController.php](../../app/Http/Controllers/SearchController.php) — SearchController
 
 - `searchPage()`
-- `search(string $input = '')`
+- `search(CatalogBrowseService $catalog, string $input = '')`
 
 ## app/Http/Controllers/User/Dashboard/BuyCartController.php
 
 [app/Http/Controllers/User/Dashboard/BuyCartController.php](../../app/Http/Controllers/User/Dashboard/BuyCartController.php) — BuyCartController
 
-- `CartItemIncrement(int $id)`
-- `CartItemDecrement(int $id)`
-- `addToBuyCart(int $ProductId)`
-- `deleteItemFromCart(int $ProductId)`
-- `completeCart()`
+- `__construct(private CartService $cart, private CheckoutService $checkout)`
+- `CartItemIncrement(Request $request, int $id)`
+- `CartItemDecrement(Request $request, int $id)`
+- `addToBuyCart(Request $request, int $product_id)`
+- `deleteItemFromCart(Request $request, int $product_id)`
+- `completeCart(Request $request)`
 
 ## app/Http/Controllers/User/Dashboard/DashboardController.php
 
@@ -514,16 +556,15 @@
 
 [app/Http/Controllers/User/Dashboard/WishListController.php](../../app/Http/Controllers/User/Dashboard/WishListController.php) — WishListController
 
-- `store($product_id, $user_id)`
-- `destroy($product_id, $user_id)`
+- `store(Request $request, int $product_id, int $user_id)`
+- `destroy(Request $request, int $product_id, int $user_id)`
 
 ## app/Http/Controllers/User/OrderController.php
 
 [app/Http/Controllers/User/OrderController.php](../../app/Http/Controllers/User/OrderController.php) — OrderController
 
-- `__construct(NotificationService $notificationService)`
-- `Cancellation(OrderCancellingRequest $request)`
-- `Restitution(RestitutionOrderRequest $request)`
+- `Cancellation(OrderCancellingRequest $request, OrderLifecycleService $orders)`
+- `Restitution(RestitutionOrderRequest $request, OrderLifecycleService $orders)`
 
 ## app/Http/Controllers/User/ProductVariationController.php
 
@@ -536,8 +577,8 @@
 
 [app/Http/Controllers/User/TransactionController.php](../../app/Http/Controllers/User/TransactionController.php) — TransactionController
 
-- `paymentPage($order_id)`
-- `ZibalPayPage(int $orderId)`
+- `paymentPage(Request $request, int $order_id)`
+- `ZibalPayPage(Request $request, int $order_id, PaymentService $payments)`
 
 ## app/Http/Controllers/User/UserController.php
 
@@ -557,12 +598,30 @@
 
 - `handle(Request $request, Closure $next)`
 
+## app/Http/Middleware/EnsureAccountActive.php
+
+[app/Http/Middleware/EnsureAccountActive.php](../../app/Http/Middleware/EnsureAccountActive.php) — EnsureAccountActive
+
+- `handle(Request $request, Closure $next)`
+
 ## app/Http/Middleware/HandleInertiaRequests.php
 
 [app/Http/Middleware/HandleInertiaRequests.php](../../app/Http/Middleware/HandleInertiaRequests.php) — HandleInertiaRequests
 
 - `version(Request $request)`
 - `share(Request $request)`
+
+## app/Http/Middleware/RequestContext.php
+
+[app/Http/Middleware/RequestContext.php](../../app/Http/Middleware/RequestContext.php) — RequestContext
+
+- `handle(Request $request, Closure $next)`
+
+## app/Http/Middleware/ValidateUploads.php
+
+[app/Http/Middleware/ValidateUploads.php](../../app/Http/Middleware/ValidateUploads.php) — ValidateUploads
+
+- `handle(Request $request, Closure $next)`
 
 ## app/Http/Requests/Admin/AdminLoginRequest.php
 
@@ -639,6 +698,12 @@
 [app/Http/Requests/Admin/Course/CourseStoreRequest.php](../../app/Http/Requests/Admin/Course/CourseStoreRequest.php) — CourseStoreRequest
 
 - `authorize()`
+- `rules()`
+
+## app/Http/Requests/Admin/Course/CourseUpdateRequest.php
+
+[app/Http/Requests/Admin/Course/CourseUpdateRequest.php](../../app/Http/Requests/Admin/Course/CourseUpdateRequest.php) — CourseUpdateRequest
+
 - `rules()`
 
 ## app/Http/Requests/Admin/Equipment/EquipmentStoreRequest.php
@@ -1104,6 +1169,27 @@
 - `store(string $message)`
 - `index()`
 
+## app/Jobs/SendSmsDelivery.php
+
+[app/Jobs/SendSmsDelivery.php](../../app/Jobs/SendSmsDelivery.php) — SendSmsDelivery
+
+- `__construct(public int $deliveryId)`
+- `handle(SmsGateway $gateway)`
+- `failed(?\Throwable $exception)`
+
+## app/Logging/RedactSensitiveData.php
+
+[app/Logging/RedactSensitiveData.php](../../app/Logging/RedactSensitiveData.php) — RedactSensitiveData
+
+- `__invoke(LogRecord $record)`
+- `clean(array $data)`
+
+## app/Logging/SafeLogging.php
+
+[app/Logging/SafeLogging.php](../../app/Logging/SafeLogging.php) — SafeLogging
+
+- `__invoke(Logger $logger)`
+
 ## app/Models/AboutUsSetting.php
 
 [app/Models/AboutUsSetting.php](../../app/Models/AboutUsSetting.php) — AboutUsSetting
@@ -1161,11 +1247,6 @@
 
 - `product_variation()`
 - `user()`
-- `addToCart(int $ProductId)`
-- `CartItemIncrement(int $id)`
-- `CartItemDecrement(int $id)`
-- `getUserProducts()`
-- `cartCleaner($id)`
 
 ## app/Models/CallToAdmin.php
 
@@ -1202,9 +1283,7 @@
 
 [app/Models/Coupon.php](../../app/Models/Coupon.php) — Coupon
 
-- `users()`
-- `products()`
-- `product_variations()`
+- `couponable()`
 
 ## app/Models/Course.php
 
@@ -1261,16 +1340,15 @@
 [app/Models/Order.php](../../app/Models/Order.php) — Order
 
 - `user()`
-- `Creator($request)`
 - `orderItems()`
 - `address()`
 - `transaction()`
+- `transactions()`
 
 ## app/Models/OrderItem.php
 
 [app/Models/OrderItem.php](../../app/Models/OrderItem.php) — OrderItem
 
-- `Creator($cartItems, $OrderId)`
 - `order()`
 - `product_variation()`
 
@@ -1301,6 +1379,7 @@
 
 [app/Models/ProductVariation.php](../../app/Models/ProductVariation.php) — ProductVariation
 
+- `scopeStorefront(\Illuminate\Database\Eloquent\Builder $query)`
 - `gallery()`
 - `rates()`
 - `buy_carts()`
@@ -1310,9 +1389,6 @@
 - `orderItems()`
 - `wish_lists()`
 - `getSomeProduct(int $count = 10, $filters = [])`
-- `productQuantityDecrement($order_id)`
-- `productQuantityControl($order_id = -1)`
-- `sailedQuantityIncrement($order_id = -1)`
 - `comments()`
 
 ## app/Models/Product_tag.php
@@ -1352,6 +1428,12 @@
 
 - `attribute()`
 
+## app/Models/SmsDelivery.php
+
+[app/Models/SmsDelivery.php](../../app/Models/SmsDelivery.php) — SmsDelivery
+
+- `sms()`
+
 ## app/Models/Tag.php
 
 [app/Models/Tag.php](../../app/Models/Tag.php) — Tag
@@ -1364,7 +1446,6 @@
 
 - `user()`
 - `order()`
-- `Creator($request)`
 
 ## app/Models/User.php
 
@@ -1497,30 +1578,127 @@
 - `store(string $message)`
 - `index()`
 
+## app/Services/AccountDeletionService.php
+
+[app/Services/AccountDeletionService.php](../../app/Services/AccountDeletionService.php) — AccountDeletionService
+
+- `__construct(private OrderLifecycleService $orders)`
+- `delete(User $user)`
+
+## app/Services/AdminOrderService.php
+
+[app/Services/AdminOrderService.php](../../app/Services/AdminOrderService.php) — AdminOrderService
+
+- `__construct(private CheckoutService $checkout, private PricingService $pricing, private InventoryService $inventory, private OrderLifecycleService $lifecycle)`
+- `rows(array $items)`
+- `create(array $data)`
+- `update(array $data)`
+
+## app/Services/BackupService.php
+
+[app/Services/BackupService.php](../../app/Services/BackupService.php) — BackupService
+
+- `__construct(private EncryptedArchive $encryption)`
+- `create()`
+- `verify(string $path)`
+- `extract(string $path, string $destination)`
+
+## app/Services/CartService.php
+
+[app/Services/CartService.php](../../app/Services/CartService.php) — CartService
+
+- `add(User $user, int $variationId)`
+- `change(User $user, int $itemId, int $delta)`
+- `delete(User $user, int $itemId)`
+- `checkQuantity(int $quantity, int $available)`
+
+## app/Services/CatalogBrowseService.php
+
+[app/Services/CatalogBrowseService.php](../../app/Services/CatalogBrowseService.php) — CatalogBrowseService
+
+- `query()`
+- `listing(Builder $query)`
+
+## app/Services/CatalogProductService.php
+
+[app/Services/CatalogProductService.php](../../app/Services/CatalogProductService.php) — CatalogProductService
+
+- `__construct(private PublicMediaService $media)`
+- `save(array $data, ?int $id = null)`
+- `delete(int $id)`
+
+## app/Services/CheckoutService.php
+
+[app/Services/CheckoutService.php](../../app/Services/CheckoutService.php) — CheckoutService
+
+- `__construct(private PricingService $pricing, private InventoryService $inventory)`
+- `checkout(User $user)`
+- `create(int $userId, Collection $rows, \App\Models\City $city, array $address, int $discount = 0, string $method = 'pishtaz')`
+
+## app/Services/CouponService.php
+
+[app/Services/CouponService.php](../../app/Services/CouponService.php) — CouponService
+
+- `__construct(private PricingService $pricing)`
+- `apply(User $user, int $id, string $code)`
+
 ## app/Services/CourseService.php
 
 [app/Services/CourseService.php](../../app/Services/CourseService.php) — CourseService
 
-- `__construct(protected CourseRepository $repository)`
+- `__construct(private CourseRepository $repository, private PublicMediaService $media, private HtmlContent $html)`
 - `findById(int $id)`
-- `addMedia(array $mediaData)`
-- `increaseView(int $id)`
-- `createCourse(array $data)`
 - `getWithPagination(int $count)`
-- `delete(int $courseId)`
+- `increaseView(int $id)`
+- `addMedia(array $data)`
+- `createCourse(array $data)`
+- `save(array $data, ?int $id = null)`
+- `delete(int $id)`
 
 ## app/Services/EquipmentService.php
 
 [app/Services/EquipmentService.php](../../app/Services/EquipmentService.php) — EquipmentService
 
-- `__construct(protected EquipmentRepository $equipmentRepository)`
+- `__construct(private EquipmentRepositoryInterface $equipmentRepository, private PublicMediaService $media)`
 - `getWithPagination()`
 - `getAll()`
-- `create(EquipmentWithDTO $equipmentDTO)`
-- `update(EquipmentWithDTO $equipmentDTO)`
 - `search(string $text)`
-- `destroy(int $id)`
 - `find(int $id)`
+- `create(EquipmentWithDTO $dto)`
+- `update(EquipmentWithDTO $dto)`
+- `destroy(int $id)`
+- `syncProducts(int $equipmentId, array $productIds)`
+- `setProducts(int $equipmentId, int $productId)`
+- `getProducts(int $equipmentId)`
+- `HaveThisProduct(int $equipmentId, int $productId)`
+- `findProductsWithName(string $equipmentName)`
+- `emptyEquipments()`
+
+## app/Services/FinancialResolutionService.php
+
+[app/Services/FinancialResolutionService.php](../../app/Services/FinancialResolutionService.php) — FinancialResolutionService
+
+- `completeRefund(User $actor, int $id, string $reference)`
+- `resolveAttempt(User $actor, int $id, string $resolution, string $reference)`
+
+## app/Services/Gateways/SmsGateway.php
+
+[app/Services/Gateways/SmsGateway.php](../../app/Services/Gateways/SmsGateway.php) — SmsGateway
+
+- `send(string $mobile, string $text, bool $template = false)`
+
+## app/Services/Gateways/ZibalGateway.php
+
+[app/Services/Gateways/ZibalGateway.php](../../app/Services/Gateways/ZibalGateway.php) — ZibalGateway
+
+- `call(string $operation, array $data)`
+
+## app/Services/InventoryService.php
+
+[app/Services/InventoryService.php](../../app/Services/InventoryService.php) — InventoryService
+
+- `reserve(Order $order)`
+- `release(Order $order)`
 
 ## app/Services/NotificationService.php
 
@@ -1536,6 +1714,51 @@
 - `updateNotification(int $id, array $data)`
 - `deleteNotification(int $id)`
 - `getUnseensCount()`
+
+## app/Services/OrderLifecycleService.php
+
+[app/Services/OrderLifecycleService.php](../../app/Services/OrderLifecycleService.php) — OrderLifecycleService
+
+- `__construct(private InventoryService $inventory)`
+- `cancel(User $actor, int $id, ?string $card = null)`
+- `cancelLocked(Order $order, ?string $card = null)`
+- `requestReturn(User $user, int $id, string $reason)`
+- `expire()`
+- `markManualPayment(Order $order, string $reference)`
+- `transition(Order $order, int $status, bool $delivered = false)`
+
+## app/Services/OtpService.php
+
+[app/Services/OtpService.php](../../app/Services/OtpService.php) — OtpService
+
+- `__construct(private SmsGateway $sms)`
+- `key(string $purpose, string $mobile)`
+- `issue(string $purpose, string $mobile)`
+- `consume(string $purpose, string $mobile, string $code)`
+
+## app/Services/PaymentService.php
+
+[app/Services/PaymentService.php](../../app/Services/PaymentService.php) — PaymentService
+
+- `__construct(private ZibalGateway $gateway, private InventoryService $inventory)`
+- `initiate(User $user, int $orderId)`
+- `proof(Transaction $tx)`
+- `verify(string $trackId, ?int $attemptId = null, ?string $proof = null)`
+- `assertPayable(Order $order)`
+
+## app/Services/PricingService.php
+
+[app/Services/PricingService.php](../../app/Services/PricingService.php) — PricingService
+
+- `calculate(Collection $rows, City $city, int $discount = 0)`
+- `totals(int $total, int $delivery, int $discount = 0)`
+
+## app/Services/PublicMediaService.php
+
+[app/Services/PublicMediaService.php](../../app/Services/PublicMediaService.php) — PublicMediaService
+
+- `store(UploadedFile $file, string $directory, bool $video = false)`
+- `delete(?string $url)`
 
 ## app/Services/RateService.php
 
@@ -1553,9 +1776,42 @@
 
 [app/Services/SMSService.php](../../app/Services/SMSService.php) — SMSService
 
-- `__construct(SMSRepository $repo)`
 - `store(array $mobiles, string $message)`
 - `index()`
+
+## app/Services/UserProfileService.php
+
+[app/Services/UserProfileService.php](../../app/Services/UserProfileService.php) — UserProfileService
+
+- `__construct(private PublicMediaService $media, private OtpService $otp)`
+- `update(User $account, array $data)`
+
+## app/Support/AuditLog.php
+
+[app/Support/AuditLog.php](../../app/Support/AuditLog.php) — AuditLog
+
+- `info(string $event, array $context)`
+- `notice(string $event, array $context)`
+- `critical(string $event, array $context)`
+- `write(string $level, string $event, array $context)`
+
+## app/Support/EncryptedArchive.php
+
+[app/Support/EncryptedArchive.php](../../app/Support/EncryptedArchive.php) — EncryptedArchive
+
+- `key()`
+- `seal(string $source, string $destination)`
+- `open(string $source, string $destination)`
+- `read($stream, int $size)`
+- `write($stream, string $data)`
+
+## app/Support/HtmlContent.php
+
+[app/Support/HtmlContent.php](../../app/Support/HtmlContent.php) — HtmlContent
+
+- `clean(?string $html)`
+- `append(DOMNode $source, DOMNode $parent, DOMDocument $document)`
+- `safeUrl(string $value)`
 
 ## bootstrap/app.php
 
@@ -1581,9 +1837,21 @@
 
 فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
 
+## config/backup.php
+
+[config/backup.php](../../config/backup.php) — anonymous/config
+
+فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
+
 ## config/cache.php
 
 [config/cache.php](../../config/cache.php) — anonymous/config
+
+فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
+
+## config/commerce.php
+
+[config/commerce.php](../../config/commerce.php) — anonymous/config
 
 فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
 
@@ -1614,6 +1882,12 @@
 ## config/queue.php
 
 [config/queue.php](../../config/queue.php) — anonymous/config
+
+فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
+
+## config/seeding.php
+
+[config/seeding.php](../../config/seeding.php) — anonymous/config
 
 فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
 
@@ -1681,7 +1955,7 @@
 
 [database/factories/GalleryFactory.php](../../database/factories/GalleryFactory.php) — GalleryFactory
 
-- `definition(string $type = "product")`
+- `definition(string $type = 'product')`
 
 ## database/factories/NavBarSettingFactory.php
 
@@ -1724,6 +1998,18 @@
 [database/factories/SliderSettingsFactory.php](../../database/factories/SliderSettingsFactory.php) — SliderSettingsFactory
 
 - `definition()`
+
+## database/factories/Support/PersianFaker.php
+
+[database/factories/Support/PersianFaker.php](../../database/factories/Support/PersianFaker.php) — PersianFaker
+
+- `firstName()`
+- `fullName()`
+- `address()`
+- `melliCode()`
+- `mobile()`
+- `paragraph()`
+- `sentence()`
 
 ## database/factories/TransactionFactory.php
 
@@ -2017,6 +2303,34 @@
 - `up()`
 - `down()`
 
+## database/migrations/2026_12_06_000001_harden_commerce_records.php
+
+[database/migrations/2026_12_06_000001_harden_commerce_records.php](../../database/migrations/2026_12_06_000001_harden_commerce_records.php) — extends
+
+- `up()`
+- `down()`
+
+## database/migrations/2026_12_06_000002_create_sms_deliveries.php
+
+[database/migrations/2026_12_06_000002_create_sms_deliveries.php](../../database/migrations/2026_12_06_000002_create_sms_deliveries.php) — extends
+
+- `up()`
+- `down()`
+
+## database/migrations/2026_12_06_000003_enforce_unique_business_keys.php
+
+[database/migrations/2026_12_06_000003_enforce_unique_business_keys.php](../../database/migrations/2026_12_06_000003_enforce_unique_business_keys.php) — extends
+
+- `up()`
+- `down()`
+
+## database/migrations/2026_12_06_000004_add_financial_resolution.php
+
+[database/migrations/2026_12_06_000004_add_financial_resolution.php](../../database/migrations/2026_12_06_000004_add_financial_resolution.php) — extends
+
+- `up()`
+- `down()`
+
 ## database/seeders/DatabaseSeeder.php
 
 [database/seeders/DatabaseSeeder.php](../../database/seeders/DatabaseSeeder.php) — DatabaseSeeder
@@ -2077,6 +2391,36 @@
 
 فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
 
+## tests/Concerns/CommerceFixtures.php
+
+[tests/Concerns/CommerceFixtures.php](../../tests/Concerns/CommerceFixtures.php) — anonymous/config
+
+- `setUp()`
+- `initializeCommerce()`
+- `order(int $quantity = 1)`
+- `initiation(Order $order)`
+
+## tests/Concurrency/StockReservationTest.php
+
+[tests/Concurrency/StockReservationTest.php](../../tests/Concurrency/StockReservationTest.php) — StockReservationTest
+
+- `setUp()`
+- `test_two_database_connections_cannot_sell_the_last_item_twice()`
+- `test_parallel_callbacks_increment_sales_and_buyer_count_once()`
+
+## tests/Concurrency/worker.php
+
+[tests/Concurrency/worker.php](../../tests/Concurrency/worker.php) — anonymous/config
+
+فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
+
+## tests/Feature/AuditCommitTest.php
+
+[tests/Feature/AuditCommitTest.php](../../tests/Feature/AuditCommitTest.php) — AuditCommitTest
+
+- `test_success_event_is_not_logged_if_transaction_rolls_back()`
+- `test_success_event_is_logged_after_outer_transaction_commits()`
+
 ## tests/Feature/Auth/AuthenticationTest.php
 
 [tests/Feature/Auth/AuthenticationTest.php](../../tests/Feature/Auth/AuthenticationTest.php) — AuthenticationTest
@@ -2125,11 +2469,137 @@
 - `test_registration_screen_can_be_rendered()`
 - `test_new_users_can_register()`
 
+## tests/Feature/BackupTest.php
+
+[tests/Feature/BackupTest.php](../../tests/Feature/BackupTest.php) — BackupTest
+
+- `setUp()`
+- `tearDown()`
+- `test_encrypted_snapshot_can_be_verified_extracted_and_restored_to_isolated_sqlite()`
+- `test_tampering_or_wrong_key_is_rejected_and_destination_is_not_overwritten()`
+- `test_existing_restore_destination_is_never_overwritten()`
+- `test_wrong_key_never_decrypts_a_backup()`
+- `test_truncated_backup_is_not_accepted()`
+
+## tests/Feature/CommerceSafetyTest.php
+
+[tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) — CommerceSafetyTest
+
+- `test_checkout_reserves_stock_snapshots_prices_and_clears_cart_atomically()`
+- `test_insufficient_inventory_rolls_back_order_and_preserves_cart()`
+- `test_second_order_cannot_consume_reserved_stock()`
+- `test_other_user_cannot_mutate_cart_or_wishlist_or_pay_order()`
+- `test_payment_uses_snapshot_amount_and_reuses_pending_attempt()`
+- `test_public_callback_does_not_need_auth_and_duplicate_is_idempotent()`
+- `test_mismatched_amount_is_held_for_review_without_fulfilling()`
+- `test_gateway_failure_leaves_attempt_retryable()`
+- `test_coupon_is_scoped_and_repeat_application_does_not_stack()`
+- `test_read_only_get_cannot_create_checkout_or_gateway_attempt()`
+
+## tests/Feature/ContractsAndObservabilityTest.php
+
+[tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) — ContractsAndObservabilityTest
+
+- `test_all_registered_controller_actions_and_literal_inertia_pages_exist()`
+- `test_request_id_is_server_generated_and_security_headers_are_present()`
+- `test_gateway_failure_log_has_safe_context_without_secret_or_customer_data()`
+- `test_repository_find_and_equipment_relationship_contracts()`
+- `test_public_search_is_bounded_deduplicated_and_excludes_inactive_products()`
+- `test_product_list_has_pagination_and_serialization_does_not_run_per_item_queries()`
+
 ## tests/Feature/ExampleTest.php
 
 [tests/Feature/ExampleTest.php](../../tests/Feature/ExampleTest.php) — ExampleTest
 
 - `test_the_application_returns_a_successful_response()`
+
+## tests/Feature/FinancialResolutionTest.php
+
+[tests/Feature/FinancialResolutionTest.php](../../tests/Feature/FinancialResolutionTest.php) — FinancialResolutionTest
+
+- `test_refund_completion_requires_admin_and_confirmation_and_is_repeatable()`
+- `test_reconciliation_closes_attention_item_without_fabricating_successful_payment()`
+- `test_reviewed_payment_cannot_be_recorded_as_nonpayment()`
+
+## tests/Feature/GatewayTransportTest.php
+
+[tests/Feature/GatewayTransportTest.php](../../tests/Feature/GatewayTransportTest.php) — GatewayTransportTest
+
+- `setUp()`
+- `tearDown()`
+- `test_real_http_transport_serializes_json_and_form_encoded_unicode()`
+- `test_malformed_http_response_is_reported_as_retryable_unavailability()`
+- `test_network_timeout_is_bounded()`
+
+## tests/Feature/LegacyMigrationTest.php
+
+[tests/Feature/LegacyMigrationTest.php](../../tests/Feature/LegacyMigrationTest.php) — LegacyMigrationTest
+
+- `test_upgrade_preserves_legacy_paid_orders_without_double_deducting_inventory()`
+
+## tests/Feature/MediaAndCatalogTest.php
+
+[tests/Feature/MediaAndCatalogTest.php](../../tests/Feature/MediaAndCatalogTest.php) — MediaAndCatalogTest
+
+- `setUp()`
+- `tearDown()`
+- `admin()`
+- `upload(string $name, ?string $content = null)`
+- `test_svg_executable_extensions_and_type_mismatch_are_rejected()`
+- `test_owned_media_can_be_claimed_but_other_admin_draft_cannot()`
+- `test_cleaner_preserves_fresh_and_claimed_media_and_removes_only_expired_drafts()`
+- `test_deleting_course_cleans_its_files_after_commit()`
+- `test_product_without_equipment_or_discount_is_atomic_and_has_correct_price()`
+
+## tests/Feature/OrderLifecycleTest.php
+
+[tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) — OrderLifecycleTest
+
+- `test_expired_reservations_release_once_and_late_payment_requires_review()`
+- `test_cancelled_order_releases_stock_once()`
+- `test_refund_request_is_encrypted_and_does_not_mutate_payment_history()`
+- `test_returns_use_confirmed_delivery_time_and_are_idempotent()`
+- `payload(int $quantity = 2)`
+- `test_admin_and_customer_share_pricing_and_inventory_delta_is_correct()`
+- `test_paid_order_is_immutable_and_manual_payment_is_audited()`
+- `test_unknown_track_and_failed_verification_never_fulfil()`
+- `test_already_verified_gateway_response_requires_matching_inquiry()`
+- `test_history_survives_archival_and_uses_price_snapshot()`
+- `test_manual_shipped_order_follows_valid_intermediate_state()`
+- `test_manual_payment_requires_explicit_confirmation_and_receipt()`
+
+## tests/Feature/OtpSecurityTest.php
+
+[tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) — OtpSecurityTest
+
+- `setUp()`
+- `sentCode()`
+- `test_valid_otp_logs_in_rotates_session_and_cannot_be_reused()`
+- `test_otp_is_stored_hashed_and_expires()`
+- `test_wrong_codes_lock_verification_and_resending_has_cooldown()`
+- `test_failed_sms_does_not_create_usable_otp_or_consume_cooldown()`
+- `test_banned_accounts_are_rejected_for_password_and_otp()`
+- `test_admin_password_requires_actual_one_time_code_and_current_password()`
+- `test_admin_login_rejects_regular_user()`
+
+## tests/Feature/PaymentFailureRecoveryTest.php
+
+[tests/Feature/PaymentFailureRecoveryTest.php](../../tests/Feature/PaymentFailureRecoveryTest.php) — PaymentFailureRecoveryTest
+
+- `test_ambiguous_creation_is_persisted_and_blocks_duplicate_requests()`
+- `test_signed_callback_recovers_creation_response_lost_before_token_was_saved()`
+- `test_provider_rejection_does_not_change_stock_or_mark_paid()`
+- `test_payment_cannot_be_started_after_payment_or_reservation_expiry()`
+
+## tests/Feature/ProfileOwnershipTest.php
+
+[tests/Feature/ProfileOwnershipTest.php](../../tests/Feature/ProfileOwnershipTest.php) — ProfileOwnershipTest
+
+- `payload()`
+- `test_profile_ignores_foreign_account_id_and_validates_city()`
+- `test_primary_login_mobile_cannot_change_without_verification_of_new_number()`
+- `test_open_commercial_activity_blocks_account_deletion()`
+- `test_admin_seed_requires_explicit_credentials_and_never_resets_existing_account()`
 
 ## tests/Feature/ProfileTest.php
 
@@ -2141,17 +2611,46 @@
 - `test_user_can_delete_their_account()`
 - `test_correct_password_must_be_provided_to_delete_account()`
 
+## tests/Feature/SmsQueueTest.php
+
+[tests/Feature/SmsQueueTest.php](../../tests/Feature/SmsQueueTest.php) — SmsQueueTest
+
+- `test_campaign_respects_consent_and_ban_and_encrypts_recipient()`
+- `test_delivery_records_acceptance_and_duplicate_job_does_not_send_twice()`
+- `test_failed_or_ambiguous_delivery_is_recorded_for_manual_review()`
+- `test_withdrawn_consent_is_checked_again_before_delivery()`
+
 ## tests/TestCase.php
 
 [tests/TestCase.php](../../tests/TestCase.php) — TestCase
 
-فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
+- `createApplication()`
+- `setUp()`
 
 ## tests/Unit/ExampleTest.php
 
 [tests/Unit/ExampleTest.php](../../tests/Unit/ExampleTest.php) — ExampleTest
 
 - `test_that_true_is_true()`
+
+## tests/Unit/HtmlContentTest.php
+
+[tests/Unit/HtmlContentTest.php](../../tests/Unit/HtmlContentTest.php) — HtmlContentTest
+
+- `test_rebuilds_html_and_removes_active_content_and_css()`
+- `test_rejects_encoded_protocols_and_preserves_safe_video_and_table()`
+
+## tests/Unit/LogRedactionTest.php
+
+[tests/Unit/LogRedactionTest.php](../../tests/Unit/LogRedactionTest.php) — LogRedactionTest
+
+- `test_credentials_and_exception_content_are_not_serialized()`
+
+## tests/bootstrap.php
+
+[tests/bootstrap.php](../../tests/bootstrap.php) — anonymous/config
+
+فایل پیکربندی، ترجمه، migration یا تعریف داده؛ منبع لینک‌شده مرجع جزئیات است.
 
 ## lang/en/auth.php
 
@@ -2205,6 +2704,10 @@
 
 | فایل | متد |
 | --- | --- |
+| [tests/Concurrency/StockReservationTest.php](../../tests/Concurrency/StockReservationTest.php) | test_two_database_connections_cannot_sell_the_last_item_twice |
+| [tests/Concurrency/StockReservationTest.php](../../tests/Concurrency/StockReservationTest.php) | test_parallel_callbacks_increment_sales_and_buyer_count_once |
+| [tests/Feature/AuditCommitTest.php](../../tests/Feature/AuditCommitTest.php) | test_success_event_is_not_logged_if_transaction_rolls_back |
+| [tests/Feature/AuditCommitTest.php](../../tests/Feature/AuditCommitTest.php) | test_success_event_is_logged_after_outer_transaction_commits |
 | [tests/Feature/Auth/AuthenticationTest.php](../../tests/Feature/Auth/AuthenticationTest.php) | test_login_screen_can_be_rendered |
 | [tests/Feature/Auth/AuthenticationTest.php](../../tests/Feature/Auth/AuthenticationTest.php) | test_users_can_authenticate_using_the_login_screen |
 | [tests/Feature/Auth/AuthenticationTest.php](../../tests/Feature/Auth/AuthenticationTest.php) | test_users_can_not_authenticate_with_invalid_password |
@@ -2223,10 +2726,76 @@
 | [tests/Feature/Auth/PasswordUpdateTest.php](../../tests/Feature/Auth/PasswordUpdateTest.php) | test_correct_password_must_be_provided_to_update_password |
 | [tests/Feature/Auth/RegistrationTest.php](../../tests/Feature/Auth/RegistrationTest.php) | test_registration_screen_can_be_rendered |
 | [tests/Feature/Auth/RegistrationTest.php](../../tests/Feature/Auth/RegistrationTest.php) | test_new_users_can_register |
+| [tests/Feature/BackupTest.php](../../tests/Feature/BackupTest.php) | test_encrypted_snapshot_can_be_verified_extracted_and_restored_to_isolated_sqlite |
+| [tests/Feature/BackupTest.php](../../tests/Feature/BackupTest.php) | test_tampering_or_wrong_key_is_rejected_and_destination_is_not_overwritten |
+| [tests/Feature/BackupTest.php](../../tests/Feature/BackupTest.php) | test_existing_restore_destination_is_never_overwritten |
+| [tests/Feature/BackupTest.php](../../tests/Feature/BackupTest.php) | test_wrong_key_never_decrypts_a_backup |
+| [tests/Feature/BackupTest.php](../../tests/Feature/BackupTest.php) | test_truncated_backup_is_not_accepted |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_checkout_reserves_stock_snapshots_prices_and_clears_cart_atomically |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_insufficient_inventory_rolls_back_order_and_preserves_cart |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_second_order_cannot_consume_reserved_stock |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_other_user_cannot_mutate_cart_or_wishlist_or_pay_order |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_payment_uses_snapshot_amount_and_reuses_pending_attempt |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_public_callback_does_not_need_auth_and_duplicate_is_idempotent |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_mismatched_amount_is_held_for_review_without_fulfilling |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_gateway_failure_leaves_attempt_retryable |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_coupon_is_scoped_and_repeat_application_does_not_stack |
+| [tests/Feature/CommerceSafetyTest.php](../../tests/Feature/CommerceSafetyTest.php) | test_read_only_get_cannot_create_checkout_or_gateway_attempt |
+| [tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) | test_all_registered_controller_actions_and_literal_inertia_pages_exist |
+| [tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) | test_request_id_is_server_generated_and_security_headers_are_present |
+| [tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) | test_gateway_failure_log_has_safe_context_without_secret_or_customer_data |
+| [tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) | test_repository_find_and_equipment_relationship_contracts |
+| [tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) | test_public_search_is_bounded_deduplicated_and_excludes_inactive_products |
+| [tests/Feature/ContractsAndObservabilityTest.php](../../tests/Feature/ContractsAndObservabilityTest.php) | test_product_list_has_pagination_and_serialization_does_not_run_per_item_queries |
 | [tests/Feature/ExampleTest.php](../../tests/Feature/ExampleTest.php) | test_the_application_returns_a_successful_response |
+| [tests/Feature/FinancialResolutionTest.php](../../tests/Feature/FinancialResolutionTest.php) | test_refund_completion_requires_admin_and_confirmation_and_is_repeatable |
+| [tests/Feature/FinancialResolutionTest.php](../../tests/Feature/FinancialResolutionTest.php) | test_reconciliation_closes_attention_item_without_fabricating_successful_payment |
+| [tests/Feature/FinancialResolutionTest.php](../../tests/Feature/FinancialResolutionTest.php) | test_reviewed_payment_cannot_be_recorded_as_nonpayment |
+| [tests/Feature/GatewayTransportTest.php](../../tests/Feature/GatewayTransportTest.php) | test_real_http_transport_serializes_json_and_form_encoded_unicode |
+| [tests/Feature/GatewayTransportTest.php](../../tests/Feature/GatewayTransportTest.php) | test_malformed_http_response_is_reported_as_retryable_unavailability |
+| [tests/Feature/GatewayTransportTest.php](../../tests/Feature/GatewayTransportTest.php) | test_network_timeout_is_bounded |
+| [tests/Feature/LegacyMigrationTest.php](../../tests/Feature/LegacyMigrationTest.php) | test_upgrade_preserves_legacy_paid_orders_without_double_deducting_inventory |
+| [tests/Feature/MediaAndCatalogTest.php](../../tests/Feature/MediaAndCatalogTest.php) | test_svg_executable_extensions_and_type_mismatch_are_rejected |
+| [tests/Feature/MediaAndCatalogTest.php](../../tests/Feature/MediaAndCatalogTest.php) | test_owned_media_can_be_claimed_but_other_admin_draft_cannot |
+| [tests/Feature/MediaAndCatalogTest.php](../../tests/Feature/MediaAndCatalogTest.php) | test_cleaner_preserves_fresh_and_claimed_media_and_removes_only_expired_drafts |
+| [tests/Feature/MediaAndCatalogTest.php](../../tests/Feature/MediaAndCatalogTest.php) | test_deleting_course_cleans_its_files_after_commit |
+| [tests/Feature/MediaAndCatalogTest.php](../../tests/Feature/MediaAndCatalogTest.php) | test_product_without_equipment_or_discount_is_atomic_and_has_correct_price |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_expired_reservations_release_once_and_late_payment_requires_review |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_cancelled_order_releases_stock_once |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_refund_request_is_encrypted_and_does_not_mutate_payment_history |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_returns_use_confirmed_delivery_time_and_are_idempotent |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_admin_and_customer_share_pricing_and_inventory_delta_is_correct |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_paid_order_is_immutable_and_manual_payment_is_audited |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_unknown_track_and_failed_verification_never_fulfil |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_already_verified_gateway_response_requires_matching_inquiry |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_history_survives_archival_and_uses_price_snapshot |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_manual_shipped_order_follows_valid_intermediate_state |
+| [tests/Feature/OrderLifecycleTest.php](../../tests/Feature/OrderLifecycleTest.php) | test_manual_payment_requires_explicit_confirmation_and_receipt |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_valid_otp_logs_in_rotates_session_and_cannot_be_reused |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_otp_is_stored_hashed_and_expires |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_wrong_codes_lock_verification_and_resending_has_cooldown |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_failed_sms_does_not_create_usable_otp_or_consume_cooldown |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_banned_accounts_are_rejected_for_password_and_otp |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_admin_password_requires_actual_one_time_code_and_current_password |
+| [tests/Feature/OtpSecurityTest.php](../../tests/Feature/OtpSecurityTest.php) | test_admin_login_rejects_regular_user |
+| [tests/Feature/PaymentFailureRecoveryTest.php](../../tests/Feature/PaymentFailureRecoveryTest.php) | test_ambiguous_creation_is_persisted_and_blocks_duplicate_requests |
+| [tests/Feature/PaymentFailureRecoveryTest.php](../../tests/Feature/PaymentFailureRecoveryTest.php) | test_signed_callback_recovers_creation_response_lost_before_token_was_saved |
+| [tests/Feature/PaymentFailureRecoveryTest.php](../../tests/Feature/PaymentFailureRecoveryTest.php) | test_provider_rejection_does_not_change_stock_or_mark_paid |
+| [tests/Feature/PaymentFailureRecoveryTest.php](../../tests/Feature/PaymentFailureRecoveryTest.php) | test_payment_cannot_be_started_after_payment_or_reservation_expiry |
+| [tests/Feature/ProfileOwnershipTest.php](../../tests/Feature/ProfileOwnershipTest.php) | test_profile_ignores_foreign_account_id_and_validates_city |
+| [tests/Feature/ProfileOwnershipTest.php](../../tests/Feature/ProfileOwnershipTest.php) | test_primary_login_mobile_cannot_change_without_verification_of_new_number |
+| [tests/Feature/ProfileOwnershipTest.php](../../tests/Feature/ProfileOwnershipTest.php) | test_open_commercial_activity_blocks_account_deletion |
+| [tests/Feature/ProfileOwnershipTest.php](../../tests/Feature/ProfileOwnershipTest.php) | test_admin_seed_requires_explicit_credentials_and_never_resets_existing_account |
 | [tests/Feature/ProfileTest.php](../../tests/Feature/ProfileTest.php) | test_profile_page_is_displayed |
 | [tests/Feature/ProfileTest.php](../../tests/Feature/ProfileTest.php) | test_profile_information_can_be_updated |
 | [tests/Feature/ProfileTest.php](../../tests/Feature/ProfileTest.php) | test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged |
 | [tests/Feature/ProfileTest.php](../../tests/Feature/ProfileTest.php) | test_user_can_delete_their_account |
 | [tests/Feature/ProfileTest.php](../../tests/Feature/ProfileTest.php) | test_correct_password_must_be_provided_to_delete_account |
+| [tests/Feature/SmsQueueTest.php](../../tests/Feature/SmsQueueTest.php) | test_campaign_respects_consent_and_ban_and_encrypts_recipient |
+| [tests/Feature/SmsQueueTest.php](../../tests/Feature/SmsQueueTest.php) | test_delivery_records_acceptance_and_duplicate_job_does_not_send_twice |
+| [tests/Feature/SmsQueueTest.php](../../tests/Feature/SmsQueueTest.php) | test_failed_or_ambiguous_delivery_is_recorded_for_manual_review |
+| [tests/Feature/SmsQueueTest.php](../../tests/Feature/SmsQueueTest.php) | test_withdrawn_consent_is_checked_again_before_delivery |
 | [tests/Unit/ExampleTest.php](../../tests/Unit/ExampleTest.php) | test_that_true_is_true |
+| [tests/Unit/HtmlContentTest.php](../../tests/Unit/HtmlContentTest.php) | test_rebuilds_html_and_removes_active_content_and_css |
+| [tests/Unit/HtmlContentTest.php](../../tests/Unit/HtmlContentTest.php) | test_rejects_encoded_protocols_and_preserves_safe_video_and_table |
+| [tests/Unit/LogRedactionTest.php](../../tests/Unit/LogRedactionTest.php) | test_credentials_and_exception_content_are_not_serialized |

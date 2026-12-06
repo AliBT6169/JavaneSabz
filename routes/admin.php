@@ -27,6 +27,9 @@ use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(AdminMiddleware::class)->group(function () {
+    Route::get('/finance', [\App\Http\Controllers\Admin\FinanceController::class, 'index'])->name('finance.index');
+    Route::post('/finance/refund/{id}', [\App\Http\Controllers\Admin\FinanceController::class, 'completeRefund'])->middleware('throttle:10,1')->name('finance.refund');
+    Route::post('/finance/attempt/{id}', [\App\Http\Controllers\Admin\FinanceController::class, 'resolveAttempt'])->middleware('throttle:10,1')->name('finance.resolve');
 
     Route::controller(AdminController::class)->group(function () {
         Route::get('/AdminDashboard', 'index')->name('AdminDashboard');
@@ -87,12 +90,13 @@ Route::middleware(AdminMiddleware::class)->group(function () {
     Route::controller(OrderController::class)->group(function () {
         Route::put('/orders/update', 'update')->name('orders.update');
         Route::post('/orders/getProducts', 'getProducts')->name('orders.getProducts');
+        Route::post('/orders/quote', 'quote')->name('orders.quote');
         Route::patch('/orders/{id}/disable', 'disable')->name('orders.disable');
     });
     Route::controller(ProductVariationController::class)->group(function () {
         Route::get('/productVariation/show', 'show')->name('productVariations.show');
-        Route::get('/productVariation/increment/{id}', 'Increment')->name('productVariation.Increment');
-        Route::get('/productVariation/decrement/{id}', 'Decrement')->name('productVariation.Decrement');
+        Route::post('/productVariation/increment/{id}', 'Increment')->name('productVariation.Increment');
+        Route::post('/productVariation/decrement/{id}', 'Decrement')->name('productVariation.Decrement');
     });
     Route::get('/deliveries/GetCityName/{city_id}', [DeliveryController::class, 'GetCityName'])->name('deliveries.GetCityName');
     Route::controller(TransactionController::class)->group(function () {
@@ -106,7 +110,7 @@ Route::middleware(AdminMiddleware::class)->group(function () {
     });
     Route::controller(AdminUserMailController::class)->group(function () {
         Route::get('/getUsersNotSeenMails', 'getUsersNotSeenMails')->name('getUsersNotSeenMails');
-        Route::get('/seenAllMails', 'seenAllMails')->name('seenAllMails');
+        Route::post('/seenAllMails', 'seenAllMails')->name('seenAllMails');
         Route::get('/UserMailsIndex', 'index')->name('userMails.index');
     });
     Route::controller(SettingController::class)->group(function () {
@@ -153,8 +157,8 @@ Route::middleware(AdminMiddleware::class)->group(function () {
     });
 
     Route::controller(AdminPasswordChangeController::class)->group(function () {
-        Route::get('/PassChange/sendVerification', 'sendVerification')->name('passwordChange.sendVerification');
-        Route::post('/PassChange/verifyAndChange', 'verifyAndChange')->name('passwordChange.verifyAndChange');
+        Route::post('/PassChange/sendVerification', 'sendVerification')->name('passwordChange.sendVerification');
+        Route::post('/PassChange/verifyAndChange', 'verifyAndChange')->middleware('throttle:5,1')->name('passwordChange.verifyAndChange');
     });
 
     Route::prefix('equipments')
@@ -185,5 +189,3 @@ Route::middleware(AdminMiddleware::class)->group(function () {
             Route::delete('delete/{id}', 'destroy')->name('destroy');
         });
 });
-
-

@@ -2,10 +2,8 @@
 
 namespace App\Models;
 
-use App\Http\Resources\Home\Product\ProductResource;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Category;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,10 +11,12 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 class Product extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
 
+    protected $casts = ['description' => \App\Casts\SafeHtml::class];
 
     protected $table = 'products';
+
     protected $fillable = [
         'id',
         'name',
@@ -47,9 +47,9 @@ class Product extends Model
         return $this->hasMany(ProductVariation::class, 'product_id');
     }
 
-    public function coupons(): MorphToMany
+    public function coupons(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
-        return $this->morphToMany(Coupon::class, 'couponable');
+        return $this->morphMany(Coupon::class, 'couponable');
     }
 
     public function attributes(): MorphToMany

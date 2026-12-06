@@ -30,28 +30,25 @@ class IndexController extends Controller
      */
     public function index()
     {
+        $listing = app(\App\Services\CatalogBrowseService::class);
+        $query = $listing->query();
         $indexData = [
-            "offSaleProducts" => IndexProductVariationsResource::collection(ProductVariation::whereHas("product", function ($query) {
-                $query->where('is_active', true);
-            })->where("off_sale", '>', '0')->latest()->get()),
-            "specialProducts" => IndexProductVariationsResource::collection(ProductVariation::whereHas("product", function ($query) {
-                $query->where('is_active', true);
-            })->where("is_special", true)->latest()->get()),
-            "saleFullProducts" => IndexProductVariationsResource::collection(ProductVariation::whereHas("product", function ($query) {
-                $query->where('is_active', true);
-            })->orderBy('sailed_quantity', 'desc')->get()),
-            "products" => ProductVariation::getSomeProduct(20),
-            "brands" => BrandResource::collection(Brand::where('is_best', true)->get()),
-            "categories" => CategoryResource::collection(Category::where('is_active', true)->get()),
-            "banners" => IndexBannersResource::collection(Banner::where('attribute_id', '!=', null)->latest()->get()),
-            "slider" => SliderSettings::first() != null ? IndexSliderResource::collection(SliderSettings::latest()->get()) : '',
-            "isAuth" => Auth::check(),
-            "settings" => [
-                "settings" => IndexSettingResource::make(Setting::first()),
-                "NavSetting" => NavigationSettingResource::collection(NavBarSetting::where('is_active', true)->orderBy('queue', 'asc')->get()),
+            'offSaleProducts' => IndexProductVariationsResource::collection((clone $query)->where('off_sale', '>', 0)->latest()->limit(20)->get()),
+            'specialProducts' => IndexProductVariationsResource::collection((clone $query)->where('is_special', true)->latest()->limit(20)->get()),
+            'saleFullProducts' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->limit(20)->get()),
+            'products' => ProductVariation::getSomeProduct(20),
+            'brands' => BrandResource::collection(Brand::where('is_best', true)->where('is_active', true)->limit(100)->get()),
+            'categories' => CategoryResource::collection(Category::where('is_active', true)->limit(100)->get()),
+            'banners' => IndexBannersResource::collection(Banner::with('attribute')->whereNotNull('attribute_id')->where('is_active', true)->latest()->limit(20)->get()),
+            'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
+            'isAuth' => Auth::check(),
+            'settings' => [
+                'settings' => IndexSettingResource::make(Setting::first() ?? new Setting),
+                'NavSetting' => NavigationSettingResource::collection(NavBarSetting::with('navItemSettingAttributes.attribute')->where('is_active', true)->orderBy('queue')->get()),
             ],
         ];
-        return Inertia::render('Index', ["indexData" => $indexData]);
+
+        return Inertia::render('Index', ['indexData' => $indexData]);
     }
 
     /**
@@ -105,18 +102,18 @@ class IndexController extends Controller
     public function blogs()
     {
         $blogs = IndexBlogResource::collection(Blog::where('status', 1)->latest()->paginate(20));
+
         return Inertia::render('Blogs', ['blogs' => $blogs]);
     }
 
     public function blogShow(int $id, string $slug)
     {
-        $blog = Blog::whereId($id)->first();
+        $blog = Blog::where('status', 1)->findOrFail($id);
         if ($blog->slug != $slug) {
-            return Inertia::location(route('blogs.show', ['id' => $id, 'slug' => $blog->product->slug]));
+            return redirect()->route('blogs.show', ['id' => $id, 'slug' => $blog->slug], 301);
         }
-        $blog->update([
-            'views' => $blog->views + 1,
-        ]);
-        return Inertia::render('BlogShow', ["blog" => BlogShowResource::make($blog)]);
+        $blog->increment('views');
+
+        return Inertia::render('BlogShow', ['blog' => BlogShowResource::make($blog)]);
     }
 }

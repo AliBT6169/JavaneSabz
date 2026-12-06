@@ -4,9 +4,6 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\DashboardResource;
-use App\Models\Address;
-use App\Models\Gallery;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -34,44 +31,40 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-//        validation section
+        //        validation section
         $validatedData = $request->validate([
             'name' => ['required', 'max:30', 'regex:/^[a-zA-Z0-9-_]+$/',
-                Rule::unique('users')->ignore(Auth::id()),],
+                Rule::unique('users')->ignore(Auth::id()), ],
             'full_name' => ['required', 'max:30'],
+            'marketing_sms_consent' => ['sometimes', 'boolean'],
             'email' => [
-                'nullable',
+                'nullable', 'email', 'max:255',
                 Rule::unique('users')->ignore(Auth::id()),
             ],
             'image' => ['required', function ($attribute, $value, $fail) {
-                if (is_string($value))
+                if (is_string($value)) {
                     return;
+                }
                 if (request()->hasFile($attribute)) {
                     $file = request()->file($attribute);
-                    if (!$file->isValid() || !str_starts_with($file->getMimeType(), 'image')) {
+                    if (! $file->isValid() || ! str_starts_with($file->getMimeType(), 'image')) {
                         $fail('فایل ارسالی باید تصویر باشد');
                     }
                 } else {
                     $fail('فیلد تصویر باید شامل تصویر باشد');
                 }
             }, 'max:2048'],
-            'city' => ['required', 'numeric'],
+            'city' => ['required', 'integer', 'exists:cities,id'],
             'address' => ['required', 'string', 'max:500'],
             'cellphone' => ['required', 'numeric', 'digits:11', 'regex:/^(\+98|0)?9\d{9}$/',
-                Rule::unique('users')->ignore(Auth::id()),],
+                Rule::unique('users')->ignore(Auth::id()), ],
+            'mobile_code' => ['sometimes', 'nullable', 'regex:/^[0-9]{5}$/'],
             'gender' => ['required', 'in:0,1'],
             'post_code' => ['required', 'numeric', 'digits:10'],
         ]);
-//        image section
-        if ($request->hasFile('image')) {
-            $imageName = time() . $request->file('image')->getClientOriginalName();
-            Gallery::updateImage(User::class,Auth::id(), $request->file('image'), 'images/users/', $imageName);
-        }
-//        user update section
-        User::updateUser($validatedData);
-//        address update or create section
-        Address::addressStore($request->id, $validatedData['address'], $validatedData['city'], $validatedData['post_code'], User::class);
-        return DashboardResource::make(User::whereId(Auth::id())->first());
+        $user = app(\App\Services\UserProfileService::class)->update($request->user(), $validatedData);
+
+        return DashboardResource::make($user);
     }
 
     /**

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Province extends Model
 {
     protected $table = 'provinces';
+
     protected $fillable = [
         'name',
         'slug',

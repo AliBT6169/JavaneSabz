@@ -8,12 +8,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class City extends Model
 {
     protected $table = 'cities';
+
     protected $fillable = [
         'id',
         'name',
+        'slug',
         'province_id',
     ];
-    public function province():BelongsTo
+
+    public function province(): BelongsTo
     {
         return $this->belongsTo(Province::class);
     }

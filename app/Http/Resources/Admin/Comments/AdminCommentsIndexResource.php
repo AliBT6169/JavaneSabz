@@ -31,7 +31,7 @@ class AdminCommentsIndexResource extends JsonResource
             ],
             'comment' => $this->comment,
             'created_at' => Jalalian::fromDateTime($this->created_at)->format('l, d F Y H:i:s'),
-            'approved' => $this->approved
+            'approved' => $this->approved,
         ];
     }
 }

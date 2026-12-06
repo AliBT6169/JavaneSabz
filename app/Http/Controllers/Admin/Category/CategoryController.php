@@ -7,7 +7,6 @@ use App\Http\Requests\Admin\Categories\CategoryStoreRequest;
 use App\Http\Requests\Admin\Categories\CategoryUpdateRequest;
 use App\Http\Resources\Admin\Categories\CategoryResource;
 use App\Models\Category;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
@@ -17,6 +16,7 @@ class CategoryController extends Controller
     public function index()
     {
         $categories = CategoryResource::collection(Category::latest()->paginate(20));
+
         return Inertia::render('Admin/pages/Categories/index', ['categories' => $categories]);
     }
 
@@ -29,9 +29,9 @@ class CategoryController extends Controller
     {
         $image = $request->file('image');
         $URL = '/images/categories/';
-        $imageName = time() . '.' . $image->getClientOriginalExtension();
+        $imageName = time().'.'.$image->getClientOriginalExtension();
         $image->move(public_path('images/categories/'), $imageName);
-        $URL = $URL . $imageName;
+        $URL = $URL.$imageName;
         Category::create([
             'name' => $request->name,
             'slug' => $request->name,
@@ -39,24 +39,25 @@ class CategoryController extends Controller
             'icon' => $URL,
             'is_active' => $request->is_active,
         ]);
+
         return response()->json(['message' => 'success'], 200);
     }
-
 
     public function toggle($id)
     {
         Category::whereId($id)->update([
-            'is_active' => DB::raw('NOT is_active')
+            'is_active' => DB::raw('NOT is_active'),
         ]);
+
         return response()->json(['message' => 'عملیات موفقیت آمیز بود'], 200);
     }
 
     public function edit($id)
     {
         $category = CategoryResource::make(Category::whereId($id)->first());
+
         return Inertia::render('Admin/pages/Categories/edit', ['categoryData' => $category]);
     }
-
 
     public function update(CategoryUpdateRequest $request)
     {
@@ -64,11 +65,12 @@ class CategoryController extends Controller
         $URL = $categories->icon;
         if ($request->hasFile('image')) {
             $image = $request->file('image');
-            if (File::exists(public_path($categories->icon)))
+            if (File::exists(public_path($categories->icon))) {
                 unlink(public_path($categories->icon));
-            $imageName = time() . '.' . $image->getClientOriginalExtension();
+            }
+            $imageName = time().'.'.$image->getClientOriginalExtension();
             $image->move(public_path('images/categories/'), $imageName);
-            $URL = '/images/categories/' . $imageName;
+            $URL = '/images/categories/'.$imageName;
         }
         $categories->update([
             'name' => $request->name,
@@ -77,17 +79,21 @@ class CategoryController extends Controller
             'description' => $request->description,
             'is_active' => $request->is_active,
         ]);
+
         return response()->json(['message' => 'success'], 200);
     }
 
     public function destroy($id)
     {
         $category = Category::whereId($id)->first();
-        if ($category->products->count() > 0)
+        if (\App\Models\Product::withTrashed()->where('category_id', $id)->exists()) {
             abort(400, 'این دسته بندی شامل محصول است!!!');
-        if (File::exists(public_path($category->icon)))
+        }
+        if (File::exists(public_path($category->icon))) {
             unlink(public_path($category->icon));
+        }
         $category->delete();
+
         return response()->json(['message' => 'success'], 200);
     }
 

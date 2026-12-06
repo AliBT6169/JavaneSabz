@@ -1,0 +1,26 @@
+# Replace paths/host and install your TLS certificate in the hosting layer.
+server {
+    listen 443 ssl;
+    server_name shop.example.com;
+    root /var/www/javanesabz/current/public;
+    index index.php;
+    client_max_body_size 21m;
+
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    # Uploaded images/videos can never be executed as PHP.
+    location ~* ^/(images|videos|storage)/.*\.(php|phtml|phar|cgi|pl|py|sh)(/|$) { deny all; }
+    location ~ \.php$ {
+        try_files $uri =404;
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param DOCUMENT_ROOT $realpath_root;
+        fastcgi_hide_header X-Powered-By;
+    }
+    location ~ /\.(?!well-known).* { deny all; }
+    # Do not log gateway callback query strings (proof/trackId).
+    location = /pay/Zibal {
+        access_log off;
+        try_files $uri /index.php?$query_string;
+    }
+}

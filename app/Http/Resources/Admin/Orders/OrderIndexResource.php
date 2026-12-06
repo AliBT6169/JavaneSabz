@@ -40,6 +40,10 @@ class OrderIndexResource extends JsonResource
             ] : '',
             'status' => $this->status,
             'payment_status' => $this->payment_status,
+            'financial_locked' => (bool) ($this->payment_status || $this->coupon_id || $this->transactions()->exists()),
+            'delivered_at' => $this->delivered_at?->toIso8601String(),
+            'refund_requested_at' => $this->refund_requested_at?->toIso8601String(),
+            'refund_amount' => $this->refund_amount,
             'created_at' => Jalalian::fromDateTime($this->created_at)->format('l, d F Y H:i:s'),
         ];
     }

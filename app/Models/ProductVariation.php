@@ -8,17 +8,24 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Support\Facades\Auth;
 
 class ProductVariation extends Model
 {
     /** @use HasFactory<\Database\Factories\ProductVariationFactory> */
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
 
     protected $table = 'product_variations';
+
+    public function scopeStorefront(\Illuminate\Database\Eloquent\Builder $query)
+    {
+        return $query->where('is_active', true)->whereHas('product', fn ($q) => $q->whereNull('products.deleted_at')->where('is_active', true)->whereHas('brand', fn ($b) => $b->where('is_active', true))->whereHas('category', fn ($c) => $c->where('is_active', true)))
+            ->with('product.brand', 'product.category', 'gallery')
+            ->withAvg('rates', 'rate')
+            ->withExists(['wish_lists as liked_by_current_user' => fn ($q) => $q->where('user_id', auth()->id() ?? 0)]);
+    }
+
     protected $fillable = [
         'id',
         'product_id',
@@ -52,7 +59,7 @@ class ProductVariation extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function attributes(): MorphToMany
@@ -60,9 +67,9 @@ class ProductVariation extends Model
         return $this->morphToMany(Attribute::class, 'attributable');
     }
 
-    public function coupons(): MorphToMany
+    public function coupons(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
-        return $this->morphToMany(Coupon::class, 'couponable');
+        return $this->morphMany(Coupon::class, 'couponable');
     }
 
     public function orderItems(): HasMany
@@ -72,77 +79,20 @@ class ProductVariation extends Model
 
     public function wish_lists(): HasMany
     {
-        return $this->hasMany(WishList::class, 'product_variation_id');
+        return $this->hasMany(Wishlist::class, 'product_variation_id');
     }
-
 
     //دریافت تعدادی اختیاری از محصولات
     public static function getSomeProduct(int $count = 10, $filters = [])
     {
-        $products = [];
-        $query = Product::query()->where('is_active', 1);
+        $query = self::storefront();
         foreach ($filters as $column => $value) {
-            if ($value !== 0)
-                $query->where($column, $value);
-        }
-        $products = $query->latest()->take($count)->get();
-        $productVariations = [];
-        foreach ($products as $product) {
-            foreach ($product->product_variations as $productVariation) {
-                $productVariations[] = $productVariation;
+            if ($value !== 0 && in_array($column, ['brand_id', 'category_id'], true)) {
+                $query->whereHas('product', fn ($q) => $q->where($column, $value));
             }
         }
-        return IndexProductVariationsResource::collection($productVariations);
-    }
 
-    public static function productQuantityDecrement($order_id)
-    {
-        $order = Order::whereId($order_id)->first();
-        $orderItems = $order->orderItems;
-        foreach ($orderItems as $item) {
-            self::whereId($item->product_variation_id)->decrement('quantity', $item->quantity);
-        }
-    }
-
-    public static function productQuantityControl($order_id = -1)
-    {
-        if ($order_id != -1) {
-            $order = Order::whereId($order_id)->first();
-            $orderItems = $order->orderItems;
-            foreach ($orderItems as $item) {
-                if ($item->quantity > $item->product_variation->quantity)
-                    return [
-                        'status' => 400,
-                        'message' => 'تعداد محصول (' . $item->productVariation->product->name . ' : ' .
-                            $item->productVariation->value . ')کافی نیست!'
-                    ];
-            }
-        } else {
-            $items = Auth::user()->buy_carts;
-            foreach ($items as $item) {
-                if ($item->product_variation->quantity - $item->quantity < 0)
-                    return [
-                        'status' => 400,
-                        'message' => 'موجودی محصول' . ' ( ' . $item->product_variation->product->name . ':' . $item->product_variation->value . ' ) ' . 'کمتر از سفارش شماست !'
-                    ];
-            }
-        }
-        return [
-            'status' => 200,
-            'message' => 'ok'
-        ];
-    }
-
-    public static function sailedQuantityIncrement($order_id = -1)
-    {
-        $order = Order::whereId($order_id)->first();
-        $order_items = $order->orderItems;
-        foreach ($order_items as $item) {
-            $variation = $item->product_variation;
-            $variation->update([
-                'sailed_quantity' => $variation->sailed_quantity + $item->quantity
-            ]);
-        }
+        return IndexProductVariationsResource::collection($query->latest()->limit(min(50, max(1, $count)))->get());
     }
 
     public function comments(): HasMany

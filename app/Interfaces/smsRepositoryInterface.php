@@ -9,5 +9,4 @@ interface smsRepositoryInterface
     public function store(string $message): bool;
 
     public function index(): ?Collection;
-
 }

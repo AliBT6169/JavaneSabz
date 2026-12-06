@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin\ProductVariation;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\ProductVariations\ProductVariationsResource;
 use App\Models\ProductVariation;
-use Illuminate\Http\Request;
 
 class ProductVariationController extends Controller
 {
@@ -16,14 +15,14 @@ class ProductVariationController extends Controller
 
     public function Increment(int $id)
     {
-        ProductVariation::whereId($id)->increment('quantity');
+        ProductVariation::findOrFail($id)->increment('quantity');
+        \Illuminate\Support\Facades\Log::notice('inventory.adjusted', ['variation_id' => $id, 'delta' => 1, 'actor_id' => auth()->id()]);
     }
 
     public function Decrement(int $id)
     {
-        if (ProductVariation::whereId($id)->first()->quantity > 0)
-            ProductVariation::whereId($id)->decrement('quantity');
-        else
-            abort(500, 'مقدار محصول 0 شده است!');
+        ProductVariation::findOrFail($id);
+        abort_unless(ProductVariation::whereKey($id)->where('quantity', '>', 0)->decrement('quantity'), 409, 'موجودی کافی نیست.');
+        \Illuminate\Support\Facades\Log::notice('inventory.adjusted', ['variation_id' => $id, 'delta' => -1, 'actor_id' => auth()->id()]);
     }
 }

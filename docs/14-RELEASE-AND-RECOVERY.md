@@ -1,0 +1,62 @@
+# انتشار، رسیدگی مالی و بازیابی
+
+این دستورالعمل برای اپراتور است؛ در این بررسی هیچ فرمان migration، seed، restore یا پرداخت روی محیط اصلی اجرا نشده است. پیش از هر تغییر محیط اصلی، backup قابل بازیابی و اجرای staging لازم است. نمونه‌های میزبان در [deploy](../deploy/nginx.conf.example) قرار دارند و نیازمند تطبیق مسیر/TLS/کاربر سرویس هستند.
+
+## پیش‌نیاز انتشار
+
+1. workflow تست/ساخت را روی شاخه اجرا و نتیجه را بررسی کنید. PHP 8.2، PDO موتور DB، curl، fileinfo، DOM، mbstring و sodium برای backup لازم‌اند. Node 22 در CI استفاده می‌شود.
+2. مقدارهای ZIBAL_MERCHANT و SMS_* را در محیط تنظیم کنید. credentialهای قدیمی در سورس قبلی بوده‌اند؛ در حساب provider تعویض شوند. از نوشتن credential در commit، فرمان خط‌فرمان، screenshot و لاگ خودداری کنید.
+3. APP_KEY محیط را حفظ کنید؛ refund_card و شماره گیرنده SMS با آن رمزگذاری شده‌اند. برای backup، BACKUP_ENCRYPTION_KEY کلید مستقل 32 بایتی base64 است و باید خارج از همان محل backup، در secret manager محافظت شود. بدون این دو کلید، بازیابی داده رمزگذاری‌شده ممکن نیست.
+4. ENV production: APP_DEBUG=false، URL صحیح HTTPS، SESSION_SECURE_COOKIE=true، QUEUE_CONNECTION=database، LOG_STACK=daily و LOG_LEVEL=info؛ retention لاگ و دسترسی فایل‌ها متناسب با سیاست سازمان تعیین شود. `.env.example` الگوی بدون secret است.
+5. در محیط مقصدِ مشخص، `php artisan commerce:audit` را پیش از migration اجرا کنید. duplicate track/cart/rate/pivot، quantity نامعتبر و رسانه sentinel قدیمی باید تعیین تکلیف شوند. حذف یا merge خودکار داده انجام نمی‌شود. draftهای قدیمی مالک شناخته‌شده ندارند و به draft جدید نسبت داده نمی‌شوند.
+
+## توالی انتشار پیشنهادی
+
+- build و dependencyها از lock در محیط ساخت آماده شوند. `composer install --no-dev --prefer-dist --no-interaction --no-scripts` برای runtime و `npm ci && npm run build` برای مرحله build؛ package discovery/cache پس از تنظیم env انجام شود.
+- در پنجره نگهداری، ورود خرید جدید بسته و workerها متوقف شوند. به درخواست‌های در حال اجرا فرصت پایان بدهید؛ callback بانکی از صف وب یا retry provider نباید گم شود و بعد از انتشار باید دوباره قابل verify باشد.
+- backup دیتابیس و مسیرهای media بسازید؛ صحت backup را verify و یک restore ایزوله را از قبل تمرین کرده باشید. فایل‌های upload در public/images، public/videos و storage/app/public ماندگارند و بین releaseها shared باشند.
+- `php artisan migrate --force` فقط روی محیط هدف تأییدشده؛ سپس `php artisan config:cache` و `php artisan route:cache`. legacy پرداخت موفق و موجودی از مسیر migration محافظت می‌شود؛ به اعداد قدیمی بدون تطبیق درگاه اعتماد نکنید.
+- worker و cron scheduler راه‌اندازی شوند؛ queue:retry روی SMS مبهم نباید بی‌بررسی اجرا شود. `schedule:run` باید هر دقیقه فعال باشد تا رزرو موجودی آزاد شود.
+- smoke مسیرهای خانه، محصول، ورود، پنل، quote و پیگیری مالی؛ سپس `/up` و `ops:health`. `/up` سلامت پرداخت یا صحت مالی را ثابت نمی‌کند.
+
+## رسیدگی مالی
+
+پنل مدیر از داشبورد به `admin.finance.index` دسترسی دارد. این پنل فقط ثبت نتیجه بررسی واقعی است؛ درگاه refund یا انتقال بانکی را فراخوانی نمی‌کند.
+
+در ساخت یا تغییر سفارش، انتخاب وضعیت پرداخت‌شده به‌تنهایی کافی نیست؛ مدیر باید دریافت واقعی وجه را تأیید و شناسه رسید پرداخت دستی را وارد کند. این سند پرداخت با gateway_name=manual و مبلغ ثابت ثبت می‌شود.
+
+| حالت | اقدام |
+| --- | --- |
+| callback ناموفق به علت قطع شبکه | track_id همان تلاش را دوباره از مسیر verify بررسی کنید؛ تلاش جدید نسازید |
+| ساخت پرداخت بدون track_id محلی | local attempt حفظ شده است؛ callback با proof می‌تواند آن را بازیابی کند. قبل از بستن، پنل provider را تطبیق دهید؛ اگر قطعاً برداشت نشده، not_charged با شماره پیگیری ثبت شود |
+| status=3 | مبلغ، سفارش یا زمان رزرو ناسازگار بوده؛ سفارش ارسال نمی‌شود. نتیجه وجه واقعی را بررسی و در صورت دریافت، استرداد واقعی انجام و رسید ثبت شود |
+| لغو یا مرجوعی پرداخت‌شده | refund_requested_at و مبلغ ثبت می‌شوند؛ پس از انتقال واقعی، تکمیل بازپرداخت با شناسه رسید ثبت می‌شود و شماره کارت نگهداری‌شده حذف می‌شود |
+| درخواست مرجوعی | زمان delivered_at توسط مدیر پس از تحویل واقعی ثبت شود؛ پنجره پیش‌فرض 72 ساعت از همان زمان است. updated_at زمان تحویل نیست |
+
+رسید، OTP، credential و شماره کارت در لاگ عمومی ثبت نمی‌شوند. متن درخواست مرجوعی در اعلان داخلی است؛ دسترسی آن محدود به مدیر است. تصمیم refund به معنی تأیید الزام حقوقی یا مالیاتی نیست و باید با سیاست فروشگاه تطبیق داشته باشد.
+
+## لاگ و پایش
+
+request_id در header پاسخ و context لاگ است. جست‌وجو را با request_id، order_id یا transaction_id انجام دهید. eventهای اصلی: checkout.created، payment.initiated، payment.gateway_unavailable، payment.verified، payment.review_required، order.reservation_expired، refund.completed، sms.delivery_needs_review، backup.created و backup.verified.
+
+موفقیت‌های تجاری پس از commit ثبت می‌شوند تا rollback با موفقیت اشتباه نشود. processor متن exception و کلیدهای حساس را پاک می‌کند؛ type/file/line برای ردیابی باقی می‌مانند. ابزارهای مانیتورینگ یا reverse proxy خارج از برنامه ممکن است query/body ثبت کنند؛ الگوی nginx callback query را log نمی‌کند. لاگ حاوی داده شخصی را بیرون از محیط مجاز منتشر نکنید.
+
+`php artisan ops:health` شمار موارد نیازمند رسیدگی را می‌دهد و در حالت actionable خروجی غیرصفر دارد. آن را به سامانه پایش خود متصل کنید؛ notification بیرونی از این مخزن ارسال نمی‌شود. SMSهای stale/sending پس از crash نیازمند تطبیق provider هستند و retry کور ندارند.
+
+## backup و restore
+
+```powershell
+php artisan ops:backup
+php artisan ops:verify-backup ABSOLUTE_PATH_TO_BACKUP
+php artisan ops:extract-backup ABSOLUTE_PATH_TO_BACKUP NEW_EMPTY_DESTINATION
+```
+
+در production، backup به maintenance mode نیاز دارد و اپراتور باید worker و writerهای دیگر را نیز متوقف کند. MySQL/MariaDB با mysqldump و SQLite با VACUUM INTO snapshot گرفته می‌شود. کل DB و media داخل tar موقت private قرار می‌گیرند و سپس با libsodium secretstream و کلید مستقل رمزگذاری می‌شوند. backup نهایی دوباره decrypt/checksum verify می‌شود؛ کلید در archive نیست. staging plaintext در پایان پاک می‌شود؛ ACL میزبان باید دسترسی پوشه را محدود کند.
+
+extract فقط به پوشه **جدید** می‌نویسد و DB اصلی را import نمی‌کند. ابتدا در محیط ایزوله: DB dump را در دیتابیس تازه restore، checksum media، تعداد داده‌ها و smoke پنل/سفارش را بررسی کنید. تست خودکار restore SQLite وجود دارد؛ restore واقعی MySQL با داده production هنوز انجام نشده است. پیش از اعتماد به backup عملیاتی باید همین تمرین با حجم واقعی و زمان اندازه‌گیری‌شده انجام شود.
+
+backupها را خارج از همان سرور نیز نگهداری و retention/RPO/RTO و مسئول پاسخ‌گو را تعیین کنید. کلید backup و APP_KEY را جدا از archive، با دسترسی محدود نگه دارید. command تولید backup چیزی را خودکار حذف نمی‌کند.
+
+## rollback
+
+rollback کد لزوماً با schema یا قرارداد frontend سازگار نیست. migrationهای جدید روی SQLite و MariaDB آزمایشی up/down شده‌اند، اما down ستون snapshot/رسید را حذف و cascade قدیمی را برمی‌گرداند؛ rollback داده‌دار می‌تواند مخرب باشد. در production معمولاً forward fix یا restore هماهنگ DB/media امن‌تر است. ابتدا حالت maintenance و backup حفظ شود؛ دستور rollback عمومی یا حذف خودکار داده توصیه نمی‌شود.

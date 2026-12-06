@@ -4,73 +4,42 @@ namespace App\Http\Controllers\User\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\DashboardResource;
-use App\Models\BuyCart\BuyCart;
-use App\Models\DeliveryAmount;
-use App\Models\Order;
-use App\Models\ProductVariation;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use App\Services\CartService;
+use App\Services\CheckoutService;
+use Illuminate\Http\Request;
 
 class BuyCartController extends Controller
 {
-//    incrementing custom cart item quantities
-    public function CartItemIncrement(int $id): void
+    public function __construct(private CartService $cart, private CheckoutService $checkout) {}
+
+    public function CartItemIncrement(Request $request, int $id)
     {
-        BuyCart::CartItemIncrement($id);
+        return response()->json($this->cart->change($request->user(), $id, 1));
     }
 
-//    decrementing custom cart item quantities
-    public function CartItemDecrement(int $id)
+    public function CartItemDecrement(Request $request, int $id)
     {
-        return BuyCart::CartItemDecrement($id);
+        return response()->json($this->cart->change($request->user(), $id, -1));
     }
 
-    public function addToBuyCart(int $ProductId)
+    public function addToBuyCart(Request $request, int $product_id)
     {
-        return BuyCart::addToCart($ProductId);
+        [$item, $method] = $this->cart->add($request->user(), $product_id);
+
+        return response()->json(['method' => $method, 'data' => $method === 'increment' ? $item->id : DashboardResource::getBuyCartItems([$item])]);
     }
 
-    public function deleteItemFromCart(int $ProductId)
+    public function deleteItemFromCart(Request $request, int $product_id)
     {
-        BuyCart::whereId($ProductId)->delete();
-        return response()->json('محصول با موفقیت حذف شد!', 200);
+        $this->cart->delete($request->user(), $product_id);
+
+        return response()->json('محصول حذف شد.');
     }
 
-    public function completeCart()
+    public function completeCart(Request $request)
     {
-        if (Auth::user()->address === null)
-            return [
-                'status' => 100,
-                'message' => 'اطلاعات آدرس تکمیل نیست'
-            ];
-        if (Auth::user()->buy_carts->count() === 0)
-            return [
-                'status' => 100,
-                'message' => 'محصولی در سبد خرید شما نیست'
-            ];
-        $quantity_check = ProductVariation::productQuantityControl();
-        if ($quantity_check['status'] === 400)
-            return [
-                'status' => 100,
-                'message' => $quantity_check['message']
-            ];
-        $deliveryAmount = DeliveryAmount::getOrderDeliveryAmount();
-        $products = BuyCart::getUserProducts();
-        $total_amount = $products['total_price'];
-        $paying_amount = $total_amount + $deliveryAmount['deliveryAmount'];
-        $VAT = ($total_amount * 9) / 100;
-        $paying_amount = $paying_amount + $VAT;
-        Order::Creator([
-            'code' => (Order::latest()->first()->code?? 10000) + 167,
-            'total_amount' => (int)($total_amount),
-            'delivery_amount' => $deliveryAmount['deliveryAmount'],
-            'paying_amount' => (int)($paying_amount),
-            'VAT' => $VAT,
-        ]);
-        $paying_amount = $total_amount + $VAT;
-        BuyCart::cartCleaner(Auth::id());
-        return DashboardResource::getOrder(Auth::user()->orders);
-    }
+        $this->checkout->checkout($request->user());
 
+        return DashboardResource::getOrder($request->user()->orders()->with('orderItems.product_variation.product')->get());
+    }
 }

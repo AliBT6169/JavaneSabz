@@ -1,4 +1,5 @@
 <script setup>
+import {Link} from '@inertiajs/vue3';
 import IndexLyout from "@/Pages/IndexLyout.vue";
 import ProductSlider1 from "@/Pages/Components/Home/product-slider1.vue";
 import {Carousel, Slide} from "vue3-carousel";
@@ -103,5 +104,11 @@ const carouselConfig2 = {
         <div v-else class="text-xl font-bold text-center">
             هنوز محصولی موجود نیست!
         </div>
+        <nav v-if="data.All.links" aria-label="صفحه‌بندی محصولات" class="flex gap-3 justify-center p-4">
+            <template v-for="(link, index) in data.All.meta?.links || []" :key="index">
+                <Link v-if="link.url" :href="link.url" :class="{'font-bold underline': link.active}" preserve-scroll><span v-html="link.label"/></Link>
+                <span v-else class="opacity-40" v-html="link.label"/>
+            </template>
+        </nav>
     </IndexLyout>
 </template>

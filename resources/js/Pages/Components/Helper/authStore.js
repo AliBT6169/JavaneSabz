@@ -1,169 +1,113 @@
 import {defineStore} from 'pinia';
-import axios from "axios";
-import {ref} from "vue";
-import {useToast} from "vue-toastification";
-import {useAdminStore} from "@/Pages/Admin/Components/Stores/AdminStore.js";
-import ToastWarning from "@/Pages/Admin/Components/ToastWarning.vue";
+import axios from 'axios';
+import {useToast} from 'vue-toastification';
+import {useAdminStore} from '@/Pages/Admin/Components/Stores/AdminStore.js';
+import {errorMessage} from './requestError.js';
 
-const toast = useToast();
 export const useAuthStore = defineStore('auth', {
-    state: () => ({
-        user: null,
-        Products: null,
-        Orders: null,
-        Transactions: null,
-        WishList: null,
-        isAuthenticated: false,
-        Toast: null,
-        toastTimer: null,
-        Time: Number,
-    }),
+    state: () => ({user: null, Products: [], Orders: [], Transactions: [], WishList: [], isAuthenticated: false, Time: 0, cartBusy: {}}),
     actions: {
         setUser(user) {
+            if (!user) { this.logout(); return; }
             this.user = user;
-            this.Products = user.user_buy_cart;
-            this.Orders = user.user_orders;
-            this.Transactions = user.user_transactions;
-            this.WishList = user.user_wish_list;
-            this.isAuthenticated = !!user;
+            this.Products = Object.values(user.user_buy_cart || []);
+            this.Orders = Object.values(user.user_orders || []);
+            this.Transactions = Object.values(user.user_transactions || []);
+            this.WishList = Object.values(user.user_wish_list || []);
+            this.isAuthenticated = true;
             this.Time = Date.now();
         },
-        productIncrement(index, id) {
-            this.Products[index].quantity++;
-            axios.post(route('BuyCart.CartItemIncrement', id));
-        },
-        async productDecrement(index, id) {
-            if (this.Products[index].quantity > 0)
-                await axios.post(route('BuyCart.CartItemDecrement', id)).then((res) => {
-                    this.Products[index].quantity--;
-                });
+        async productIncrement(index, id) { return this.changeQuantity(id, 1); },
+        async productDecrement(index, id) { return this.changeQuantity(id, -1); },
+        async changeQuantity(id, delta) {
+            if (this.cartBusy[id]) return false;
+            this.cartBusy[id] = true;
+            try {
+                const {data} = await axios.post(route(delta > 0 ? 'BuyCart.CartItemIncrement' : 'BuyCart.CartItemDecrement', id));
+                const item = this.Products.find(item => item.id === id);
+                if (data === 'deleted') this.Products = this.Products.filter(item => item.id !== id);
+                else if (item) item.quantity += delta;
+                return true;
+            } catch (error) { useToast().error(errorMessage(error)); return false; }
+            finally { delete this.cartBusy[id]; }
         },
         async deleteItemFromCart(index, id) {
-            const content = {
-                component: ToastWarning,
-                props: {
-                    message: 'آیا مطمعن به حذف این محصول از سبد خرید خود هستید؟'
-                },
-                listeners: {
-                    set: async () => {
-                        await axios.delete(route('BuyCart.deleteItemFromCart', id)).then((response) => {
-                            this.Products.splice(index, 1);
-                            useToast().success(response.data);
-                        });
-                    }
-                }
-            }
-            useToast().warning(content);
+            if (this.cartBusy[id]) return false;
+            this.cartBusy[id] = true;
+            try {
+                await axios.delete(route('BuyCart.deleteItemFromCart', id));
+                this.Products = this.Products.filter(item => item.id !== id);
+                return true;
+            } catch (error) { useToast().error(errorMessage(error)); return false; }
+            finally { delete this.cartBusy[id]; }
         },
         async addToCart(id) {
-            if (this.isAuthenticated) {
-                await axios.post(route('BuyCart.adToBuyCart', id)).then(response => {
-                    if (response.data.method === 'increment') {
-                        this.Products.map((item) => {
-                            if (item.id === response.data.data)
-                                item.quantity++;
-                        });
-                    } else if (response.data.method === 'create') {
-                        this.Products.push(response.data.data[0]);
-                    }
-                    toast.success(response.data.method === 'increment' ? 'مجودی محصول در سبد اضافه شد' : 'محصول به سبد اضافه شد');
-                }).catch(error => {
-                });
-            } else window.location.href = '/login';
+            if (!this.isAuthenticated) { window.location.assign(route('login')); return false; }
+            const key = `add-${id}`;
+            if (this.cartBusy[key]) return false;
+            this.cartBusy[key] = true;
+            try {
+                const {data} = await axios.post(route('BuyCart.adToBuyCart', id));
+                if (data.method === 'increment') {
+                    const item = this.Products.find(item => item.id === data.data);
+                    if (item) item.quantity++;
+                } else this.Products.push(data.data[0]);
+                useToast().success('سبد خرید به‌روز شد.');
+                return true;
+            } catch (error) { useToast().error(errorMessage(error)); return false; }
+            finally { delete this.cartBusy[key]; }
         },
-        async likeOrUnLike(product_id, like) {
-            const res = ref(like);
-            if (this.isAuthenticated) {
-                if (like) {
-                    await axios.delete(route('wishlist.destroy', [product_id, this.user.id])).then(response => {
-                        this.WishList = response.data === 1 ? this.WishList.filter(wishList => wishList.product.id !== product_id) : this.WishList;
-                        res.value = false;
-                    }).catch(error => {
-                    })
+        async likeOrUnLike(product_id, liked) {
+            if (!this.isAuthenticated) { window.location.assign(route('login')); return liked; }
+            try {
+                if (liked) {
+                    await axios.delete(route('wishlist.destroy', [product_id, this.user.id]));
+                    this.WishList = this.WishList.filter(item => item.product.id !== product_id);
                 } else {
-                    await axios.post(route('wishlist.store', [product_id, this.user.id])).then(response => {
-                        this.WishList.push({product: response.data});
-                        res.value = true;
-                    }).catch(error => {
-                    });
-
+                    const {data} = await axios.post(route('wishlist.store', [product_id, this.user.id]));
+                    if (!this.WishList.some(item => item.product.id === product_id)) this.WishList.push({product: data});
                 }
-            } else
-                window.location.href = '/login';
-            return res.value;
+                return !liked;
+            } catch (error) { useToast().error(errorMessage(error)); return liked; }
         },
         async informationUpdate(form) {
-            const formData = new FormData();
-            formData.append("id", form.id);
-            formData.append("image", form.image);
-            formData.append("name", form.name);
-            formData.append("full_name", form.full_name);
-            formData.append("gender", form.gender);
-            formData.append("cellphone", form.cellphone);
-            formData.append("email", form.email);
-            formData.append("address", form.address);
-            formData.append("city", form.city_id);
-            formData.append("post_code", form.post_code);
-            await axios.post('/user/update', formData).then((response) => {
-                this.user = response.data.data;
-                toast.success('تغییرات با موفقیت ذخیره شدند')
-            }).catch((error) => {
-                const values = Object.values(error.response.data.errors);
-                values.map((item) => {
-                    toast.error(item[0]);
-                });
-            })
+            const payload = new FormData();
+            for (const [key, value] of Object.entries({...form, city: form.city_id, marketing_sms_consent: form.marketing_sms_consent ? '1' : '0'})) {
+                if (value !== null && value !== undefined) payload.append(key, value);
+            }
+            try {
+                const {data} = await axios.post(route('user.update'), payload);
+                this.setUser(data.data);
+                useToast().success('اطلاعات ذخیره شد.');
+                return true;
+            } catch (error) { useToast().error(errorMessage(error)); return false; }
         },
         async orderMaker() {
-            const result = await axios.get(route('BuyCart.completePayment')).then(res => {
-                if (res.data.status === 100) {
-                    useAuthStore().toastMessage('error', res.data.message);
-                } else {
-                    const authUser = this;
-                    authUser.user = {
-                        ...authUser.user,
-                        user_orders: res.data,
-                        user_buy_cart: []
-                    }
-                    this.setUser(authUser.user)
-                    return true;
-                }
-            }).catch(err => {
-            });
-            return result;
+            if (this.cartBusy.checkout) return false;
+            this.cartBusy.checkout = true;
+            try {
+                const {data} = await axios.post(route('BuyCart.completePayment'));
+                this.setUser({...this.user, user_orders: data, user_buy_cart: []});
+                return true;
+            } catch (error) { useToast().error(errorMessage(error)); return false; }
+            finally { delete this.cartBusy.checkout; }
         },
         async coupon_checker(coupon_code, order_id = -1) {
-            axios.post(route('CouponChecker'), {'id': order_id, 'coupon_code': coupon_code}).then((res) => {
-                this.Orders.splice(0, this.Orders.length, ...res.data);
-            }).catch((err) => {
-                this.toastMessage('error', err.response.data.message)
-            })
+            try {
+                const {data} = await axios.post(route('CouponChecker'), {id: order_id, coupon_code});
+                this.Orders = data;
+                return true;
+            } catch (error) { useToast().error(errorMessage(error)); return false; }
         },
-        toastMessage(methode = '', message = '') {
-            switch (methode) {
-                case 'error':
-                    toast.error(message);
-                    break;
-                case 'success':
-                    toast.success(message);
-                    break;
-                case 'warning':
-                    toast.warning(message);
-                    break;
-                default:
-                    toast(message);
-                    break;
-            }
+        toastMessage(method = '', message = '') {
+            const toast = useToast();
+            if (['error', 'success', 'warning'].includes(method)) toast[method](message);
+            else toast(message);
         },
         logout() {
-            useAdminStore().logout();
-            this.user = null;
-            this.Products = null;
-            this.Orders = null;
-            this.Transactions = null;
-            this.WishList = null;
-            this.isAuthenticated = false;
+            useAdminStore().$reset();
+            this.$reset();
+            if (typeof localStorage !== 'undefined') ['auth', 'index', 'search', 'admin'].forEach(key => localStorage.removeItem(key));
         },
     },
-    persist: true,
 });

@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
+use Database\Factories\Support\PersianFaker as Faker;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
-use Ybazli\Faker\Facades\Faker;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
@@ -25,7 +25,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->name(),
+            'name' => 'user_'.Str::lower(Str::random(16)),
             'full_name' => Faker::fullName(),
             'is_admin' => 0,
             'email' => $this->faker->unique()->safeEmail(),
@@ -33,7 +33,7 @@ class UserFactory extends Factory
             'cellphone' => Faker::mobile(),
             'status' => rand(0, 1),
             'email_verified_at' => now(),
-            'password' => Hash::make('12345678'),
+            'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
     }
@@ -43,7 +43,7 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
     }

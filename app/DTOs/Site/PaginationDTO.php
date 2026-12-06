@@ -7,12 +7,19 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class PaginationDTO
 {
     public string $firstPageLink;
+
     public string $lastPageLink;
-    public string|null $nextPageLink;
-    public string|null $previousPageLink;
+
+    public ?string $nextPageLink;
+
+    public ?string $previousPageLink;
+
     public int $totalCount;
+
     public int $perPage;
+
     public int $currentPage;
+
     public int $totalPage;
 
     public function __construct(LengthAwarePaginator $pagination)

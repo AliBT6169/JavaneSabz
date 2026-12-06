@@ -20,7 +20,7 @@ const loading = ref(false);
 
 const sendRequest = async () => {
     loading.value = true;
-    await axios.get(route('admin.passwordChange.sendVerification')).then(res => {
+    await axios.post(route('admin.passwordChange.sendVerification')).then(res => {
         status.value = 1;
         loading.value = false;
     }).catch(err => {

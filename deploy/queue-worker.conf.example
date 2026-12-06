@@ -1,0 +1,13 @@
+[program:javanesabz-queue]
+command=/usr/bin/php /var/www/javanesabz/current/artisan queue:work database --sleep=3 --tries=1 --timeout=45 --max-time=3600
+directory=/var/www/javanesabz/current
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=60
+redirect_stderr=true
+stdout_logfile=/var/www/javanesabz/shared/storage/logs/queue-worker.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=5

@@ -19,14 +19,15 @@ class OrderFactory extends Factory
         $total_amount = rand(1000000, 100000000);
         $delivery_amount = rand(1000, 100000);
         $coupon_amount = rand(1000, 100000);
+
         return [
-            "user_id" => 1,
-            "status" => rand(0, 2),
-            "total_amount" => $total_amount,
-            "delivery_amount" => $delivery_amount,
-            "coupon_amount" => $coupon_amount,
-            "paying_amount" => $total_amount - ($coupon_amount + $delivery_amount),
-            "payment_status" => rand(0, 1),
+            'user_id' => 1,
+            'status' => rand(0, 2),
+            'total_amount' => $total_amount,
+            'delivery_amount' => $delivery_amount,
+            'coupon_amount' => $coupon_amount,
+            'paying_amount' => $total_amount - ($coupon_amount + $delivery_amount),
+            'payment_status' => rand(0, 1),
         ];
     }
 }

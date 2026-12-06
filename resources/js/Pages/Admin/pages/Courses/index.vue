@@ -43,9 +43,7 @@ const deleteCourse = (id: number) => {
                 await axios.delete(route('admin.courses.destroy', {id: id})).then(res => {
                     loading.value = false;
                     useToast().success('حذف آموزش مورد نظر موفقیت آمیز بود!');
-                    coursesData.value = coursesData.value.filter((item) => {
-                        item.id === id
-                    });
+                    coursesData.value = coursesData.value.filter(item => item.id !== id);
                 }).catch(err => {
                     loading.value = false;
                     useToast().error(err.response.data.message)

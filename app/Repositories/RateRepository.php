@@ -38,16 +38,20 @@ class RateRepository implements RateRepositoryInterface
     public function updateRate(int $id, array $data): bool
     {
         $rate = $this->rate::find($id);
-        if (!$rate) {
+        if (! $rate) {
             return false;
         }
+
         return $rate->update($data);
     }
 
     public function deleteRate(int $id): bool
     {
         $rate = $this->rate::find($id);
-        if (!$rate) return false;
+        if (! $rate) {
+            return false;
+        }
+
         return $rate->delete();
     }
 }

@@ -2,24 +2,23 @@
 
 namespace App\Models;
 
-use App\Http\Resources\Dashboard\DashboardResource;
-use App\Models\BuyCart\BuyCart;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class Order extends Model
 {
     use HasFactory;
 
+    protected $casts = ['refund_completed_at' => 'datetime', 'inventory_reserved' => 'boolean', 'payment_status' => 'integer', 'status' => 'integer', 'reservation_expires_at' => 'datetime', 'delivered_at' => 'datetime', 'return_requested_at' => 'datetime', 'refund_requested_at' => 'datetime', 'refund_card' => 'encrypted'];
+
+    protected $hidden = ['refund_card'];
+
     protected $table = 'orders';
+
     protected $fillable = [
         'id',
         'code',
@@ -32,39 +31,15 @@ class Order extends Model
         'coupon_amount',
         'paying_amount',
         'payment_status',
+        'inventory_reserved', 'reservation_expires_at', 'delivered_at', 'return_requested_at', 'refund_requested_at', 'refund_amount', 'refund_card', 'coupon_id',
+        'refund_completed_at', 'refund_reference',
         'created_at',
         'updated_at',
     ];
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
-    }
-
-    public static function Creator($request)
-    {
-        $paying_amount = $request['total_amount'] - ($request['coupon_amount'] ?? 0) + $request['delivery_amount'];
-        $Order = self::create([
-            'user_id' => Auth::id(),
-            'status' => $request['status'] ?? 0,
-            'code' => $request['code'],
-            'total_amount' => $request['total_amount'],
-            'VAT' => $request['VAT'] ?? 0,
-            'delivery_amount' => $request['delivery_amount'] ?? 0,
-            'delivery_methode' => $request['delivery_methode'] ?? 'pishtaz',
-            'coupon_amount' => $request['coupon_amount'] ?? 0,
-            'paying_amount' => $request['paying_amount'] ?? $paying_amount,
-            'payment_status' => $request['payment_status'] ?? 0,
-        ]);
-        $user = Auth::user();
-        Address::create([
-            'address' => $user->address->address,
-            'postcode' => $user->address->postcode,
-            'addressable_id' => $Order->id,
-            'addressable_type' => Order::class,
-            'city_id' => $user->address->city_id,
-        ]);
-        OrderItem::Creator(Auth::user()->buy_carts, $Order->id);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function orderItems(): HasMany
@@ -80,5 +55,10 @@ class Order extends Model
     public function transaction(): HasOne
     {
         return $this->hasOne(Transaction::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
     }
 }

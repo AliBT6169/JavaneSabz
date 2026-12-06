@@ -7,240 +7,77 @@ use App\Http\Requests\Admin\Orders\OrderStoreRequest;
 use App\Http\Requests\Admin\Orders\OrderUpdateRequest;
 use App\Http\Resources\Admin\Orders\OrderIndexResource;
 use App\Http\Resources\Admin\ProductVariations\CreateOrderProductVariationsResource;
-use App\Models\Address;
-use App\Models\City;
-use App\Models\DeliveryAmount;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\ProductVariation;
+use App\Services\AdminOrderService;
+use App\Services\OrderLifecycleService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class OrderController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        $orderData = OrderIndexResource::collection(Order::latest()->paginate(10));
-        return Inertia::render('Admin/pages/Order/index', ['orderData' => $orderData]);
+        return Inertia::render('Admin/pages/Order/index', ['orderData' => OrderIndexResource::collection(Order::with('user', 'orderItems', 'address.city.province')->latest()->paginate(10))]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return Inertia::render('Admin/pages/Order/create');
+        return Inertia::render('Admin/pages/Order/create', ['vatPercentage' => config('commerce.vat_percentage')]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(OrderStoreRequest $request)
+    public function store(OrderStoreRequest $request, AdminOrderService $orders)
     {
-        $payment_status = $request->status == -1 ? 0 : 1;
-        $status = $request->status <= 0 ? 0 : $request->status;
-        $ides = [];
-        foreach ($request->items as $item) {
-            $ides[] = $item['id'];
-        }
-        $products = ProductVariation::whereIn('id', $ides)->get();
-        $totalAmount = 0;
-        $deliveryAmount = 0;
-        foreach ($products as $product) {
-            foreach ($request->items as $item) {
-                if ($item['id'] == $product->id) {
-                    if ($payment_status == 1)
-                        $product->update([
-                            'sailed_quantity' => $product->sailed_quantity + $item['order_quantity'],
-                        ]);
-                    $totalAmount += $product->sale_price * $item['order_quantity'];
-                    $deliveryAmount = DeliveryAmount::getPrice($product->weight) * $item['order_quantity'];
-                }
-            }
-        }
-        $city = City::whereId($request->city)->first();
-        $province_percentage = DeliveryAmount::getProvincePercentage($city->province->name);
-        $city_percentage = DeliveryAmount::getBigCityPercentage($city->name);
-        $deliveryAmount += $city_percentage * $deliveryAmount / 100;
-        $deliveryAmount += $province_percentage * $deliveryAmount / 100;
-        $payingAmount = $totalAmount + $deliveryAmount;
-        $payingAmount -= $request->coupon_amount;
-        $VAT = $payingAmount * 15 / 100;
-        $payingAmount += $VAT;
-        $order = Order::create([
-            'code' => ((Order::latest()->first()->code ?? 10000) + 167),
-            'user_id' => $request->user,
-            'status' => $status,
-            'total_amount' => $totalAmount,
-            'delivery_amount' => $deliveryAmount,
-            'delivery_methode' => $request->delivery_methode,
-            'VAT' => $VAT,
-            'coupon_amount' => $request->coupon_amount,
-            'paying_amount' => $payingAmount,
-            'payment_status' => $payment_status,
-        ]);
-        Address::create([
-            'address' => $request->address,
-            'postcode' => $request->postal_code,
-            'addressable_id' => $order->id,
-            'addressable_type' => Order::class,
-            'city_id' => $request->city,
-        ]);
-        foreach ($products as $product) {
-            foreach ($request->items as $item) {
-                if ($item['id'] == $product->id) {
-                    if ($request->status >= 0)
-                        $product->update([
-                            'quantity' => $product->quantity - $item['order_quantity'],
-                        ]);
-                    OrderItem::create([
-                        'order_id' => $order->id,
-                        'product_variation_id' => $product->id,
-                        'quantity' => $item['order_quantity'],
-                        'price' => $product->sale_price * $item['order_quantity'],
-                    ]);
-                }
-            }
-        }
-        return response()->json('ساخت سفارش موفقیت آمیز بود');
+        $orders->create($request->validated());
+
+        return response()->json('سفارش ثبت شد.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function show(int $order)
     {
-        //
+        return redirect()->route('admin.orders.edit', $order);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(int $id)
     {
-        $order = OrderIndexResource::make(Order::whereId($id)->first());
-        return Inertia::render('Admin/pages/Order/edit', ['order' => $order]);
+        return Inertia::render('Admin/pages/Order/edit', ['order' => OrderIndexResource::make(Order::with('user', 'orderItems', 'address.city.province')->findOrFail($id)), 'vatPercentage' => config('commerce.vat_percentage')]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(OrderUpdateRequest $request)
+    public function update(OrderUpdateRequest $request, AdminOrderService $orders)
     {
-        $order = Order::whereId($request->id)->first();
-        $oldStatus = $order->payment_status;
-        $payment_status = $request->status == -1 ? 0 : 1;
-        $status = $request->status <= 0 ? 0 : $request->status;
-        $oldOrderItems = $order->orderItems;
-        $ides = [];
-        $oldOrderIdes = [];
-//        در حلقه زیر باید شر این که اگه تعداد سفارش محصول 0 بود محصول رو از آرایه بردار
-        foreach ($request->items as $item) {
-            $ides[] = $item['id'];
-        }
-//        delete & update old order Items
-        foreach ($oldOrderItems as $oldOrderItem) {
-            if (in_array($oldOrderItem->product_variation_id, $ides)) {
-                foreach ($request->items as $item) {
-                    if ($item['id'] == $oldOrderItem->product_variation_id) {
-                        $oldOrderItemQuantity = $item['order_quantity'];
-                        $oldOrderItem->update([
-                            'quantity' => $item['order_quantity'],
-                        ]);
-                        if ($status >= 0 && $oldStatus === 0) {
-                            $variation = ProductVariation::whereId($oldOrderItem->product_variation_id)->first();
-                            $changeQuantityValue = $oldOrderItemQuantity - $item['order_quantity'];
-                            $variation->update([
-                                'quantity' => $variation->quantity + $changeQuantityValue,
-                            ]);
-                        }
-                        $oldOrderIdes[] = $oldOrderItem->product_variation_id;
-                    }
-                }
-            } else {
-                if ($status >= 0 && $oldStatus === 0) {
-                    $variation = ProductVariation::whereId($oldOrderItem->product_variation_id)->first();
-                    $variation->update([
-                        'quantity' => $variation->quantity + $oldOrderItem->quantity,
-                    ]);
-                }
-                $oldOrderItem->delete();
-            }
-        }
-//        create new orders
-        foreach ($request->items as $item) {
-            if (!in_array($item['id'], $oldOrderIdes)) {
-                $variation = ProductVariation::whereId($item['id'])->first();
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_variation_id' => $item['id'],
-                    'quantity' => $item['order_quantity'],
-                    'price' => $variation->sale_price * $item['order_quantity'],
-                ]);
-                if ($status >= 0 && $oldStatus === 0) {
-                    $variation->update([
-                        'quantity' => $variation->quantity - $item['order_quantity'],
-                    ]);
-                }
-            }
-        }
-        $order->address->update([
-            'address' => $request->address,
-            'postcode' => $request->postal_code,
-            'city_id' => $request->city,
-        ]);
-        $delivery_amount = DeliveryAmount::getOrderDeliveryAmount([
-            'id' => $order->id,
-        ])['deliveryAmount'];
-        $orderItems = Order::whereId($request->id)->first()->orderItems;
-        $total_amount = 0;
-        foreach ($orderItems as $orderItem) {
-            $total_amount += $orderItem->price;
-        }
-        $payingAmount = $total_amount + $delivery_amount - $request['coupon_amount'];
-        $VAT = $payingAmount * 15 / 100;
-        $payingAmount += $VAT;
-        $order->update([
-            'user_id' => $request['user'],
-            'status' => $status,
-            'total_amount' => $total_amount,
-            'delivery_amount' => $delivery_amount,
-            'delivery_methode' => $request->delivery_methode,
-            'VAT' => $VAT,
-            'coupon_amount' => $request['coupon_amount'],
-            'paying_amount' => $payingAmount,
-            'payment_status' => $payment_status,
-        ]);
-        return response()->json('عملیات بروزرسانی سفارش کاربر موفقیت آمیز بود!', 200);
+        $orders->update($request->validated());
+
+        return response()->json('سفارش به‌روز شد.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    public function destroy(Request $request, int $order, OrderLifecycleService $orders)
     {
-        //
+        // Financial history is retained; deleting an order means cancellation.
+        $orders->cancel($request->user(), $order);
+
+        return response()->noContent();
     }
 
-    public function disable(int $id)
+    public function disable(Request $request, int $id, OrderLifecycleService $orders)
     {
-        $order = Order::whereId($id)->first();
-        $order->update(['status' => 4]);
-        return response()->json('سفارش با موفقیت لغو شد!', 200);
+        $orders->cancel($request->user(), $id);
+
+        return response()->json('سفارش لغو شد.');
     }
 
     public function getProducts(Request $request)
     {
-        $productVariations = CreateOrderProductVariationsResource::collection(ProductVariation::whereNotIn('id', $request)->latest()->get());
-        $selectedProducts = CreateOrderProductVariationsResource::collection(ProductVariation::whereIn('id', $request)->get());
-        $products = [
-            'products' => $productVariations,
-            'selectedProducts' => $selectedProducts
-        ];
-        return $products;
+        $validated = $request->validate(['*' => 'integer|distinct|exists:product_variations,id']);
+        $ids = array_values($validated);
+
+        return ['products' => CreateOrderProductVariationsResource::collection(ProductVariation::with('product')->whereNotIn('id', $ids)->latest()->limit(100)->get()), 'selectedProducts' => CreateOrderProductVariationsResource::collection(ProductVariation::with('product')->whereIn('id', $ids)->get())];
+    }
+
+    public function quote(Request $request, \App\Services\PricingService $pricing)
+    {
+        $data = $request->validate(['city' => 'required|integer|exists:cities,id', 'coupon_amount' => 'required|integer|min:0', 'items' => 'required|array|min:1|max:100', 'items.*.id' => 'required|integer|distinct|exists:product_variations,id', 'items.*.order_quantity' => 'required|integer|min:1|max:255']);
+        $rows = collect($data['items'])->map(fn ($item) => ['variation' => ProductVariation::findOrFail($item['id']), 'quantity' => $item['order_quantity']]);
+
+        return response()->json($pricing->calculate($rows, \App\Models\City::with('province')->findOrFail($data['city']), $data['coupon_amount']));
     }
 }

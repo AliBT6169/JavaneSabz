@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Admin\OrderItem;
 
-use App\Http\Resources\Admin\ProductVariations\ProductVariationsResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

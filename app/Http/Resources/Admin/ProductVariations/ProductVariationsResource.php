@@ -27,7 +27,7 @@ class ProductVariationsResource extends JsonResource
             'sailed_quantity' => $this->sailed_quantity,
             'is_active' => $this->is_active,
             'is_special' => $this->is_special,
-            'images' => $this->gallery->count() != 0 ? GalleryResource::collection($this->gallery) : $this->product->primary_image
+            'images' => $this->gallery->count() != 0 ? GalleryResource::collection($this->gallery) : $this->product->primary_image,
         ];
     }
 }

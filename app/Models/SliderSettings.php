@@ -17,7 +17,7 @@ class SliderSettings extends Model
         'image',
         'attribute_id',
         'status',
-        'created_at'
+        'created_at',
     ];
 
     public function attribute(): BelongsTo

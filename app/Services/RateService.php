@@ -16,7 +16,7 @@ class RateService
 
     public function find(int $id)
     {
-        return $this->find($id);
+        return $this->rateRepository->find($id);
     }
 
     public function absoluteFind(array $data): ?Rate

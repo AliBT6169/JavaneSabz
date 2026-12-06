@@ -22,16 +22,19 @@ class OrderUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'payment_reference' => 'sometimes|nullable|string|max:100|regex:/^[a-zA-Z0-9_-]+$/',
+            'manual_payment_confirmed' => 'sometimes|boolean',
             'id' => 'required|numeric|exists:orders,id',
             'user' => 'required|numeric|exists:users,id',
-            'coupon_amount' => 'required|numeric',
-            'delivery_methode' => 'required|string|max:15',
-            'status' => 'required|numeric|between:-1,4',
+            'coupon_amount' => 'required|integer|min:0',
+            'delivery_methode' => 'required|in:pishtaz,tipax',
+            'status' => 'required|integer|between:-1,4',
             'address' => 'required|string|max:500',
             'postal_code' => 'numeric|required|digits:10',
             'city' => 'numeric|required|exists:cities,id',
-            'items' => 'required|array',
-            'items.*.id' => 'required|numeric|exists:product_variations,id',
+            'delivered' => 'sometimes|boolean',
+            'items' => 'required|array|min:1|max:100',
+            'items.*.id' => 'required|integer|distinct|exists:product_variations,id',
             'items.*.order_quantity' => 'required|numeric',
         ];
     }

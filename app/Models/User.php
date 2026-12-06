@@ -6,7 +6,6 @@ use App\Models\BuyCart\BuyCart;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -35,6 +34,7 @@ class User extends Authenticatable
         'is_admin',
         'baned',
         'buy_item_quantity',
+        'marketing_sms_consent',
         'created_at',
     ];
 
@@ -53,9 +53,9 @@ class User extends Authenticatable
         return $this->hasMany(BuyCart::class)->latest();
     }
 
-    public function coupons(): MorphToMany
+    public function coupons(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
-        return $this->morphToMany(Coupon::class, 'couponable')->latest();
+        return $this->morphMany(Coupon::class, 'couponable')->latest();
     }
 
     public function orders(): HasMany
@@ -83,6 +83,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'marketing_sms_consent' => 'boolean',
         ];
     }
 

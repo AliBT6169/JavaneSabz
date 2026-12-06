@@ -9,7 +9,7 @@ import {useToast} from "vue-toastification";
 import AdminOrderItemsModal from "@/Pages/Admin/Components/AdminOrderItemsModal.vue";
 import AdminAddress from "@/Pages/Admin/Components/Admin-Address.vue";
 import SelectOrderUserModal from "@/Pages/Admin/pages/Order/SelectOrderUserModal.vue";
-import {deliveryAmountHelper} from "@/Pages/Admin/Components/Helpers/deliveryAmountHelper.js";
+
 import AdminCheckBoxInput from "@/Pages/Admin/Components/adminCheckBoxInput.vue";
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
@@ -17,8 +17,11 @@ const props = defineProps({
     order: Object,
 });
 const form = ref({
+    manual_payment_confirmed: false,
+    payment_reference: '',
     id: props.order.data.id,
-    status: props.order.data.status,
+    status: props.order.data.payment_status ? props.order.data.status : -1,
+    delivered: Boolean(props.order.data.delivered_at),
     coupon_amount: props.order.data.coupon_amount,
     delivery_methode: props.order.data.delivery_methode,
     address: props.order.data.address.address,
@@ -34,29 +37,34 @@ const paying_amount = ref(0);
 const loading = ref(false);
 const products = ref(props.order.data.items);
 
-const payAmountChanged = () => {
-    paying_amount.value = total_amount.value + delivery_amount.value - form.value.coupon_amount;
-    VAT.value = paying_amount.value * 15 / 100;
-    paying_amount.value += VAT.value;
-}
-const productSelection = async (e) => {
-    products.value = e === null ? products.value : e;
-    delivery_amount.value = 0;
-    total_amount.value = 0;
-    VAT.value = 0;
-    paying_amount.value = 0;
-    if (products.value.length > 0) {
-        products.value.map((item) => {
-            delivery_amount.value += item.delivery_amount * item.order_quantity;
-            total_amount.value += item.sale_price * item.order_quantity;
-        });
-        if (form.value.city !== null)
-            delivery_amount.value = await deliveryAmountHelper(form.value.city, delivery_amount.value);
-        paying_amount.value = total_amount.value + delivery_amount.value - form.value.coupon_amount;
-        VAT.value = paying_amount.value * 15 / 100;
-        paying_amount.value += VAT.value;
+let quoteSequence = 0;
+const payAmountChanged = () => productSelection(null);
+const productSelection = async (items) => {
+    products.value = items === null ? products.value : items;
+    if (props.order.data.financial_locked) {
+        total_amount.value = props.order.data.total_amount;
+        delivery_amount.value = props.order.data.delivery_amount;
+        VAT.value = props.order.data.VAT;
+        paying_amount.value = props.order.data.paying_amount;
+        return;
     }
-}
+    const sequence = ++quoteSequence;
+    if (!products.value.length) {
+        total_amount.value = delivery_amount.value = VAT.value = paying_amount.value = 0;
+        return;
+    }
+    try {
+        const {data} = await axios.post(route('admin.orders.quote'), {
+            city: form.value.city, coupon_amount: Math.trunc(Number(form.value.coupon_amount) || 0),
+            items: products.value.map(item => ({id: item.id, order_quantity: Number(item.order_quantity)})),
+        });
+        if (sequence !== quoteSequence) return;
+        total_amount.value = data.total_amount;
+        delivery_amount.value = data.delivery_amount;
+        VAT.value = data.VAT;
+        paying_amount.value = data.paying_amount;
+    } catch (error) { useToast().error(error.response?.data?.message || 'محاسبه مبلغ انجام نشد.'); }
+};
 const sendData = async () => {
     const content = {
         component: ToastWarning,
@@ -100,12 +108,20 @@ const sendData = async () => {
     toast.warning(content);
 
 }
+productSelection(null);
 </script>
 
 <template>
     <Layout>
         <LoadingComponent :loading="loading"/>
+        <p v-if="props.order.data.financial_locked" class="p-4">اطلاعات مالی و اقلام این سفارش ثبت شده‌اند؛ فقط وضعیت قابل تغییر است.</p>
+        <label v-if="form.status === 2" class="p-4 block"><input v-model="form.delivered" type="checkbox"/> تحویل کالا به مشتری تأیید شده است</label>
         <form @submit.prevent="sendData">
+            <div v-if="form.status >= 0 && !props.order.data.payment_status" class="p-4 space-y-3">
+                <p>در صورت ثبت پرداخت دستی، شناسه رسید و تأیید دریافت واقعی وجه لازم است.</p>
+                <input v-model="form.payment_reference" placeholder="شناسه رسید پرداخت" maxlength="100" class="text-black"/>
+                <label class="block"><input type="checkbox" v-model="form.manual_payment_confirmed"/> دریافت وجه را بررسی و تأیید می‌کنم.</label>
+            </div>
             <div
                 class="space-y-6 py-4 *:w-full *:h-fit md:space-y-0 md:flex md:flex-wrap md:justify-center md:gap-5 *:md:w-[45%]">
                 <admin-address v-model="form.city"
@@ -148,8 +164,8 @@ const sendData = async () => {
                 </div>
                 <div
                     class="space-y-6 py-4 !h-fit *:w-full md:space-y-0 md:flex md:flex-wrap md:justify-center md:gap-5 *:md:w-[45%]">
-                    <AdminOrderItemsModal :order_items="products" @dataSend="productSelection($event)"/>
-                    <SelectOrderUserModal v-model="form.user"/>
+                    <AdminOrderItemsModal v-if="!props.order.data.financial_locked" :order_items="products" @dataSend="productSelection($event)"/>
+                    <SelectOrderUserModal v-if="!props.order.data.financial_locked" v-model="form.user"/>
                 </div>
                 <div class="space-y-2 md:space-y-0 md:flex md:gap-4 md:justify-end md:!w-[90%]">
                     <admin-button type="submit" text="ثبت"/>

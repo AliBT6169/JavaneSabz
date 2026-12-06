@@ -2,10 +2,7 @@
 
 namespace App\Services;
 
-use App\Repositories\NotificationRepository;
 use App\Repositories\NotificationRepositoryInterface;
-use Illuminate\Support\Facades\Log;
-use function Webmozart\Assert\Tests\StaticAnalysis\integer;
 
 class NotificationService
 {
@@ -37,8 +34,10 @@ class NotificationService
             foreach ($ides as $id) {
                 $this->notificationRepo->getSeen($id);
             }
+
             return $this->notificationRepo->getUnseensCount();
         }
+
         return false;
     }
 

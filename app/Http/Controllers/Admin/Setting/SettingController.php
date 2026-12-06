@@ -14,7 +14,6 @@ use App\Models\Brand;
 use App\Models\NavBarSetting;
 use App\Models\Setting;
 use App\Models\SliderSettings;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 
@@ -29,6 +28,7 @@ class SettingController extends Controller
         $setting['BestBrandsSettings'] = BestBrandsResource::collection(Brand::orderBy('is_best', 'desc')->get());
         $setting['BannersSettings'] = BannerSettingResource::collection(Banner::latest()->get());
         $setting['SliderSettings'] = AdminSliderSettingResource::collection(SliderSettings::latest()->get());
+
         return Inertia::render('Admin/pages/Settings/index', ['settings' => $setting]);
     }
 
@@ -37,12 +37,13 @@ class SettingController extends Controller
         $setting = Setting::first();
         $URL = $setting->icon;
         if ($request->hasFile('icon')) {
-            if ($setting->icon !== '/images/default/logo.png' && File::exists(public_path($URL)))
+            if ($setting->icon !== '/images/default/logo.png' && File::exists(public_path($URL))) {
                 unlink(public_path($setting->icon));
+            }
             $icon = $request->file('icon');
-            $iconName = time() . '.' . $icon->getClientOriginalExtension();
-            $URL = '/images/logo/' . $iconName;
-            $icon->move(public_path('/images/logo/'),$iconName);
+            $iconName = time().'.'.$icon->getClientOriginalExtension();
+            $URL = '/images/logo/'.$iconName;
+            $icon->move(public_path('/images/logo/'), $iconName);
         } else {
             $URL = $setting->icon;
         }
@@ -60,6 +61,7 @@ class SettingController extends Controller
             'whatsapp' => $request->whatsapp,
             'eta' => $request->eta,
         ]);
+
         return response()->json('عملیات موفقیت آمیز بود!', 200);
     }
 }

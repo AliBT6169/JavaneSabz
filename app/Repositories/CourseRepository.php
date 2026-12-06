@@ -30,8 +30,10 @@ class CourseRepository
     public function increaseView(int $id): bool
     {
         $course = $this->findById($id);
-        if ($course && $course->update(['views' => $course->views + 1]))
+        if ($course && $course->update(['views' => $course->views + 1])) {
             return true;
+        }
+
         return false;
     }
 

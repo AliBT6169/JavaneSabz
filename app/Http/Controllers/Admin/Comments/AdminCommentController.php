@@ -17,6 +17,7 @@ class AdminCommentController extends Controller
     public function index()
     {
         $comments = AdminCommentsIndexResource::collection(Comment::latest()->paginate(10));
+
         return Inertia::render('Admin/pages/Comments/index', ['commentsData' => $comments]);
     }
 
@@ -73,14 +74,16 @@ class AdminCommentController extends Controller
         Comment::whereId($request->id)->update([
             'approved' => $request->status,
         ]);
+
         return response()->json('success', 200);
     }
 
     public function search(string $search)
     {
-        if ($search != '***')
-            return response()->json(AdminCommentsIndexResource::collection(Comment::where('comment', 'LIKE', '%' . $search . '%')->latest()->paginate(20)));
-        else
+        if ($search != '***') {
+            return response()->json(AdminCommentsIndexResource::collection(Comment::where('comment', 'LIKE', '%'.$search.'%')->latest()->paginate(20)));
+        } else {
             return response()->json(AdminCommentsIndexResource::collection(Comment::latest()->paginate(20)));
+        }
     }
 }

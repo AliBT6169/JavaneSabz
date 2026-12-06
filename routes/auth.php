@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AdminLogin;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
@@ -36,7 +35,7 @@ Route::middleware('guest')->group(function () {
     Route::get('adminLogin', [AdminLogin::class, 'create'])
         ->name('adminLogin');
     Route::post('adminLoginStore', [AdminLogin::class, 'store'])
-        ->name('adminLoginStore');
+        ->middleware('throttle:5,1')->name('adminLoginStore');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
@@ -53,8 +52,8 @@ Route::middleware('guest')->group(function () {
         ->name('password.store');
 
     Route::controller(SMSController::class)->group(function () {
-        Route::post('get-auth-sms', 'sendAuthSMS')->name('sendLoginSMSCode');
-        Route::post('send-sms-code', 'codeValidation')->name('sendVerificationCode');
+        Route::post('get-auth-sms', 'sendAuthSMS')->middleware('throttle:5,1')->name('sendLoginSMSCode');
+        Route::post('send-sms-code', 'codeValidation')->middleware('throttle:15,1')->name('sendVerificationCode');
 
     });
 });
@@ -86,6 +85,8 @@ Route::middleware('auth')->group(function () {
 
     });
     Route::controller(ProfileController::class)->group(function () {
+        Route::get('/account/data', 'data')->name('account.data');
+        Route::post('/profile/mobile-code', 'sendMobileCode')->middleware('throttle:5,1')->name('profile.mobile-code');
         Route::get('/profile/show', 'show')->name('profile.show');
         Route::get('/profile', 'edit')->name('profile.edit');
         Route::patch('/profile', 'update')->name('profile.update');
@@ -103,8 +104,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/DecrementBuyCart/{id}', 'CartItemDecrement')->name('BuyCart.CartItemDecrement');
         Route::post('/addToBuyCart/{product_id}', 'addToBuyCart')->name('BuyCart.adToBuyCart');
         Route::delete('/deleteItemFromCart/{product_id}', 'deleteItemFromCart')->name('BuyCart.deleteItemFromCart');
-//        Complete User Cart & Make Order
-        Route::get('/completePayment', 'completeCart')->name('BuyCart.completePayment');
+        //        Complete User Cart & Make Order
+        Route::post('/completePayment', 'completeCart')->name('BuyCart.completePayment');
         //checks a coupon code
     });
     Route::controller(CouponController::class)->group(function () {
@@ -112,7 +113,7 @@ Route::middleware('auth')->group(function () {
     });
     Route::controller(TransactionController::class)->group(function () {
         Route::get('/Payment/{order_id}', 'paymentPage')->name('paymentPage');
-        Route::get('/pay/zibal/{order_id}', 'ZibalPayPage')->name('ZibalPayPage');
+        Route::post('/pay/zibal/{order_id}', 'ZibalPayPage')->name('ZibalPayPage');
     });
     Route::controller(CommentController::class)->group(function () {
         Route::post('/Comment/store', 'store')->name('Comment.store');
@@ -124,4 +125,3 @@ Route::middleware('auth')->group(function () {
         Route::post('product/Rate/store', 'getRate')->name('product.rate.store');
     });
 });
-

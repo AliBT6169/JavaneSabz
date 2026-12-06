@@ -10,7 +10,9 @@ class Banner extends Model
 {
     /** @use  HasFactory<\Database\Factories\BannerFactory> */
     use HasFactory;
+
     protected $table = 'banners';
+
     protected $fillable = [
         'id',
         'attribute_id',
@@ -24,5 +26,4 @@ class Banner extends Model
     {
         return $this->belongsTo(Attribute::class);
     }
-
 }

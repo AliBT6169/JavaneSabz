@@ -11,7 +11,7 @@ import {useToast} from "vue-toastification";
 import AdminDataList from "@/Pages/Admin/Components/AdminDataList.vue";
 import ProductVariationModal from "@/Pages/Admin/pages/Products/ProductVariationModal.vue";
 import {component as ckeditor} from '@mayasabha/ckeditor4-vue3';
-import heic2any from "heic2any";
+
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 import Multiselect from "vue-multiselect";
 
@@ -60,6 +60,7 @@ const checkIfItsHEIC = async (file) => {
     if (!file) return file;
     const converted = ref(file);
     if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
+        const {default: heic2any} = await import('heic2any');
         converted.value = await heic2any({
             blob: file,
             toType: "image/jpeg",

@@ -21,5 +21,4 @@ class AboutUsSetting extends Model
         'description',
         'created_at',
     ];
-
 }

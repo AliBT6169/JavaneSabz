@@ -16,9 +16,9 @@ class indexBrandsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            "id" => $this->id,
-            "name"=>$this->name,
-            "icon" => $this->icon,
+            'id' => $this->id,
+            'name' => $this->name,
+            'icon' => $this->icon,
             'products' => $this->products->count() > 0 ? HomeProductResource::collection($this->products) : null,
         ];
     }

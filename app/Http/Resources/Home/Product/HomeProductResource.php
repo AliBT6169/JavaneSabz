@@ -15,7 +15,7 @@ class HomeProductResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'variations'=>IndexProductVariationsResource::collection($this->product_variations)
+            'variations' => IndexProductVariationsResource::collection($this->product_variations),
         ];
     }
 }

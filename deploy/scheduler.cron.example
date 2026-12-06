@@ -1,0 +1,2 @@
+# Install for the application service account; timezone follows configured app timezone.
+* * * * * cd /var/www/javanesabz/current && /usr/bin/php artisan schedule:run >> /var/www/javanesabz/shared/storage/logs/scheduler.log 2>&1

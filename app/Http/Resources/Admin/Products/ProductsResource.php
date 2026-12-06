@@ -36,6 +36,7 @@ class ProductsResource extends JsonResource
                 'name' => $variation->value,
             ];
         }
+
         return $data;
 
     }

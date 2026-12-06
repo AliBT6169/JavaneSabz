@@ -12,6 +12,7 @@ class Brand extends Model
     use HasFactory;
 
     protected $table = 'brands';
+
     protected $fillable = [
         'id',
         'name',
@@ -26,5 +27,4 @@ class Brand extends Model
     {
         return $this->hasMany(Product::class);
     }
-
 }

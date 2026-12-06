@@ -30,6 +30,7 @@ class EquipmentRepository implements EquipmentRepositoryInterface
             'description' => $values->description,
             'icon' => $values->iconPath,
         ]);
+
         return new EquipmentWithDTO($equipment->id, $equipment->name, $equipment->slug, null, $equipment->description, $equipment->icon);
     }
 
@@ -58,46 +59,58 @@ class EquipmentRepository implements EquipmentRepositoryInterface
         foreach ($data as $d) {
             $dataList[] = EquipmentWithDTO::makeWithModel($d);
         }
+
         return $dataList;
     }
 
     /**
      * this methode returns a paginated equipments with array of equipment dto & pagination dto
-     * @return null|CollectionWithPaginationDTO
      */
     public function getWithPaginate(): ?CollectionWithPaginationDTO
     {
         $data = $this->model::paginate(10);
-        if ($data->isEmpty()) return null;
+        if ($data->isEmpty()) {
+            return null;
+        }
+
         return EquipmentWithDTO::makeCollectionFromRepository($data);
     }
 
     public function find(int $id): ?EquipmentWithDTO
     {
-        return EquipmentWithDTO::makeWithModel($this->model::find($id));
+        $model = $this->model::find($id);
+
+        return $model ? EquipmentWithDTO::makeWithModel($model) : null;
     }
 
     public function findByName(string $name): ?CollectionWithPaginationDTO
     {
-        $data = $this->model::where('name', 'Like', '%' . $name . '%')->paginate(10);
-        if ($data->isEmpty()) return null;
+        $data = $this->model::where('name', 'Like', '%'.$name.'%')->paginate(10);
+        if ($data->isEmpty()) {
+            return null;
+        }
+
         return EquipmentWithDTO::makeCollectionFromRepository($data);
     }
 
     public function products(int $id): ?Collection
     {
-        return $this->model::whereId($id)->get()->products;
+        return $this->model::find($id)?->products;
     }
 
     public function attachProduct(int $equipment_id, int $product_id): bool
     {
-        return $this->model::whereId($equipment_id)?->attach($product_id);
+        $this->model::findOrFail($equipment_id)->products()->syncWithoutDetaching([$product_id]);
+
+        return true;
 
     }
 
     public function detachProduct(int $equipment_id, int $product_id): bool
     {
-        return $this->model::whereId($equipment_id)?->detach($product_id);
+        $this->model::findOrFail($equipment_id)->products()->detach($product_id);
+
+        return true;
     }
 
     public function equipmentsHasProduct(): ?Collection
@@ -107,27 +120,33 @@ class EquipmentRepository implements EquipmentRepositoryInterface
 
     public function equipmentsDontHasProduct(): ?Collection
     {
-        return $this->model::dontHave('products')->get();
+        return $this->model::doesntHave('products')->get();
     }
 
     public function attachProducts(int $equipment_id, array $product_ids): bool
     {
-        return $this->model::whereId($equipment_id)?->attach($product_ids);
+        $this->model::findOrFail($equipment_id)->products()->syncWithoutDetaching($product_ids);
+
+        return true;
     }
 
     public function detachProducts(int $equipment_id, array $product_ids): bool
     {
-        return $this->model::whereId($equipment_id)?->detach($product_ids);
+        $this->model::findOrFail($equipment_id)->products()->detach($product_ids);
+
+        return true;
 
     }
 
     public function syncProducts(int $equipment_id, array $product_ids): bool
     {
-        return $this->model::whereId($equipment_id)?->sync($product_ids);
+        $this->model::findOrFail($equipment_id)->products()->sync($product_ids);
+
+        return true;
     }
 
     public function checkItsHaveProducts(int $equipment_id): bool
     {
-        return $this->model::whereId($equipment_id)?->has('products')->exists();
+        return $this->model::whereId($equipment_id)->has('products')->exists();
     }
 }

@@ -38,5 +38,5 @@ export const useIndexStore = defineStore('index', {
             })
         },
     },
-    persist: true
+    persist: false
 });

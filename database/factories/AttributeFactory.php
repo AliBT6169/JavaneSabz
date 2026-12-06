@@ -2,12 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Brand;
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductVariation;
+use Database\Factories\Support\PersianFaker as Faker;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Ybazli\Faker\Facades\Faker;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Attribute>
@@ -23,7 +19,7 @@ class AttributeFactory extends Factory
     {
         return [
             'name' => Faker::firstName(),
-            'slug' => Faker::firstName() . ' ' . Faker::firstName() . ' ' . Faker::firstName(),
+            'slug' => Faker::firstName().' '.Faker::firstName().' '.Faker::firstName(),
             'icon' => '/images/default/default.jpg',
             'description' => Faker::paragraph(),
         ];

@@ -132,6 +132,14 @@
 - Named routes: —
 - نشانه‌ها: —
 
+## resources/js/Pages/404.vue
+
+[resources/js/Pages/404.vue](../../resources/js/Pages/404.vue)
+
+- Imports: `@inertiajs/vue3`
+- Named routes: `index`
+- نشانه‌ها: —
+
 ## resources/js/Pages/About-Us.vue
 
 [resources/js/Pages/About-Us.vue](../../resources/js/Pages/About-Us.vue)
@@ -240,7 +248,7 @@
 
 [resources/js/Pages/Admin/Components/AdminPictureInput.vue](../../resources/js/Pages/Admin/Components/AdminPictureInput.vue)
 
-- Imports: `vue`, `heic2any`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Imports: `vue`, `@/Pages/Components/Home/LoadingComponent.vue`
 - Named routes: —
 - نشانه‌ها: —
 
@@ -442,7 +450,7 @@
 
 - Imports: `pinia`
 - Named routes: —
-- نشانه‌ها: persisted store
+- نشانه‌ها: —
 
 ## resources/js/Pages/Admin/Components/ToastWarning.vue
 
@@ -481,7 +489,7 @@
 [resources/js/Pages/Admin/Index.vue](../../resources/js/Pages/Admin/Index.vue)
 
 - Imports: `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/AdminOrderItem.vue`, `@/Pages/Admin/Components/Dashboard/DashboardItemsLyout.vue`, `@/Pages/Admin/Components/Dashboard/AdminProductShow.vue`, `@/Pages/Admin/pages/Comments/AdminCommentItem.vue`, `@/Pages/Admin/Components/Transaction/AdminTransactionItem.vue`, `@/Pages/Admin/pages/Users/AdminUserTable.vue`, `@/Pages/Admin/pages/Users/AdminUserTableItems.vue`, `@/Pages/Admin/Components/Stores/AdminStore.js`, `@/Pages/Components/Helper/authStore.js`
-- Named routes: —
+- Named routes: `admin.finance.index`
 - نشانه‌ها: —
 
 ## resources/js/Pages/Admin/pages/Attributes/create.vue
@@ -616,9 +624,9 @@
 
 [resources/js/Pages/Admin/pages/Courses/edit.vue](../../resources/js/Pages/Admin/pages/Courses/edit.vue)
 
-- Imports: —
-- Named routes: —
-- نشانه‌ها: TypeScript in SFC
+- Imports: `vue`, `axios`, `@inertiajs/vue3`, `vue-toastification`, `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Components/Form/TipTapInput.vue`, `@/Pages/Components/Helper/requestError.js`
+- Named routes: `admin.courses.update`, `admin.courses.index`
+- نشانه‌ها: —
 
 ## resources/js/Pages/Admin/pages/Courses/index.vue
 
@@ -652,6 +660,14 @@
 - Named routes: `admin.equipments.search`, `admin.equipments.index`, `admin.equipments.destroy`
 - نشانه‌ها: TypeScript in SFC
 
+## resources/js/Pages/Admin/pages/Finance.vue
+
+[resources/js/Pages/Admin/pages/Finance.vue](../../resources/js/Pages/Admin/pages/Finance.vue)
+
+- Imports: `vue`, `@inertiajs/vue3`, `axios`, `vue-toastification`, `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Components/Helper/requestError.js`
+- Named routes: —
+- نشانه‌ها: —
+
 ## resources/js/Pages/Admin/pages/Notifications/index.vue
 
 [resources/js/Pages/Admin/pages/Notifications/index.vue](../../resources/js/Pages/Admin/pages/Notifications/index.vue)
@@ -672,16 +688,16 @@
 
 [resources/js/Pages/Admin/pages/Order/create.vue](../../resources/js/Pages/Admin/pages/Order/create.vue)
 
-- Imports: `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `vue-toastification`, `@/Pages/Admin/Components/AdminOrderItemsModal.vue`, `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/pages/Order/SelectOrderUserModal.vue`, `@/Pages/Admin/Components/Helpers/deliveryAmountHelper.js`, `@/Pages/Admin/Components/adminCheckBoxInput.vue`, `@/Pages/Components/Home/LoadingComponent.vue`
-- Named routes: `admin.orders.store`, `admin.orders.index`
+- Imports: `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `vue-toastification`, `@/Pages/Admin/Components/AdminOrderItemsModal.vue`, `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/pages/Order/SelectOrderUserModal.vue`, `@/Pages/Admin/Components/adminCheckBoxInput.vue`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Named routes: `admin.orders.quote`, `admin.orders.store`, `admin.orders.index`
 - نشانه‌ها: —
 
 ## resources/js/Pages/Admin/pages/Order/edit.vue
 
 [resources/js/Pages/Admin/pages/Order/edit.vue](../../resources/js/Pages/Admin/pages/Order/edit.vue)
 
-- Imports: `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `vue-toastification`, `@/Pages/Admin/Components/AdminOrderItemsModal.vue`, `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/pages/Order/SelectOrderUserModal.vue`, `@/Pages/Admin/Components/Helpers/deliveryAmountHelper.js`, `@/Pages/Admin/Components/adminCheckBoxInput.vue`, `@/Pages/Components/Home/LoadingComponent.vue`
-- Named routes: `admin.orders.update`, `admin.orders.index`
+- Imports: `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `vue-toastification`, `@/Pages/Admin/Components/AdminOrderItemsModal.vue`, `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/pages/Order/SelectOrderUserModal.vue`, `@/Pages/Admin/Components/adminCheckBoxInput.vue`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Named routes: `admin.orders.quote`, `admin.orders.update`, `admin.orders.index`
 - نشانه‌ها: —
 
 ## resources/js/Pages/Admin/pages/Order/index.vue
@@ -696,7 +712,7 @@
 
 [resources/js/Pages/Admin/pages/Products/ProductVariationModal.vue](../../resources/js/Pages/Admin/pages/Products/ProductVariationModal.vue)
 
-- Imports: `vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Components/svg-component.vue`, `@/Pages/Admin/Components/AdminActiveDeActiveInput.vue`, `heic2any`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Imports: `vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Components/svg-component.vue`, `@/Pages/Admin/Components/AdminActiveDeActiveInput.vue`, `@/Pages/Components/Home/LoadingComponent.vue`
 - Named routes: —
 - نشانه‌ها: —
 
@@ -704,7 +720,7 @@
 
 [resources/js/Pages/Admin/pages/Products/create.vue](../../resources/js/Pages/Admin/pages/Products/create.vue)
 
-- Imports: `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `vue-toastification`, `@/Pages/Admin/Components/AdminDataList.vue`, `@/Pages/Admin/pages/Products/ProductVariationModal.vue`, `@mayasabha/ckeditor4-vue3`, `heic2any`, `@/Pages/Components/Home/LoadingComponent.vue`, `vue-multiselect`
+- Imports: `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `vue-toastification`, `@/Pages/Admin/Components/AdminDataList.vue`, `@/Pages/Admin/pages/Products/ProductVariationModal.vue`, `@mayasabha/ckeditor4-vue3`, `@/Pages/Components/Home/LoadingComponent.vue`, `vue-multiselect`
 - Named routes: `admin.equipments.getAll`, `admin.products.store`, `admin.categories.show`, `admin.brands.show`, `admin.products.index`
 - نشانه‌ها: —
 
@@ -712,7 +728,7 @@
 
 [resources/js/Pages/Admin/pages/Products/edit.vue](../../resources/js/Pages/Admin/pages/Products/edit.vue)
 
-- Imports: `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `vue-toastification`, `@/Pages/Admin/Components/AdminDataList.vue`, `@/Pages/Admin/pages/Products/ProductVariationModal.vue`, `@/Pages/Admin/Components/AdminActiveDeActiveInput.vue`, `@mayasabha/ckeditor4-vue3`, `heic2any`, `@/Pages/Components/svg-component.vue`, `@/Pages/Components/Home/LoadingComponent.vue`, `vue-multiselect`
+- Imports: `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `vue-toastification`, `@/Pages/Admin/Components/AdminDataList.vue`, `@/Pages/Admin/pages/Products/ProductVariationModal.vue`, `@/Pages/Admin/Components/AdminActiveDeActiveInput.vue`, `@mayasabha/ckeditor4-vue3`, `@/Pages/Components/svg-component.vue`, `@/Pages/Components/Home/LoadingComponent.vue`, `vue-multiselect`
 - Named routes: `admin.equipments.getAll`, `admin.products.update`, `admin.categories.show`, `admin.brands.show`, `admin.products.index`
 - نشانه‌ها: —
 
@@ -728,7 +744,7 @@
 
 [resources/js/Pages/Admin/pages/SMS/create.vue](../../resources/js/Pages/Admin/pages/SMS/create.vue)
 
-- Imports: `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Components/Home/LoadingComponent.vue`, `@/Pages/Admin/Components/AdminTextArea.vue`, `@/Pages/Admin/Components/Admin-Button.vue`
+- Imports: `vue-toastification`, `@/Pages/Components/Helper/requestError.js`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Components/Home/LoadingComponent.vue`, `@/Pages/Admin/Components/AdminTextArea.vue`, `@/Pages/Admin/Components/Admin-Button.vue`
 - Named routes: `admin.sms.store`
 - نشانه‌ها: —
 
@@ -896,7 +912,7 @@
 
 [resources/js/Pages/Admin/pages/Users/create.vue](../../resources/js/Pages/Admin/pages/Users/create.vue)
 
-- Imports: `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `vue-toastification`, `heic2any`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Imports: `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `@inertiajs/vue3`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Layout.vue`, `vue`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `vue-toastification`, `@/Pages/Components/Home/LoadingComponent.vue`
 - Named routes: `admin.users.store`, `admin.users.index`
 - نشانه‌ها: —
 
@@ -904,7 +920,7 @@
 
 [resources/js/Pages/Admin/pages/Users/edit.vue](../../resources/js/Pages/Admin/pages/Users/edit.vue)
 
-- Imports: `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `vue`, `@inertiajs/vue3`, `vue-toastification`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `heic2any`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Imports: `@/Pages/Admin/Components/Layout.vue`, `@/Pages/Admin/Components/AdminInput.vue`, `@/Pages/Admin/Components/Admin-Address.vue`, `@/Pages/Admin/Components/Admin-Button.vue`, `vue`, `@inertiajs/vue3`, `vue-toastification`, `@/Pages/Admin/Components/ToastWarning.vue`, `axios`, `@/Pages/Components/Home/LoadingComponent.vue`
 - Named routes: `admin.users.update`, `admin.users.index`
 - نشانه‌ها: —
 
@@ -1064,9 +1080,9 @@
 
 [resources/js/Pages/Components/Helper/authStore.js](../../resources/js/Pages/Components/Helper/authStore.js)
 
-- Imports: `pinia`, `axios`, `vue`, `vue-toastification`, `@/Pages/Admin/Components/Stores/AdminStore.js`, `@/Pages/Admin/Components/ToastWarning.vue`
-- Named routes: `BuyCart.CartItemIncrement`, `BuyCart.CartItemDecrement`, `BuyCart.deleteItemFromCart`, `BuyCart.adToBuyCart`, `wishlist.destroy`, `wishlist.store`, `BuyCart.completePayment`, `CouponChecker`
-- نشانه‌ها: persisted store
+- Imports: `pinia`, `axios`, `vue-toastification`, `@/Pages/Admin/Components/Stores/AdminStore.js`, `./requestError.js`
+- Named routes: `BuyCart.deleteItemFromCart`, `login`, `BuyCart.adToBuyCart`, `wishlist.destroy`, `wishlist.store`, `user.update`, `BuyCart.completePayment`, `CouponChecker`
+- نشانه‌ها: —
 
 ## resources/js/Pages/Components/Helper/indexData.js
 
@@ -1074,7 +1090,23 @@
 
 - Imports: `vue-toastification`, `pinia`, `vue`
 - Named routes: `getProductData`
-- نشانه‌ها: persisted store
+- نشانه‌ها: —
+
+## resources/js/Pages/Components/Helper/pricing.js
+
+[resources/js/Pages/Components/Helper/pricing.js](../../resources/js/Pages/Components/Helper/pricing.js)
+
+- Imports: —
+- Named routes: —
+- نشانه‌ها: —
+
+## resources/js/Pages/Components/Helper/requestError.js
+
+[resources/js/Pages/Components/Helper/requestError.js](../../resources/js/Pages/Components/Helper/requestError.js)
+
+- Imports: —
+- Named routes: —
+- نشانه‌ها: —
 
 ## resources/js/Pages/Components/Helper/searchStore.js
 
@@ -1082,7 +1114,7 @@
 
 - Imports: `pinia`
 - Named routes: `ProductSearch`
-- نشانه‌ها: persisted store
+- نشانه‌ها: —
 
 ## resources/js/Pages/Components/Home/BlogItem.vue
 
@@ -1296,7 +1328,7 @@
 
 [resources/js/Pages/ContinueToPayment.vue](../../resources/js/Pages/ContinueToPayment.vue)
 
-- Imports: `vue`, `@/Pages/IndexLyout.vue`
+- Imports: `vue`, `axios`, `vue-toastification`, `@/Pages/IndexLyout.vue`
 - Named routes: `ZibalPayPage`
 - نشانه‌ها: TypeScript in SFC
 
@@ -1328,7 +1360,7 @@
 
 [resources/js/Pages/IndexLyout.vue](../../resources/js/Pages/IndexLyout.vue)
 
-- Imports: `@/Pages/Parts/Header.vue`, `@/Pages/Components/Home/navigation.vue`, `@/Pages/Parts/Footer.vue`, `@/Pages/Components/Helper/indexData.js`, `@/Pages/Components/Helper/Helper.js`, `@/Pages/Components/svg-component.vue`, `@/Pages/Components/Helper/authStore.js`, `vue`
+- Imports: `@/Pages/Parts/Header.vue`, `@/Pages/Components/Home/navigation.vue`, `@/Pages/Parts/Footer.vue`, `@/Pages/Components/Helper/indexData.js`, `@/Pages/Components/Helper/Helper.js`, `@/Pages/Components/svg-component.vue`, `@/Pages/Components/Helper/authStore.js`, `vue`, `@inertiajs/vue3`
 - Named routes: —
 - نشانه‌ها: —
 
@@ -1346,6 +1378,14 @@
 
 - Imports: `@/Pages/Components/svg-component.vue`, `@inertiajs/vue3`, `@/Pages/Components/Home/DarkLight.vue`, `@/Pages/Components/Helper/authStore.js`, `@/Pages/Components/Helper/Helper.js`, `@/Pages/Components/Helper/searchStore.js`, `@/Pages/Components/searchResultBox.vue`, `@/Pages/Admin/Components/Stores/AdminStore.js`, `vue`
 - Named routes: `searchPage`, `admin.`
+- نشانه‌ها: —
+
+## resources/js/Pages/PaymentResult.vue
+
+[resources/js/Pages/PaymentResult.vue](../../resources/js/Pages/PaymentResult.vue)
+
+- Imports: `@inertiajs/vue3`
+- Named routes: `dashboard`
 - نشانه‌ها: —
 
 ## resources/js/Pages/PrivacyPolicy.vue
@@ -1368,7 +1408,15 @@
 
 [resources/js/Pages/Products.vue](../../resources/js/Pages/Products.vue)
 
-- Imports: `@/Pages/IndexLyout.vue`, `@/Pages/Components/Home/product-slider1.vue`, `vue3-carousel`, `@/Pages/Components/Home/Product.vue`
+- Imports: `@inertiajs/vue3`, `@/Pages/IndexLyout.vue`, `@/Pages/Components/Home/product-slider1.vue`, `vue3-carousel`, `@/Pages/Components/Home/Product.vue`
+- Named routes: —
+- نشانه‌ها: v-html
+
+## resources/js/Pages/Profile/Edit.vue
+
+[resources/js/Pages/Profile/Edit.vue](../../resources/js/Pages/Profile/Edit.vue)
+
+- Imports: `@/Layouts/AuthenticatedLayout.vue`, `./Partials/UpdateProfileInformationForm.vue`, `./Partials/UpdatePasswordForm.vue`, `./Partials/DeleteUserForm.vue`
 - Named routes: —
 - نشانه‌ها: —
 
@@ -1408,8 +1456,8 @@
 
 [resources/js/Pages/Profile/Pages/InformationEdit.vue](../../resources/js/Pages/Profile/Pages/InformationEdit.vue)
 
-- Imports: `@/Pages/Components/Panel/panel-input.vue`, `vue`, `@/Pages/Components/Helper/authStore.js`, `axios`, `@/Pages/Components/Form/addressSelectOptionBT.vue`, `heic2any`, `@/Pages/Components/Home/LoadingComponent.vue`
-- Named routes: —
+- Imports: `@/Pages/Components/Panel/panel-input.vue`, `vue`, `@/Pages/Components/Helper/authStore.js`, `axios`, `vue-toastification`, `@/Pages/Components/Helper/requestError.js`, `@/Pages/Components/Form/addressSelectOptionBT.vue`, `@/Pages/Components/Home/LoadingComponent.vue`
+- Named routes: `profile.mobile-code`
 - نشانه‌ها: —
 
 ## resources/js/Pages/Profile/Pages/Order.vue
@@ -1504,8 +1552,8 @@
 
 [resources/js/app.js](../../resources/js/app.js)
 
-- Imports: `../css/app.css`, `./bootstrap`, `vue-toastification`, `vue-toastification/dist/index.css`, `@inertiajs/vue3`, `laravel-vite-plugin/inertia-helpers`, `vue`, `pinia`, `../../vendor/tightenco/ziggy`, `pinia-plugin-persistedstate`, `aos`, `aos/dist/aos.css`
-- Named routes: —
+- Imports: `../css/app.css`, `./bootstrap`, `vue-toastification`, `vue-toastification/dist/index.css`, `axios`, `./Pages/Components/Helper/authStore.js`, `@inertiajs/vue3`, `laravel-vite-plugin/inertia-helpers`, `vue`, `pinia`, `../../vendor/tightenco/ziggy`, `pinia-plugin-persistedstate`, `aos`, `aos/dist/aos.css`
+- Named routes: `account.data`
 - نشانه‌ها: —
 
 ## resources/js/bootstrap.js
@@ -1520,7 +1568,7 @@
 
 [resources/views/app.blade.php](../../resources/views/app.blade.php)
 
-- Imports: `vue`, `./path/to/sprite.svg`
+- Imports: —
 - Named routes: —
 - نشانه‌ها: —
 

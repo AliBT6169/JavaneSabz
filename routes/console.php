@@ -8,3 +8,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 \Illuminate\Support\Facades\Schedule::command('app:course-media-cleaner')->everyFiveMinutes();
+\Illuminate\Support\Facades\Schedule::command('commerce:expire-reservations')->everyMinute()->withoutOverlapping();

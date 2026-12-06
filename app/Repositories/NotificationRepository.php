@@ -25,27 +25,29 @@ class NotificationRepository implements NotificationRepositoryInterface
 
     public function find(int $id): ?Notification
     {
-        return $this::find($id);
+        return $this->model::find($id);
     }
 
     public function seen(int $id): bool
     {
         $notification = $this->model::find($id);
-        if (!$notification) {
+        if (! $notification) {
             return false;
         }
+
         return $notification->seen;
     }
 
     public function getSeen(int $id): bool
     {
         $notification = $this->model::find($id);
-        if (!$notification) {
+        if (! $notification) {
             return false;
         }
         $notification->update([
-            'seen' => true
+            'seen' => true,
         ]);
+
         return $notification->seen;
     }
 
@@ -57,21 +59,25 @@ class NotificationRepository implements NotificationRepositoryInterface
     public function update(int $id, array $data): bool
     {
         $notification = $this->model::find($id);
-        if (!$notification)
+        if (! $notification) {
             return false;
+        }
+
         return $notification->update($data);
     }
 
     public function delete($id): bool
     {
         $notification = $this->model::find($id);
-        if (!$notification)
+        if (! $notification) {
             return false;
+        }
+
         return $notification->delete();
     }
 
     public function getUnseensCount(): int
     {
-        return $this->model::where('seen', false)->get()->count();
+        return $this->model::where('seen', false)->count();
     }
 }

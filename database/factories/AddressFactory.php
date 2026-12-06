@@ -2,9 +2,8 @@
 
 namespace Database\Factories;
 
-use App\Models\Address;
+use Database\Factories\Support\PersianFaker as Faker;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Ybazli\Faker\Facades\Faker;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Address>
@@ -19,11 +18,11 @@ class AddressFactory extends Factory
     public function definition(): array
     {
         return [
-            "address" => Faker::address(),
-            "postcode" => Faker::melliCode(),
-            "addressable_id" => rand(2, 100),
-            "city_id" => rand(1, 176),
-            "addressable_type" => 'App\Models\User',
+            'address' => Faker::address(),
+            'postcode' => Faker::melliCode(),
+            'addressable_id' => rand(2, 100),
+            'city_id' => rand(1, 176),
+            'addressable_type' => 'App\Models\User',
         ];
     }
 }

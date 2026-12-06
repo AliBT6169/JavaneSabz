@@ -34,11 +34,12 @@ class AdminSettingUpdateRequest extends FormRequest
             'whatsapp' => 'nullable|string|max:30',
             'eta' => 'nullable|string|max:30',
             'icon' => ['required', function ($attribute, $value, $fail) {
-                if (is_string($value))
+                if (is_string($value)) {
                     return;
+                }
                 if (request()->hasFile($attribute)) {
                     $file = request()->file($attribute);
-                    if (!$file->isValid() || !str_starts_with($file->getMimeType(), 'image')) {
+                    if (! $file->isValid() || ! str_starts_with($file->getMimeType(), 'image')) {
                         $fail('فایل ارسالی باید تصویر باشد');
                     }
                 } else {

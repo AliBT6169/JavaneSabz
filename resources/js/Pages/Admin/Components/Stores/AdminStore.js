@@ -23,5 +23,5 @@ export const useAdminStore = defineStore('admin', {
             this.Notifications = {};
         }
     },
-    persist: true,
+    persist: {pick: ['SideBar', 'Page', 'PageIndexTop']},
 });

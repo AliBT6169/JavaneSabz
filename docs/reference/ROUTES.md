@@ -2,7 +2,7 @@
 
 این مرجع از سورس محلی تولید شده است؛ تفسیر معماری و محدودیت‌ها در [فهرست مستندات](../README.md) آمده است. استخراج ایستای نمادها یک فهرست راهنماست و جای تحلیل AST یا قرارداد اجرایی را نمی‌گیرد.
 
-تعداد مسیرها: 169. این مرجع با bootstrap محلی و مسیر cache مجزا تولید شده؛ هیچ endpoint کسب‌وکار فراخوانی نشده است. ستون middleware نام middlewareهای route را نشان می‌دهد، نه همه مراحل داخلی گروه web.
+تعداد مسیرها: 175. این مرجع با bootstrap محلی و مسیر cache مجزا تولید شده؛ هیچ endpoint کسب‌وکار فراخوانی نشده است. ستون middleware نام middlewareهای route را نشان می‌دهد، نه همه مراحل داخلی گروه web.
 
 | Method | URI | Name | Action | Middleware |
 | --- | --- | --- | --- | --- |
@@ -36,14 +36,14 @@
 | POST | `register` |  | App\Http\Controllers\Auth\RegisteredUserController@store | web, guest |
 | GET&#124;HEAD | `login` | login | App\Http\Controllers\Auth\AuthenticatedSessionController@create | web, guest |
 | GET&#124;HEAD | `adminLogin` | adminLogin | App\Http\Controllers\Admin\AdminLogin@create | web, guest |
-| POST | `adminLoginStore` | adminLoginStore | App\Http\Controllers\Admin\AdminLogin@store | web, guest |
+| POST | `adminLoginStore` | adminLoginStore | App\Http\Controllers\Admin\AdminLogin@store | web, guest, throttle:5,1 |
 | POST | `login` |  | App\Http\Controllers\Auth\AuthenticatedSessionController@store | web, guest |
 | GET&#124;HEAD | `forgot-password` | password.request | App\Http\Controllers\Auth\PasswordResetLinkController@create | web, guest |
 | POST | `forgot-password` | password.email | App\Http\Controllers\Auth\PasswordResetLinkController@store | web, guest |
 | GET&#124;HEAD | `reset-password/{token}` | password.reset | App\Http\Controllers\Auth\NewPasswordController@create | web, guest |
 | POST | `reset-password` | password.store | App\Http\Controllers\Auth\NewPasswordController@store | web, guest |
-| POST | `get-auth-sms` | sendLoginSMSCode | App\Http\Controllers\Auth\SMSController@sendAuthSMS | web, guest |
-| POST | `send-sms-code` | sendVerificationCode | App\Http\Controllers\Auth\SMSController@codeValidation | web, guest |
+| POST | `get-auth-sms` | sendLoginSMSCode | App\Http\Controllers\Auth\SMSController@sendAuthSMS | web, guest, throttle:5,1 |
+| POST | `send-sms-code` | sendVerificationCode | App\Http\Controllers\Auth\SMSController@codeValidation | web, guest, throttle:15,1 |
 | GET&#124;HEAD | `verify-email` | verification.notice | App\Http\Controllers\Auth\EmailVerificationPromptController | web, auth |
 | GET&#124;HEAD | `verify-email/{id}/{hash}` | verification.verify | App\Http\Controllers\Auth\VerifyEmailController | web, auth, signed, throttle:6,1 |
 | POST | `email/verification-notification` | verification.send | App\Http\Controllers\Auth\EmailVerificationNotificationController@store | web, auth, throttle:6,1 |
@@ -52,6 +52,8 @@
 | PUT | `password` | password.update | App\Http\Controllers\Auth\PasswordController@update | web, auth |
 | POST | `logout` | logout | App\Http\Controllers\Auth\AuthenticatedSessionController@destroy | web, auth |
 | GET&#124;HEAD | `dashboard` | dashboard | App\Http\Controllers\User\Dashboard\DashboardController@index | web, auth |
+| GET&#124;HEAD | `account/data` | account.data | App\Http\Controllers\ProfileController@data | web, auth |
+| POST | `profile/mobile-code` | profile.mobile-code | App\Http\Controllers\ProfileController@sendMobileCode | web, auth, throttle:5,1 |
 | GET&#124;HEAD | `profile/show` | profile.show | App\Http\Controllers\ProfileController@show | web, auth |
 | GET&#124;HEAD | `profile` | profile.edit | App\Http\Controllers\ProfileController@edit | web, auth |
 | PATCH | `profile` | profile.update | App\Http\Controllers\ProfileController@update | web, auth |
@@ -63,14 +65,17 @@
 | POST | `DecrementBuyCart/{id}` | BuyCart.CartItemDecrement | App\Http\Controllers\User\Dashboard\BuyCartController@CartItemDecrement | web, auth |
 | POST | `addToBuyCart/{product_id}` | BuyCart.adToBuyCart | App\Http\Controllers\User\Dashboard\BuyCartController@addToBuyCart | web, auth |
 | DELETE | `deleteItemFromCart/{product_id}` | BuyCart.deleteItemFromCart | App\Http\Controllers\User\Dashboard\BuyCartController@deleteItemFromCart | web, auth |
-| GET&#124;HEAD | `completePayment` | BuyCart.completePayment | App\Http\Controllers\User\Dashboard\BuyCartController@completeCart | web, auth |
+| POST | `completePayment` | BuyCart.completePayment | App\Http\Controllers\User\Dashboard\BuyCartController@completeCart | web, auth |
 | POST | `Coupon-Checker` | CouponChecker | App\Http\Controllers\CouponController@CouponChecker | web, auth |
 | GET&#124;HEAD | `Payment/{order_id}` | paymentPage | App\Http\Controllers\User\TransactionController@paymentPage | web, auth |
-| GET&#124;HEAD | `pay/zibal/{order_id}` | ZibalPayPage | App\Http\Controllers\User\TransactionController@ZibalPayPage | web, auth |
+| POST | `pay/zibal/{order_id}` | ZibalPayPage | App\Http\Controllers\User\TransactionController@ZibalPayPage | web, auth |
 | POST | `Comment/store` | Comment.store | App\Http\Controllers\CommentController@store | web, auth |
 | POST | `Order/Cancellation` | Order.Cancellation | App\Http\Controllers\User\OrderController@Cancellation | web, auth |
 | POST | `Order/Restitution` | Order.Restitution | App\Http\Controllers\User\OrderController@Restitution | web, auth |
 | POST | `product/Rate/store` | product.rate.store | App\Http\Controllers\User\ProductVariationController@getRate | web, auth |
+| GET&#124;HEAD | `admin/finance` | admin.finance.index | App\Http\Controllers\Admin\FinanceController@index | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/finance/refund/{id}` | admin.finance.refund | App\Http\Controllers\Admin\FinanceController@completeRefund | web, auth, App\Http\Middleware\AdminMiddleware, throttle:10,1 |
+| POST | `admin/finance/attempt/{id}` | admin.finance.resolve | App\Http\Controllers\Admin\FinanceController@resolveAttempt | web, auth, App\Http\Middleware\AdminMiddleware, throttle:10,1 |
 | GET&#124;HEAD | `admin/AdminDashboard` | admin.AdminDashboard | App\Http\Controllers\Admin\AdminController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/user/index` | admin.users.index | App\Http\Controllers\Admin\UserController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/user/showAll` | admin.users.showAll | App\Http\Controllers\Admin\UserController@showAll | web, auth, App\Http\Middleware\AdminMiddleware |
@@ -121,10 +126,11 @@
 | DELETE | `admin/orders/{order}` | admin.orders.destroy | App\Http\Controllers\Admin\Order\OrderController@destroy | web, auth, App\Http\Middleware\AdminMiddleware |
 | PUT | `admin/orders/update` | admin.orders.update | App\Http\Controllers\Admin\Order\OrderController@update | web, auth, App\Http\Middleware\AdminMiddleware |
 | POST | `admin/orders/getProducts` | admin.orders.getProducts | App\Http\Controllers\Admin\Order\OrderController@getProducts | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/orders/quote` | admin.orders.quote | App\Http\Controllers\Admin\Order\OrderController@quote | web, auth, App\Http\Middleware\AdminMiddleware |
 | PATCH | `admin/orders/{id}/disable` | admin.orders.disable | App\Http\Controllers\Admin\Order\OrderController@disable | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/productVariation/show` | admin.productVariations.show | App\Http\Controllers\Admin\ProductVariation\ProductVariationController@show | web, auth, App\Http\Middleware\AdminMiddleware |
-| GET&#124;HEAD | `admin/productVariation/increment/{id}` | admin.productVariation.Increment | App\Http\Controllers\Admin\ProductVariation\ProductVariationController@Increment | web, auth, App\Http\Middleware\AdminMiddleware |
-| GET&#124;HEAD | `admin/productVariation/decrement/{id}` | admin.productVariation.Decrement | App\Http\Controllers\Admin\ProductVariation\ProductVariationController@Decrement | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/productVariation/increment/{id}` | admin.productVariation.Increment | App\Http\Controllers\Admin\ProductVariation\ProductVariationController@Increment | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/productVariation/decrement/{id}` | admin.productVariation.Decrement | App\Http\Controllers\Admin\ProductVariation\ProductVariationController@Decrement | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/deliveries/GetCityName/{city_id}` | admin.deliveries.GetCityName | App\Http\Controllers\Admin\Delivery\DeliveryController@GetCityName | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/transaction/index` | admin.transactions.index | App\Http\Controllers\Admin\Transaction\TransactionController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/comment/index` | admin.comments.index | App\Http\Controllers\Admin\Comments\AdminCommentController@index | web, auth, App\Http\Middleware\AdminMiddleware |
@@ -132,7 +138,7 @@
 | PATCH | `admin/comment/change_status` | admin.comments.change_status | App\Http\Controllers\Admin\Comments\AdminCommentController@change_status | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/comment/search/{text}` | admin.comments.search | App\Http\Controllers\Admin\Comments\AdminCommentController@search | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/getUsersNotSeenMails` | admin.getUsersNotSeenMails | App\Http\Controllers\Admin\UserMail\AdminUserMailController@getUsersNotSeenMails | web, auth, App\Http\Middleware\AdminMiddleware |
-| GET&#124;HEAD | `admin/seenAllMails` | admin.seenAllMails | App\Http\Controllers\Admin\UserMail\AdminUserMailController@seenAllMails | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/seenAllMails` | admin.seenAllMails | App\Http\Controllers\Admin\UserMail\AdminUserMailController@seenAllMails | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/UserMailsIndex` | admin.userMails.index | App\Http\Controllers\Admin\UserMail\AdminUserMailController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/setting/index` | admin.settings.index | App\Http\Controllers\Admin\Setting\SettingController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | PUT | `admin/setting/update` | admin.settings.update | App\Http\Controllers\Admin\Setting\SettingController@update | web, auth, App\Http\Middleware\AdminMiddleware |
@@ -156,8 +162,8 @@
 | GET&#124;HEAD | `admin/sms/index` | admin.sms.index | App\Http\Controllers\Admin\SMSController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/sms/create` | admin.sms.create | App\Http\Controllers\Admin\SMSController@create | web, auth, App\Http\Middleware\AdminMiddleware |
 | POST | `admin/sms/store` | admin.sms.store | App\Http\Controllers\Admin\SMSController@store | web, auth, App\Http\Middleware\AdminMiddleware |
-| GET&#124;HEAD | `admin/PassChange/sendVerification` | admin.passwordChange.sendVerification | App\Http\Controllers\Admin\Setting\AdminPasswordChangeController@sendVerification | web, auth, App\Http\Middleware\AdminMiddleware |
-| POST | `admin/PassChange/verifyAndChange` | admin.passwordChange.verifyAndChange | App\Http\Controllers\Admin\Setting\AdminPasswordChangeController@verifyAndChange | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/PassChange/sendVerification` | admin.passwordChange.sendVerification | App\Http\Controllers\Admin\Setting\AdminPasswordChangeController@sendVerification | web, auth, App\Http\Middleware\AdminMiddleware |
+| POST | `admin/PassChange/verifyAndChange` | admin.passwordChange.verifyAndChange | App\Http\Controllers\Admin\Setting\AdminPasswordChangeController@verifyAndChange | web, auth, App\Http\Middleware\AdminMiddleware, throttle:5,1 |
 | GET&#124;HEAD | `admin/equipments` | admin.equipments.index | App\Http\Controllers\Admin\EquipmentController@index | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/equipments/getAll` | admin.equipments.getAll | App\Http\Controllers\Admin\EquipmentController@getAll | web, auth, App\Http\Middleware\AdminMiddleware |
 | GET&#124;HEAD | `admin/equipments/create` | admin.equipments.create | App\Http\Controllers\Admin\EquipmentController@create | web, auth, App\Http\Middleware\AdminMiddleware |

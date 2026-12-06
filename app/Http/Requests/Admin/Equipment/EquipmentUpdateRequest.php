@@ -23,12 +23,12 @@ class EquipmentUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id' => 'required|exists:equipments',
+            'id' => 'required|integer|exists:equipments,id',
             'name' => ['required', 'string', 'max:50', Rule::unique('equipments')->ignore($this->request->get('id'))],
             'slug' => ['string', 'max:50', Rule::unique('equipments')->ignore($this->request->get('id'))],
-            'icon' => 'image',
+            'icon' => 'sometimes|nullable|image|max:5120',
             'description' => 'nullable|string',
-            'iconPath' => 'nullable|string',
+            'iconPath' => 'exclude',
         ];
     }
 }

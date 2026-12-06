@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
+use Database\Factories\Support\PersianFaker as Faker;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Ybazli\Faker\Facades\Faker;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Product>
@@ -22,7 +22,7 @@ class ProductFactory extends Factory
             'brand_id' => rand(1, 10),
             'category_id' => rand(1, 10),
             'slug' => fake()->unique()->slug(),
-            'primary_image' => 'https://picsum.photos/seed/' . fake()->uuid . '/480/480',
+            'primary_image' => 'https://picsum.photos/seed/'.fake()->uuid.'/480/480',
             'description' => Faker::paragraph(),
             'status' => rand(0, 1),
             'is_active' => rand(0, 1),

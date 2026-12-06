@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\Gallery;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -32,9 +31,9 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name' => ['required','max:30','unique:users','regex:/^[a-zA-Z0-9-_]+$/'],
+            'name' => ['required', 'max:30', 'unique:users', 'regex:/^[a-zA-Z0-9-_]+$/'],
             'email' => 'required|string|email|max:255|unique:users',
-            'cellphone' => ['required','numeric','digits:11','unique:users','regex:/^(\+98|0)?9\d{9}$/'],
+            'cellphone' => ['required', 'numeric', 'digits:11', 'unique:users', 'regex:/^(\+98|0)?9\d{9}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
         $user = User::create([

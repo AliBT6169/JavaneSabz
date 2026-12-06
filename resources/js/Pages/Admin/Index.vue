@@ -27,6 +27,7 @@ useAdminStore().setNotifications(props.dashboardData.unSeenNotifications)
 
 <template>
     <Layout>
+        <a :href="route('admin.finance.index')" class="block p-4 underline">پیگیری پرداخت و بازپرداخت</a>
         <!--        waitsOrder shower-->
         <DashboardItemsLyout title="سفارشات در انتظار تایید:">
             <AdminOrderItem v-if="waitOrders.length>0" v-for="item in waitOrders" :order="item"/>

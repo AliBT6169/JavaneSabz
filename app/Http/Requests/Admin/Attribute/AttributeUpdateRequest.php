@@ -26,11 +26,12 @@ class AttributeUpdateRequest extends FormRequest
             'id' => 'required|numeric|exists:attributes,id',
             'name' => ['required', 'string', 'max:50', Rule::unique('attributes')->ignore($this->request->get('id'))],
             'image' => ['required', function ($attribute, $value, $fail) {
-                if (is_string($value))
+                if (is_string($value)) {
                     return;
+                }
                 if (request()->hasFile($attribute)) {
                     $file = request()->file($attribute);
-                    if (!$file->isValid() || !str_starts_with($file->getMimeType(), 'image')) {
+                    if (! $file->isValid() || ! str_starts_with($file->getMimeType(), 'image')) {
                         $fail('فایل ارسالی باید تصویر باشد');
                     }
                 } else {

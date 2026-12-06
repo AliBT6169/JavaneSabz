@@ -31,10 +31,11 @@ class SMSController extends Controller
 
     public function store(Request $request)
     {
-        $message = $request->message;
+        $message = $request->validate(['message' => 'required|string|max:230'])['message'];
         $status = $this->smsService->store(User::pluck('cellphone')->toArray(), $message);
-        if ($status)
+        if ($status) {
             return response()->noContent();
+        }
         abort(500, 'عملیات با مشکل مواجه شد!');
     }
 }

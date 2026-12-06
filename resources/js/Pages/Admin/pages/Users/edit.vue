@@ -8,7 +8,7 @@ import {Link} from "@inertiajs/vue3";
 import {useToast} from "vue-toastification";
 import ToastWarning from "@/Pages/Admin/Components/ToastWarning.vue";
 import axios from "axios";
-import heic2any from "heic2any";
+
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
 const props = defineProps({
@@ -53,6 +53,7 @@ const checkIfItsHEIC = async (file) => {
     if (!file) return file;
     const converted = ref(file);
     if (file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
+        const {default: heic2any} = await import('heic2any');
         converted.value = await heic2any({
             blob: file,
             toType: "image/jpeg",

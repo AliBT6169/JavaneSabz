@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class Rate extends Model
 {
-
     protected $fillable = [
         'rate',
         'rateable_id',

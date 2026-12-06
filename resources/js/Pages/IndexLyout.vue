@@ -7,14 +7,16 @@ import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 import {modalSet} from "@/Pages/Components/Helper/Helper.js";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
-import {ref, watch} from "vue";
+import {ref, watch, watchEffect} from "vue";
+import {usePage} from "@inertiajs/vue3";
 
+watchEffect(() => { if (usePage().props.site) useIndexStore().setSetting(usePage().props.site); });
 const indexSettings = ref(useIndexStore().Settings?.settings?.data);
 
 watch(() => useIndexStore().Settings,
     (newVal) => {
         indexSettings.value = newVal.settings?.data
-        console.log(indexSettings.value);
+
     })
 </script>
 

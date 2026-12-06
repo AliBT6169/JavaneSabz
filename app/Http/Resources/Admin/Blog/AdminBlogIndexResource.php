@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Admin\Blog;
 
-use App\Http\Resources\Gallery\GalleryResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

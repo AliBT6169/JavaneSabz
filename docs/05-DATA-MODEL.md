@@ -1,5 +1,7 @@
 # مدل داده و ماندگاری
 
+> گزارش تاریخی پیش از اصلاحات است. برای رفتار فعلی، [نتیجه اصلاحات](13-IMPLEMENTATION-RESULTS.md) و [اعتبارسنجی نهایی](15-FINAL-VALIDATION.md) را بخوانید.
+
 مبنای این سند [migrationها](reference/DATABASE-SCHEMA.md) و [مدل‌ها](reference/SOURCE-INVENTORY.md) است؛ اسکیما یا داده production خوانده و تطبیق داده نشده است. 37 مدل و 39 فایل migration با 44 تعریف Schema::create وجود دارد؛ تعداد جدول با تعداد فایل migration برابر نیست، چون migrationهای پایه چند جدول می‌سازند.
 
 ## روابط هسته

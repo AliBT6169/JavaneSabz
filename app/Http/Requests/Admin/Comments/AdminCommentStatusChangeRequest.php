@@ -22,8 +22,8 @@ class AdminCommentStatusChangeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id'=> 'required|exists:comments,id',
-            'status'=> 'required|numeric|min:0|max:2',
+            'id' => 'required|exists:comments,id',
+            'status' => 'required|numeric|min:0|max:2',
         ];
     }
 }

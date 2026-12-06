@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
+use Database\Factories\Support\PersianFaker as Faker;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Ybazli\Faker\Facades\Faker;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Brand>
@@ -18,12 +18,13 @@ class BrandFactory extends Factory
     public function definition(): array
     {
         $name = Faker::firstName();
-        $slug = $name . '-' . Faker::firstName() . '-' . Faker::firstName();
+        $slug = $name.'-'.Faker::firstName().'-'.Faker::firstName();
+
         return [
             'name' => $name,
             'slug' => $slug,
             'is_active' => rand(0, 1),
-            'icon' => 'https://picsum.photos/seed/' . fake()->uuid . '/480/480',
+            'icon' => 'https://picsum.photos/seed/'.fake()->uuid.'/480/480',
         ];
     }
 }

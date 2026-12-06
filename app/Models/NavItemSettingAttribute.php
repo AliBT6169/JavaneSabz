@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class NavItemSettingAttribute extends Model
 {
-    protected $table = "nav_item_setting_attributes";
+    protected $table = 'nav_item_setting_attributes';
 
     protected $fillable = [
         'id',

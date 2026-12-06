@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\DeliveryAmount;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DeliveryAmountSeeder extends Seeder
@@ -49,7 +48,7 @@ class DeliveryAmountSeeder extends Seeder
             ],
         ];
         foreach ($data as $item) {
-            DeliveryAmount::create([
+            DeliveryAmount::firstOrCreate(['weight' => $item['weight']], [
                 'weight' => $item['weight'],
                 'price' => $item['price'],
             ]);

@@ -4,11 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 
 class Coupon extends Model
 {
     use HasFactory;
+
+    protected $casts = ['expired_at' => 'datetime', 'quantity' => 'integer'];
 
     protected $table = 'coupons';
 
@@ -26,18 +27,8 @@ class Coupon extends Model
         'created_at',
     ];
 
-    public function users(): MorphToMany
+    public function couponable(): \Illuminate\Database\Eloquent\Relations\MorphTo
     {
-        return $this->morphedByMany(User::class, 'couponable');
-    }
-
-    public function products(): MorphToMany
-    {
-        return $this->morphedByMany(Product::class, 'couponable');
-    }
-
-    public function product_variations(): MorphToMany
-    {
-        return $this->morphedByMany(ProductVariation::class, 'couponable');
+        return $this->morphTo();
     }
 }

@@ -19,7 +19,7 @@ class IndexBannersResource extends JsonResource
             'title' => $this->attribute->name,
             'icon' => $this->attribute->icon,
             'text' => $this->attribute->description,
-            'slug' => $this->attribute->slug
+            'slug' => $this->attribute->slug,
         ];
     }
 }

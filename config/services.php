@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'zibal' => [
+        'merchant' => env('ZIBAL_MERCHANT'),
+        'base_url' => env('ZIBAL_BASE_URL', 'https://gateway.zibal.ir'),
+        'timeout' => (int) env('ZIBAL_TIMEOUT', 15),
+    ],
+    'sms' => [
+        'username' => env('SMS_USERNAME'),
+        'password' => env('SMS_PASSWORD'),
+        'from' => env('SMS_FROM'),
+        'body_id' => env('SMS_AUTH_BODY_ID'),
+        'base_url' => env('SMS_BASE_URL', 'https://rest.payamak-panel.com/api/SendSMS'),
+        'timeout' => (int) env('SMS_TIMEOUT', 10),
+    ],
 
     /*
     |--------------------------------------------------------------------------

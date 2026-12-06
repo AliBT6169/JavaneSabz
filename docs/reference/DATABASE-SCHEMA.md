@@ -619,7 +619,7 @@ $table->string('slug');
 $table->string('icon')->nullable();
 $table->text('description')->nullable();
 $table->timestamps();
-Schema::dropIfExists('equipment');
+Schema::dropIfExists('equipments');
 ```
 
 ## 2025_11_07_123147_create_s_m_s_table.php
@@ -662,4 +662,84 @@ $table->longText('content');
 $table->unsignedBigInteger('views')->default(0);
 $table->timestamps();
 Schema::dropIfExists('courses');
+```
+
+## 2026_12_06_000001_harden_commerce_records.php
+
+[database/migrations/2026_12_06_000001_harden_commerce_records.php](../../database/migrations/2026_12_06_000001_harden_commerce_records.php)
+
+```php
+$table->boolean('inventory_reserved')->default(false);
+$table->timestamp('reservation_expires_at')->nullable()->index();
+$table->timestamp('delivered_at')->nullable();
+$table->timestamp('return_requested_at')->nullable();
+$table->timestamp('refund_requested_at')->nullable();
+$table->unsignedBigInteger('refund_amount')->nullable();
+$table->text('refund_card')->nullable();
+$table->foreignId('coupon_id')->nullable()->constrained('coupons')->restrictOnDelete();
+$table->json('product_snapshot')->nullable();
+$table->unsignedBigInteger('amount_rial')->nullable();
+$table->timestamp('verified_at')->nullable();
+$table->string('gateway_reference')->nullable();
+$table->unique('track_id');
+$table->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
+$table->boolean('is_temporary')->default(false)->index();
+Schema::table($name, fn (Blueprint $table) => $table->softDeletes());
+$table->dropForeign([$column]);
+$table->foreign($column)->references('id')->on($column === 'user_id' ? 'users' : ($column === 'order_id' ? 'orders' : 'product_variations'))->restrictOnDelete();
+$table->dropForeign([$column]);
+$table->foreign($column)->references('id')->on($column === 'user_id' ? 'users' : ($column === 'order_id' ? 'orders' : 'product_variations'))->cascadeOnDelete();
+Schema::table($name, fn (Blueprint $table) => $table->dropSoftDeletes());
+$table->dropIndex(['is_temporary']);
+$table->dropConstrainedForeignId('uploaded_by');
+$table->dropColumn('is_temporary');
+$table->dropUnique(['track_id']);
+$table->dropColumn(['amount_rial', 'verified_at', 'gateway_reference']);
+Schema::table('order_items', fn (Blueprint $table) => $table->dropColumn('product_snapshot'));
+$table->dropConstrainedForeignId('coupon_id');
+$table->dropIndex(['reservation_expires_at']);
+$table->dropColumn(['inventory_reserved', 'reservation_expires_at', 'delivered_at', 'return_requested_at', 'refund_requested_at', 'refund_amount', 'refund_card']);
+```
+
+## 2026_12_06_000002_create_sms_deliveries.php
+
+[database/migrations/2026_12_06_000002_create_sms_deliveries.php](../../database/migrations/2026_12_06_000002_create_sms_deliveries.php)
+
+```php
+Schema::table('users', fn (Blueprint $table) => $table->boolean('marketing_sms_consent')->default(false));
+Schema::create('sms_deliveries', function (Blueprint $table) {
+$table->id();
+$table->foreignId('sms_id')->constrained('s_m_s')->restrictOnDelete();
+$table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+$table->text('recipient');
+$table->string('status')->default('queued')->index();
+$table->string('provider_reference')->nullable();
+$table->timestamps();
+Schema::dropIfExists('sms_deliveries');
+Schema::table('users', fn (Blueprint $table) => $table->dropColumn('marketing_sms_consent'));
+```
+
+## 2026_12_06_000003_enforce_unique_business_keys.php
+
+[database/migrations/2026_12_06_000003_enforce_unique_business_keys.php](../../database/migrations/2026_12_06_000003_enforce_unique_business_keys.php)
+
+```php
+Schema::table($name, fn (Blueprint $table) => $table->unique($columns));
+Schema::table($name, fn (Blueprint $table) => $table->index($columns[0], $index));
+Schema::table($name, fn (Blueprint $table) => $table->dropUnique($columns));
+```
+
+## 2026_12_06_000004_add_financial_resolution.php
+
+[database/migrations/2026_12_06_000004_add_financial_resolution.php](../../database/migrations/2026_12_06_000004_add_financial_resolution.php)
+
+```php
+$table->timestamp('refund_completed_at')->nullable();
+$table->string('refund_reference')->nullable();
+$table->timestamp('resolved_at')->nullable();
+$table->unsignedBigInteger('resolved_by')->nullable();
+$table->string('resolution')->nullable();
+$table->string('resolution_reference')->nullable();
+Schema::table('transactions', fn (Blueprint $table) => $table->dropColumn(['resolved_at', 'resolved_by', 'resolution', 'resolution_reference']));
+Schema::table('orders', fn (Blueprint $table) => $table->dropColumn(['refund_completed_at', 'refund_reference']));
 ```

@@ -11,10 +11,11 @@ class CollectionWithPaginationDTO
      * @var T[]
      */
     public array $items;
+
     public PaginationDTO $paginationDTO;
 
     /**
-     * @param T[] $items
+     * @param  T[]  $items
      */
     public function __construct(array $items, PaginationDTO $paginationDTO)
     {
