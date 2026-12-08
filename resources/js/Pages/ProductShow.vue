@@ -6,13 +6,16 @@ import 'vue3-carousel/carousel.css'
 import {Carousel, Slide, Pagination} from 'vue3-carousel';
 import Product from "@/Pages/Components/Home/Product.vue";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
-import {ref} from "vue";
+import {defineAsyncComponent, ref} from "vue";
 import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 import Comments from "@/Pages/Components/Home/Comments.vue";
 import IndexLyout from "@/Pages/IndexLyout.vue";
-import StarRating from 'vue-star-rating';
+import {useMounted} from '@vueuse/core';
 import {useToast} from "vue-toastification";
 import ToastWarning from "@/Pages/Admin/Components/ToastWarning.vue";
+
+const StarRating = defineAsyncComponent(() => import('vue-star-rating'));
+const mounted = useMounted();
 
 const carouselConfig = {
     itemsToShow: 1,
@@ -129,15 +132,16 @@ const showAllDescription = ref(false);
                             <!--                        rate-->
                             <div class="max-w-40 overflow-x-clip relative">
                                 <div v-if="!rating" class="">
-                                    <star-rating :increment="0.01"
+                                    <star-rating v-if="mounted" :increment="0.01"
                                                  :max-rating="5"
-                                                 rtl="rtl"
+                                                 :rtl="true"
                                                  inactive-color="currentColor"
                                                  active-color="#eab308"
-                                                 read-only="true"
+                                                 :read-only="true"
                                                  :rating="product.data.rate"
                                                  :star-size="20">
                                     </star-rating>
+                                    <span v-else>{{ product.data.rate }} / ۵</span>
                                     <div class="p-2 rounded-xl border-2 border-current text-xs text-center"
                                          @click="rating = true">امتیاز دهی
                                     </div>
@@ -145,7 +149,7 @@ const showAllDescription = ref(false);
                                 <star-rating v-else
                                              :increment="1"
                                              :max-rating="5"
-                                             rtl="rtl"
+                                             :rtl="true"
                                              inactive-color="currentColor"
                                              active-color="#eab308"
                                              @update:rating="setRating($event)"
@@ -208,10 +212,10 @@ const showAllDescription = ref(false);
                                 اطلاعات محصول
                             </div>
                             <div class="p-4 text-wrap">
-                                <p v-html="product.data.description"
+                                <div v-html="product.data.description"
                                    class="max-h-[114px] transition-all duration-500 overflow-hidden"
                                    :class="{'!max-h-[5000px]':showAllDescription}">
-                                </p>
+                                </div>
                             </div>
                         </div>
                         <p class="cursor-pointer text-end" @click="showAllDescription=!showAllDescription">

@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="{{URL('images/default/logo.png')}}">
     <meta name="enamad" content="56204204"/>
-    <title class="ml-10">جوانه سبز</title>
     <!-- Scripts -->
     @routes
-    @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
+    @vite('resources/js/app.js')
     @inertiaHead
+    @if (empty($__inertiaSsrResponse))
+        <title inertia>جوانه سبز</title>
+    @endif
 </head>
 <body dir="rtl" class="font-sans antialiased bg-slate-200 dark:bg-slate-800 duration-300 dark:text-white">
 {{--<div id="loader" class="bg-gradient-to-r from-blue-200 to-red-200 size-40 fixed z-50 top-[calc(50vh-5rem)] left-[calc(50vw-5rem)] flex justify-center duration-500 items-center rounded-full animate-spin shadow-lg shadow-black/50--}}

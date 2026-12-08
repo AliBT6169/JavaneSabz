@@ -1,10 +1,18 @@
 <script setup>
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
-import {useWindowSize} from "@vueuse/core";
+import {computed} from "vue";
+import {useMounted, useWindowSize} from "@vueuse/core";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
 
 const dashboard = useAuthStore();
 const props = defineProps(["product", "index"]);
+const mounted = useMounted();
+const {width} = useWindowSize();
+const description = computed(() => {
+    const text = props.product.description ?? "";
+    const limit = Math.floor(width.value / 5);
+    return mounted.value && text.length > limit ? text.substring(0, limit) + "..." : text;
+});
 </script>
 
 <template>
@@ -18,7 +26,7 @@ const props = defineProps(["product", "index"]);
         </div>
         <p class="w-11/12">
             {{
-                product.description.length > useWindowSize().width.value / 5 ? product.description.substring(0, useWindowSize().width.value / 5) + '...' : product.description
+                description
             }}</p>
         <div class="w-11/12 space-y-4 *:flex *:justify-between *:items-center sm:w-fit *:lg:block *:lg:space-y-2">
             <div class="lg:!flex select-none !items-end gap-2">

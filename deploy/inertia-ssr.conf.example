@@ -1,0 +1,14 @@
+[program:javanesabz-inertia-ssr]
+command=/usr/bin/php /var/www/javanesabz/current/artisan inertia:start-ssr
+directory=/var/www/javanesabz/current
+user=www-data
+environment=PATH="/usr/local/bin:/usr/bin:/bin",NODE_ENV="production"
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=20
+redirect_stderr=true
+stdout_logfile=/var/www/javanesabz/shared/storage/logs/inertia-ssr.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=5

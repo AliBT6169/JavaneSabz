@@ -2,7 +2,7 @@
 
 import SvgComponent from "@/Pages/Components/svg-component.vue";
 import {useDark, useToggle} from "@vueuse/core";
-import {onMounted, ref, watch} from "vue";
+import {onMounted, onUnmounted, ref, watch} from "vue";
 import {Link} from '@inertiajs/vue3';
 import ConnectModal from "@/Pages/Components/Home/connect-modal.vue";
 import {connectUsModalVisibility, modalSet} from "@/Pages/Components/Helper/Helper.js";
@@ -34,11 +34,12 @@ const props = defineProps({
         required: true
     }
 });
-document.addEventListener('click', () => {
+const closeNavigation = () => {
     magic_mobile_nav.value = false;
     info_mobile_nav.value = false;
     connectUsModalVisibility.value = false;
-});
+};
+onUnmounted(() => document.removeEventListener("click", closeNavigation));
 const Brand = ref(null);
 const Products = ref(null);
 const AboutUs = ref(null);
@@ -47,6 +48,7 @@ const brands = ref(null);
 const categories = ref(null);
 
 onMounted(() => {
+    document.addEventListener("click", closeNavigation);
     axios.get(route('brands.show')).then((res) => {
         brands.value = res.data.data;
     }).catch(err => {

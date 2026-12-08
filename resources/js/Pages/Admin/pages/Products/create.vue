@@ -10,7 +10,7 @@ import axios, {toFormData} from "axios";
 import {useToast} from "vue-toastification";
 import AdminDataList from "@/Pages/Admin/Components/AdminDataList.vue";
 import ProductVariationModal from "@/Pages/Admin/pages/Products/ProductVariationModal.vue";
-import {component as ckeditor} from '@mayasabha/ckeditor4-vue3';
+import CKEditorInput from "@/Pages/Components/Form/CKEditorInput.vue";
 
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 import Multiselect from "vue-multiselect";
@@ -180,7 +180,7 @@ const VariationDataChanged = (index, value) => {
                 </div>
                 <div class="!block !space-y-0">
                     <div class="pr-3">توضیحات :</div>
-                    <ckeditor :config="{language: 'fa'}" v-model="form.description"></ckeditor>
+                    <CKEditorInput v-model="form.description"/>
                 </div>
                 <div class="flex !justify-center flex-wrap gap-5 !space-y-0">
                     <product-variation-modal v-for="(item, index) in VariationsData" variation_data=""

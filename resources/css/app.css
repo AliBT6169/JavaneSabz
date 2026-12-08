@@ -182,3 +182,9 @@
 }
 @tailwind utilities;
 
+html:not(.aos-enabled) [data-aos][data-aos] {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+

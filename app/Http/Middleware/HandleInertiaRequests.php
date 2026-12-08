@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -34,6 +35,12 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            ...(! $request->header('X-Inertia') && config('inertia.ssr.enabled') ? [
+                'ziggy' => fn () => [
+                    ...(new Ziggy)->toArray(),
+                    'location' => $request->fullUrl(),
+                ],
+            ] : []),
             'site' => fn () => [
                 'settings' => \App\Http\Resources\Home\IndexSettingResource::make(\App\Models\Setting::first() ?? new \App\Models\Setting),
                 'NavSetting' => \App\Http\Resources\Home\NavigationSettingResource::collection(\App\Models\NavBarSetting::with('navItemSettingAttributes.attribute')->where('is_active', true)->orderBy('queue')->get()),

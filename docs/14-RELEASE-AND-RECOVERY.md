@@ -19,6 +19,21 @@
 - worker و cron scheduler راه‌اندازی شوند؛ queue:retry روی SMS مبهم نباید بی‌بررسی اجرا شود. `schedule:run` باید هر دقیقه فعال باشد تا رزرو موجودی آزاد شود.
 - smoke مسیرهای خانه، محصول، ورود، پنل، quote و پیگیری مالی؛ سپس `/up` و `ops:health`. `/up` سلامت پرداخت یا صحت مالی را ثابت نمی‌کند.
 
+## Inertia SSR با Supervisor
+
+در ریشهٔ release جدید، با Node 22 و پس از نصب وابستگی‌های Composer، `npm ci` و `npm run build` را اجرا کنید. بیلد، فایل‌های مرورگر را در `public/build` و ورودی Node را در `bootstrap/inertia-ssr/ssr.js` می‌سازد. `node_modules` نصب‌شده برای اجرای SSR هم لازم است. هر دو خروجی و وابستگی‌ها باید متعلق به همان release باشند.
+
+در `.env` سرور `INERTIA_SSR_ENABLED=true` را تنظیم کنید و **بعد از بیلد** `php artisan config:cache` را اجرا کنید. [نمونهٔ Supervisor](../deploy/inertia-ssr.conf.example) را با مسیر برنامه، کاربر سرویس و مسیر PHP و Node سرور تطبیق دهید و در مسیر تنظیمات Supervisor نصب کنید. سرویس SSR فقط روی `127.0.0.1:13714` گوش می‌دهد.
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status javanesabz-inertia-ssr
+curl -fsS http://127.0.0.1:13714/health
+```
+
+پس از هر انتشار، بعد از سوییچ release، `sudo supervisorctl restart javanesabz-inertia-ssr` را اجرا کنید. برای بررسی رندر، سورس پاسخ HTTP صفحهٔ اصلی را ببینید و وجود محتوای HTML داخل `div#app` را بررسی کنید. فرمان health فقط دسترسی به فرایند Node را بررسی می‌کند. در صورت نیاز به بازگشت موقت به رندر مرورگر، `INERTIA_SSR_ENABLED=false` را ست کنید و cache تنظیمات را بازسازی کنید.
+
 ## رسیدگی مالی
 
 پنل مدیر از داشبورد به `admin.finance.index` دسترسی دارد. این پنل فقط ثبت نتیجه بررسی واقعی است؛ درگاه refund یا انتقال بانکی را فراخوانی نمی‌کند.

@@ -2,7 +2,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && vite build --ssr",
         "dev": "vite",
         "test": "node --test tests/frontend/store.test.mjs",
         "check": "node scripts/check-components.cjs && node scripts/check-imports.cjs",

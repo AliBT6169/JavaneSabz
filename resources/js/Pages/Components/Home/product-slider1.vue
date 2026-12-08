@@ -1,15 +1,15 @@
 <script setup>
 
 import Product from "@/Pages/Components/Home/Product.vue";
-import {onMounted, ref} from "vue";
+import {onMounted, onUnmounted, ref} from "vue";
 const props = defineProps(["products"]);
 const dragging = ref(false);
 const slider = ref();
 const startX = ref();
-document.addEventListener("mouseup", function (e) {
-    dragging.value = false;
-});
+const stopDragging = () => { dragging.value = false; };
+onUnmounted(() => document.removeEventListener("mouseup", stopDragging));
 onMounted(() => {
+    document.addEventListener("mouseup", stopDragging);
     slider.value = document.querySelector("#product-slider");
 });
 const mousedowned = (e) => {

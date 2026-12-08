@@ -12,9 +12,11 @@ const interval = ref(5000);
 const sliderWith = ref();
 const sliderParent = ref(null);
 const slider = ref(null);
+const timer = ref();
 onMounted(() => {
     sliderWith.value = sliderParent.value.clientWidth / 16;
     document.addEventListener('mouseup', windowMouseUp);
+    if (props.slider1Data.length > 1) timer.value = setInterval(slider_show, interval.value, 'forward');
 });
 const slider_show = (movement = "no") => {
     if (movement === "forward") {
@@ -35,6 +37,7 @@ const windowMouseUp = (event) => {
 
 onBeforeUnmount(() => {
     document.removeEventListener("mouseup", windowMouseUp);
+    clearInterval(timer.value);
 });
 const downed = (event) => {
     if (event.changedTouches === undefined)
@@ -68,11 +71,10 @@ const upd = (event) => {
         else if (pageX + sliderWith.value * 16 / 10 < X.value)
             slider_show("backward");
         slider.value.style.transform = "translateX(" + slide.value * sliderWith.value + "rem)";
-        timer.value = setInterval(slider_show, interval.value, 'forward');
+        if (props.slider1Data.length > 1) timer.value = setInterval(slider_show, interval.value, 'forward');
         drag.value = false;
     }
 }
-const timer = ref(setInterval(slider_show, interval.value, 'forward'));
 </script>
 
 <template>

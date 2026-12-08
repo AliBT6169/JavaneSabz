@@ -137,9 +137,9 @@ const showAllDescription = ref(false);
                         اطلاعات محصول
                     </div>
                     <div class="p-4 text-wrap">
-                        <p v-html="productData.description" class="max-h-[120px] transition-all duration-500 overflow-hidden"
+                        <div v-html="productData.description" class="max-h-[120px] transition-all duration-500 overflow-hidden"
                            :class="{'!max-h-[10000px]':showAllDescription}">
-                        </p>
+                        </div>
                     </div>
                 </div>
                 <p class="cursor-pointer text-end" @click="showAllDescription=!showAllDescription">

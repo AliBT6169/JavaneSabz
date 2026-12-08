@@ -1,4 +1,6 @@
 <script setup>
+import {computed} from "vue";
+import {useMounted, useWindowSize} from "@vueuse/core";
 import {Link} from '@inertiajs/vue3';
 import IndexLyout from "@/Pages/IndexLyout.vue";
 import ProductSlider1 from "@/Pages/Components/Home/product-slider1.vue";
@@ -11,19 +13,21 @@ const props = defineProps({
         required: true
     }
 });
-const carouselConfig = {
-    itemsToShow: Math.floor(window.innerWidth / 300),
+const mounted = useMounted();
+const {width} = useWindowSize();
+const carouselConfig = computed(() => ({
+    itemsToShow: mounted.value ? Math.max(1, Math.floor(width.value / 300)) : 1,
     autoplay: 3000,
     dir: 'rtl',
     gap: 10,
     breakpointMode: 'carousel',
-}
-const carouselConfig2 = {
-    itemsToShow: Math.floor(window.innerWidth / 600),
+}))
+const carouselConfig2 = computed(() => ({
+    itemsToShow: mounted.value ? Math.max(1, Math.floor(width.value / 600)) : 1,
     autoplay: 3000,
     dir: 'rtl',
     gap: 1,
-}
+}))
 </script>
 
 <template>

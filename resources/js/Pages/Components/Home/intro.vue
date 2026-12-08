@@ -1,15 +1,16 @@
 <script setup>
 
 import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {onMounted, ref} from "vue";
+import {onMounted, onUnmounted, ref} from "vue";
 import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 
-const isVisible=ref(true);
-onMounted(()=>{
-    setTimeout(()=>{
-        isVisible.value=false
-    },2700)
+const isVisible = ref(false);
+let timer;
+onMounted(() => {
+    isVisible.value = true;
+    timer = setTimeout(() => { isVisible.value = false; }, 2700);
 });
+onUnmounted(() => clearTimeout(timer));
 
 </script>
 

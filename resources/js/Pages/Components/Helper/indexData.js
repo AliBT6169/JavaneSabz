@@ -1,8 +1,6 @@
-import {useToast} from "vue-toastification";
 import {defineStore} from "pinia";
 import {ref} from "vue";
 
-const toast = useToast();
 export const useIndexStore = defineStore('index', {
     state: () => ({
         Products: null,

@@ -1,4 +1,6 @@
 <script setup>
+import {computed} from "vue";
+import {useMounted, useWindowSize} from "@vueuse/core";
 
 import Header from "@/Pages/Parts/Header.vue";
 import Navigation from "@/Pages/Components/Home/navigation.vue";
@@ -7,13 +9,15 @@ import {useSearchStore} from "@/Pages/Components/Helper/searchStore.js";
 import Product from "@/Pages/Components/Home/Product.vue";
 import IndexLyout from "@/Pages/IndexLyout.vue";
 
-const carouselConfig = {
-    itemsToShow: window.innerWidth < 800 ? 2 : 4,
+const mounted = useMounted();
+const {width} = useWindowSize();
+const carouselConfig = computed(() => ({
+    itemsToShow: mounted.value && width.value >= 800 ? 4 : 2,
     autoplay: 3000,
     dir: 'rtl',
     gap: 10,
     breakpointMode: 'carousel',
-}
+}))
 
 </script>
 

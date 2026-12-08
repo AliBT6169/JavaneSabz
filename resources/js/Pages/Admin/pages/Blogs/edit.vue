@@ -7,7 +7,7 @@ import {ref} from "vue";
 import ToastWarning from "@/Pages/Admin/Components/ToastWarning.vue";
 import {useToast} from "vue-toastification";
 import AdminStatusInput from "@/Pages/Admin/Components/AdminStatusInput.vue";
-import {component as ckeditor} from '@mayasabha/ckeditor4-vue3';
+import CKEditorInput from "@/Pages/Components/Form/CKEditorInput.vue";
 import {toFormData} from "axios";
 import AdminPictureInput from "@/Pages/Admin/Components/AdminPictureInput.vue";
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
@@ -70,7 +70,7 @@ const sendData = async () => {
                 <admin-input v-model="form.title" class="!w-60" name="موضوع"/>
                 <AdminPictureInput v-model="icon"/>
                 <AdminStatusInput name="وضعیت :" v-model="form.status"/>
-                <ckeditor :config="{language: 'fa'}" v-model="form.description"></ckeditor>
+                <CKEditorInput v-model="form.description"/>
                 <div ref="preview"
                      class="w-full border-2 rounded-xl border-adminColor1 p-4 max-w-full overflow-hidden text-wrap">
                 </div>
