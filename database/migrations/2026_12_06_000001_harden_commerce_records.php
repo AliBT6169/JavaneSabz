@@ -10,7 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         // Fail before DDL on ambiguous legacy gateway identifiers; never silently delete history.
-        if (DB::table('transactions')->whereNotNull('track_id')->groupBy('track_id')->havingRaw('COUNT(*) > 1')->exists()) {
+        if (DB::table('transactions')->select('track_id')->whereNotNull('track_id')->groupBy('track_id')->havingRaw('COUNT(*) > 1')->exists()) {
             throw new RuntimeException('Duplicate transaction track_id values: reconcile with the gateway before migration.');
         }
         Schema::table('orders', function (Blueprint $table) {

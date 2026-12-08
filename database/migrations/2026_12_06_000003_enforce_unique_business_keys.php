@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::KEYS as $name => $columns) {
-            if (DB::table($name)->groupBy($columns)->havingRaw('COUNT(*) > 1')->exists()) {
+            if (DB::table($name)->select($columns)->groupBy($columns)->havingRaw('COUNT(*) > 1')->exists()) {
                 throw new RuntimeException('Duplicate business keys in '.$name.': reconcile existing rows before migration. No data has been deleted.');
             }
         }
