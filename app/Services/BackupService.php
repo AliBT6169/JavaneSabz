@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\EncryptedArchive;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -14,9 +15,40 @@ final class BackupService
 {
     public function __construct(private EncryptedArchive $encryption) {}
 
+    public function createMysqlDump(): string
+    {
+        $connection = DB::connection();
+        if (! in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
+            throw new \RuntimeException('The --mysql-only backup requires a MySQL or MariaDB connection.');
+        }
+
+        $root = storage_path('db_backups');
+        File::ensureDirectoryExists($root, 0700);
+        $id = (string) Str::uuid();
+        $path = $root.'/'.now()->format('Y-m-d_H-i-s').'-'.$id.'.sql';
+        $temporaryPath = $path.'.part';
+
+        try {
+            $this->dumpMysql($connection, $temporaryPath);
+            chmod($temporaryPath, 0600);
+            if (! rename($temporaryPath, $path)) {
+                throw new \RuntimeException('Cannot finalize SQL backup.');
+            }
+            Log::notice('backup.created', ['backup_id' => $id, 'file_count' => 1]);
+
+            return $path;
+        } finally {
+            if (is_file($temporaryPath)) {
+                unlink($temporaryPath);
+            }
+        }
+    }
+
     public function create(): string
     {
         $this->encryption->key();
+        $connection = DB::connection();
+        $driver = $connection->getDriverName();
         if (app()->isProduction() && ! app()->isDownForMaintenance()) {
             throw new \RuntimeException('Use maintenance mode and pause workers for a consistent production DB/media backup.');
         }
@@ -28,19 +60,12 @@ final class BackupService
         $tarPath = $stage.'/snapshot.tar';
         $final = $root.'/'.now()->format('Ymd-His').'-'.$id.'.jsbackup';
         try {
-            $driver = DB::getDriverName();
             if ($driver === 'sqlite') {
                 $dump = $stage.'/database.sqlite';
-                DB::getPdo()->exec('VACUUM INTO '.DB::getPdo()->quote($dump));
-            } elseif ($driver === 'mysql') {
+                $connection->getPdo()->exec('VACUUM INTO '.$connection->getPdo()->quote($dump));
+            } elseif (in_array($driver, ['mysql', 'mariadb'], true)) {
                 $dump = $stage.'/database.sql';
-                $db = config('database.connections.'.config('database.default'));
-                $args = [config('backup.mysqldump'), '--single-transaction', '--quick', '--hex-blob', '--host='.$db['host'], '--port='.$db['port'], '--user='.$db['username'], '--result-file='.$dump, $db['database']];
-                $process = new Process($args, null, ['MYSQL_PWD' => $db['password']], timeout: 600);
-                $process->run();
-                if (! $process->isSuccessful()) {
-                    throw new \RuntimeException('Database backup failed; inspect DB tool configuration. No credential or dump is written to logs.');
-                }
+                $this->dumpMysql($connection, $dump);
             } else {
                 throw new \RuntimeException('Backup supports SQLite and MySQL/MariaDB only.');
             }
@@ -48,7 +73,8 @@ final class BackupService
             $manifest = ['version' => 1, 'driver' => $driver, 'created_at' => now()->toIso8601String(), 'files' => []];
             $tar->addFile($dump, basename($dump));
             $manifest['files'][basename($dump)] = hash_file('sha256', $dump);
-            foreach (['public-images' => public_path('images'), 'public-videos' => public_path('videos'), 'storage-public' => storage_path('app/public')] as $prefix => $directory) {
+            $mediaDirectories = ['public-images' => public_path('images'), 'public-videos' => public_path('videos'), 'storage-public' => storage_path('app/public')];
+            foreach ($mediaDirectories as $prefix => $directory) {
                 if (! is_dir($directory)) {
                     continue;
                 }
@@ -76,6 +102,32 @@ final class BackupService
             throw $e;
         } finally {
             File::deleteDirectory($stage);
+        }
+    }
+
+    private function dumpMysql(Connection $connection, string $dump): void
+    {
+        $db = $connection->getConfig();
+        $args = [config('backup.mysqldump'), '--single-transaction', '--quick', '--hex-blob', '--no-tablespaces',
+            '--routines', '--events', '--triggers', '--default-character-set='.$db['charset'], '--user='.$db['username']];
+        $version = new Process([$args[0], '--version'], timeout: 10);
+        $version->mustRun();
+        if (! str_contains(strtolower($version->getOutput()), 'mariadb')) {
+            $args[] = '--set-gtid-purged=OFF';
+        }
+        if (! empty($db['unix_socket'])) {
+            array_push($args, '--protocol=SOCKET', '--socket='.$db['unix_socket']);
+        } else {
+            array_push($args, '--protocol=TCP', '--host='.$db['host'], '--port='.$db['port']);
+        }
+        if (! empty($db['options'][\PDO::MYSQL_ATTR_SSL_CA])) {
+            $args[] = '--ssl-ca='.$db['options'][\PDO::MYSQL_ATTR_SSL_CA];
+        }
+        array_push($args, '--result-file='.$dump, '--', $connection->getDatabaseName());
+        $process = new Process($args, null, ['MYSQL_PWD' => (string) $db['password']], timeout: 600);
+        $process->run();
+        if (! $process->isSuccessful()) {
+            throw new \RuntimeException('Database backup failed; inspect DB tool configuration. No credential or dump is written to logs.');
         }
     }
 

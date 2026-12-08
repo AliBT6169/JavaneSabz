@@ -19,6 +19,7 @@
 /storage/pail
 /storage/framework/testing
 /storage/backups
+/storage/db_backups
 /.pint.cache
 /.artifacts
 /vendor

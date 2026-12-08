@@ -45,6 +45,29 @@ request_id در header پاسخ و context لاگ است. جست‌وجو را �
 
 ## backup و restore
 
+### بکاپ زمان‌بندی‌شده MySQL
+
+`php artisan ops:backup --mysql-only` از دیتابیس پیش‌فرض متصل به Laravel، شامل ساختار و دادهٔ جداول، viewها، triggerها، routineها و eventها، یک فایل SQL تاریخ‌دار در `storage/db_backups` می‌سازد. Laravel Scheduler فرمان را هر روز در ساعت‌های ۰۰:۰۰، ۰۶:۰۰، ۱۲:۰۰ و ۱۸:۰۰ به وقت `APP_TIMEZONE` اجرا می‌کند. در لینوکس نمونهٔ [cron](../deploy/scheduler.cron.example) را نصب کنید. در ویندوز، در Task Scheduler فرمان `php artisan schedule:run` را هر دقیقه با مسیر پروژه به‌عنوان Start in اجرا کنید. برای توسعه، `php artisan schedule:work` نیز تا وقتی فرایند باز است زمان‌بندی را اجرا می‌کند.
+
+اگر ابزار dump در PATH نیست، مسیر کامل آن را در `BACKUP_MYSQLDUMP` تنظیم کنید. فایل SQL مستقیماً قابل خواندن است و برای این فرمان کلید رمزگذاری لازم نیست. دسترسی پوشه را به حساب سرویس و اپراتورهای مجاز محدود کنید. کاربر دیتابیس باید به همهٔ جدول‌ها و اشیای schema دسترسی لازم برای dump داشته باشد. snapshot حین کار برنامه برای جدول‌های InnoDB سازگار است. تغییر schema را هم‌زمان با dump اجرا نکنید و برای جدول‌های غیرتراکنشی هنگام dump عملیات نوشتن را متوقف کنید.
+
+برای بازیابی، در MySQL یک دیتابیس خالی بسازید و فایل SQL را مستقیم در آن وارد کنید. دستور `SOURCE` درون محیط تعاملی MySQL اجرا می‌شود و در ویندوز و لینوکس قابل استفاده است. در phpMyAdmin می‌توانید دیتابیس خالی را انتخاب کنید و فایل را از زبانهٔ Import وارد کنید.
+
+```text
+mysql -h HOST -P PORT -u RESTORE_USER -p
+```
+
+```sql
+CREATE DATABASE javanesabz_restore CHARACTER SET utf8mb4;
+USE javanesabz_restore;
+SOURCE C:/project/storage/db_backups/BACKUP_FILENAME.sql
+SHOW TABLES;
+```
+
+مسیر `SOURCE` را با مسیر واقعی فایل بکاپ جایگزین کنید. پس از بررسی داده و اجرای آزمایشی برنامه روی دیتابیس بازیابی‌شده، برای جایگزینی دیتابیس برنامه `DB_DATABASE` و در صورت استفاده `DB_URL` را تنظیم کنید و cache تنظیمات را بازسازی کنید. اگر اشیای SQL دارای `DEFINER` هستند، حساب‌ها و مجوزهای لازم باید روی سرور مقصد آماده باشند. بکاپ شش‌ساعته شامل رسانه‌های آپلودی یا حساب‌های سراسری سرور MySQL نمی‌شود.
+
+### بکاپ دستی دیتابیس و رسانه
+
 ```powershell
 php artisan ops:backup
 php artisan ops:verify-backup ABSOLUTE_PATH_TO_BACKUP
