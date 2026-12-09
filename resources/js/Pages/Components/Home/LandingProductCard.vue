@@ -54,8 +54,8 @@ const price = new Intl.NumberFormat('fa-IR');
 </template>
 
 <style scoped>
-.landing-product { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--landing-line); border-radius: 1.15rem; background: var(--landing-card); transition: border-color .2s ease; }
-.landing-product:hover, .landing-product:focus-within { border-color: var(--landing-accent); }
+.landing-product { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; border: 1px solid var(--landing-line, var(--store-line)); border-radius: 1.15rem; background: var(--landing-card, var(--store-card)); transition: border-color .2s ease; }
+.landing-product:hover, .landing-product:focus-within { border-color: var(--landing-accent, var(--store-accent)); }
 .product-media { position: relative; background: #e8eee1; }
 .product-media img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .discount { position: absolute; top: .65rem; right: .65rem; border-radius: .45rem; padding: .2rem .45rem; background: #f8e9dc; color: #983d23; font-size: .73rem; font-weight: 700; }
@@ -66,11 +66,11 @@ const price = new Intl.NumberFormat('fa-IR');
 .favorite:disabled, .add-cart:disabled { opacity: .6; cursor: wait; }
 .product-copy { display: flex; flex: 1; flex-direction: column; gap: .3rem; padding: clamp(.65rem, 1.5vw, 1.1rem); }
 .product-copy h3 { font-weight: 800; font-size: clamp(.9rem, 1.6vw, 1.08rem); line-height: 1.5; }
-.product-copy h3 a:hover { color: var(--landing-accent); text-decoration: underline; }
-.variant, .old-price, .unavailable { font-size: .78rem; color: var(--landing-muted); }
+.product-copy h3 a:hover { color: var(--landing-accent, var(--store-accent)); text-decoration: underline; }
+.variant, .old-price, .unavailable { font-size: .78rem; color: var(--landing-muted, var(--store-muted)); }
 .old-price { display: block; }
 .product-bottom { display: flex; align-items: end; justify-content: space-between; gap: .3rem; margin-top: auto; padding-top: .5rem; }
-.price { font-weight: 900; color: var(--landing-accent); line-height: 1.35; }
+.price { font-weight: 900; color: var(--landing-accent, var(--store-accent)); line-height: 1.35; }
 .price span { font-size: .72rem; font-weight: 500; }
 .add-cart { background: #e8f0df; color: #205338; }
 .add-cart:hover { background: #d3e6bf; }

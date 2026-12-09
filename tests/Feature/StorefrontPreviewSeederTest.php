@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attribute;
+use App\Models\Category;
 use App\Models\ProductVariation;
 use Database\Seeders\StorefrontPreviewSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,33 @@ use Tests\TestCase;
 class StorefrontPreviewSeederTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_category_catalog_shows_only_its_products_and_filters_server_side(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $category = Category::where('slug', 'preview-fertilizer')->firstOrFail();
+        $params = ['id' => $category->id, 'slug' => $category->slug];
+        $this->get(route('categories.products.show', $params))->assertInertia(fn (Assert $page) => $page
+            ->component('CategoryProducts')
+            ->where('category.name', $category->name)
+            ->where('products.meta.total', 6)
+            ->has('products.data', 6));
+
+        $this->get(route('categories.products.show', $params + ['filter' => 'available']))
+            ->assertInertia(fn (Assert $page) => $page->where('products.meta.total', 5));
+
+        $discounts = ['filter' => 'discounted', 'sort' => 'price-asc'];
+        $this->get(route('categories.products.show', $params + $discounts))->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'discounted')
+            ->where('sort', 'price-asc')
+            ->where('products.meta.total', 2)
+            ->where('products.data.0.price', 250750)
+            ->where('products.data.1.price', 351000));
+
+        $this->get(route('categories.products.show', ['id' => $category->id, 'slug' => 'old-slug'] + $discounts))
+            ->assertRedirect(route('categories.products.show', $params + $discounts))
+            ->assertStatus(301);
+    }
 
     public function test_preview_cannot_be_seeded_in_production_even_with_force(): void
     {

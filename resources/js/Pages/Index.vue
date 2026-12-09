@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onMounted, reactive} from "vue";
+import {computed, onMounted} from "vue";
 import {Head, Link} from "@inertiajs/vue3";
 import IndexLayout from "@/Pages/IndexLyout.vue";
 import LandingCollections from "@/Pages/Components/Home/LandingCollections.vue";
@@ -7,6 +7,7 @@ import LandingProductCard from "@/Pages/Components/Home/LandingProductCard.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
 import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
+import {useProductFavorites} from "@/Pages/Components/Helper/useProductFavorites.js";
 
 const props = defineProps({
     indexData: {type: Object, required: true},
@@ -47,17 +48,7 @@ const sections = computed(() => {
 });
 
 const number = new Intl.NumberFormat('fa-IR');
-const favorites = reactive({});
-const changingFavorites = reactive({});
-
-async function toggleFavorite(product) {
-    changingFavorites[product.id] = true;
-    try {
-        favorites[product.id] = await auth.likeOrUnLike(product.id, favorites[product.id] ?? product.is_liked);
-    } finally {
-        delete changingFavorites[product.id];
-    }
-}
+const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
 </script>
 
 <template>
