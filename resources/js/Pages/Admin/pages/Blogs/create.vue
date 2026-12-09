@@ -14,7 +14,7 @@ import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
 const form = ref({
     title: '',
-    status: 1,
+    status: true,
     description: '',
 });
 const icon = ref('');

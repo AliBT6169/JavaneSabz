@@ -7,7 +7,7 @@ import axios from "axios";
 import {useAdminStore} from "@/Pages/Admin/Components/Stores/AdminStore.js";
 
 const props = defineProps({
-    notifications: []
+    notifications: Object,
 });
 const pageCount = ref({
     currentPage: props.notifications.meta.current_page,

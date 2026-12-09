@@ -31,6 +31,6 @@ const emit = defineEmits({
         <input autocomplete="new-password" :type="type" v-else-if="type==='password'" :placeholder="name" :value="modelValue"
                @input="emit('update:modelValue',$event.target.value)"
                class="admin_inputs">
-        <svg-component v-if="icon!==''" :name="icon" class="size-5 absolute left-1 top-4 z-50 text text-black"/>
+        <svg-component v-if="icon" :name="icon" class="size-5 absolute left-1 top-4 z-50 text text-black"/>
     </div>
 </template>

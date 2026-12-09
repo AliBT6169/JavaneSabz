@@ -5,7 +5,7 @@ const props = defineProps({
         required: true,
     },
     myKey: {
-        type: String,
+        type: [String, Number],
         default: '',
     }
 });

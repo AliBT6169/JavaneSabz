@@ -6,7 +6,7 @@ import {ref} from "vue";
 
 const props = defineProps({
     mails: {
-        type: Array,
+        type: Object,
         required: true
     },
 })

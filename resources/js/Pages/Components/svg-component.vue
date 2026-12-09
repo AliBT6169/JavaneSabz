@@ -4,7 +4,7 @@ defineProps(['name', 'color', 'title']);
 
 <template>
     <svg class="icon" :style="{fill:color}">
-        <use :href="`#${name}`"></use>
+        <use :href="`/images/icons.svg#${name}`"></use>
         <title>{{ title }}</title>
     </svg>
 </template>

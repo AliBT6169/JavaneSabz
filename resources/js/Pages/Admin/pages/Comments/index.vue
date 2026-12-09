@@ -8,7 +8,7 @@ import AdminPageShower from "@/Pages/Admin/Components/AdminPageShower.vue";
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
 const props = defineProps({
-    commentsData: Array,
+    commentsData: Object,
 });
 const filteredData = ref(props.commentsData.data);
 const loading = ref(false);

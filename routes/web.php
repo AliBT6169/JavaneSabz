@@ -55,7 +55,7 @@ Route::controller(BrandController::class)->group(function () {
 
 Route::controller(AttributeController::class)->group(function () {
     Route::get('/attribute/'.'{id}-'.'{slug}', 'sendToShow')->name('attributes.sendToShow');
-    Route::get('/{name}/'.'{id}-'.'{slug}', 'show')->name('attributes.show');
+    Route::get('/{name}/'.'{id}-'.'{slug}', 'show')->whereNumber('id')->name('attributes.show');
 });
 
 Route::get('/حریم-خصوصی-و-امنیت', function () {

@@ -8,7 +8,7 @@ import {ref} from "vue";
 import Pagination from "@/Pages/Admin/Components/Pagination.vue";
 
 const props = defineProps({
-    blogs: Array,
+    blogs: Object,
 });
 const blogDeleted = (id) => {
     props.blogs.data = props.blogs.data.filter((blog) => blog.id !== id);

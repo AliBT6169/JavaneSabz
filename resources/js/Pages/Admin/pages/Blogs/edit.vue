@@ -22,7 +22,7 @@ const icon = ref(props.data.data.icon);
 const form = ref({
     id: props.data.data.id,
     title: props.data.data.title,
-    status: props.data.data.status,
+    status: Boolean(props.data.data.status),
     description: props.data.data.description,
 });
 

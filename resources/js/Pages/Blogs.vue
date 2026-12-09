@@ -3,8 +3,11 @@
 import IndexLyout from "@/Pages/IndexLyout.vue";
 import BlogItem from "@/Pages/Components/Home/BlogItem.vue";
 
-const props = defineProps({
-    blogs: Array,
+defineProps({
+    blogs: {
+        type: Object,
+        required: true,
+    },
 });
 </script>
 

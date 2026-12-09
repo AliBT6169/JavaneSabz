@@ -47,6 +47,15 @@ class PasswordResetTest extends TestCase
         });
     }
 
+    public function test_reset_link_with_a_hyphenated_token_matches_the_password_route(): void
+    {
+        $this->get(route('password.reset', ['token' => 'preview-token', 'email' => 'buyer@example.test']))
+            ->assertInertia(fn ($page) => $page
+                ->component('Auth/ResetPassword')
+                ->where('token', 'preview-token')
+                ->where('email', 'buyer@example.test'));
+    }
+
     public function test_password_can_be_reset_with_valid_token(): void
     {
         Notification::fake();

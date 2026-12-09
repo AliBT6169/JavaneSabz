@@ -12,7 +12,6 @@ const props = defineProps({
         type: Object,
     }
 })
-console.log(props.messages)
 const loading = ref(false);
 </script>
 
