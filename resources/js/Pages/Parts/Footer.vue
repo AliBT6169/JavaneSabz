@@ -3,14 +3,11 @@ import {computed} from "vue";
 import {Link, usePage} from "@inertiajs/vue3";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
 import {connectUsModalVisibility} from "@/Pages/Components/Helper/Helper.js";
+import {mapSearchUrl, socialLinks} from "@/Pages/Components/Helper/storefrontContact.js";
 
 const props = defineProps({settings: {type: Object, required: true}});
 const page = usePage();
-const socials = computed(() => [
-    {icon: 'instagram', name: 'اینستاگرام', domain: 'https://www.instagram.com/', handle: props.settings.instagram?.trim().replace(/^@/, '')},
-    {icon: 'telegram', name: 'تلگرام', domain: 'https://t.me/', handle: props.settings.telegram?.trim().replace(/^@/, '')},
-    {icon: 'whatsapp', name: 'واتساپ', domain: 'https://wa.me/', handle: props.settings.whatsapp?.replace(/\D/g, '')},
-].filter(item => item.handle));
+const socials = computed(() => socialLinks(props.settings));
 
 const shopLinks = [
     {route: 'products.showAll', label: 'همهٔ محصولات'},
@@ -36,7 +33,7 @@ const trustLogo = computed(() => 'https://trustseal.enamad.ir/logo.aspx?id=' + t
                 </Link>
                 <p v-if="settings.about">{{ settings.about }}</p>
                 <div v-if="socials.length" class="footer-socials" aria-label="شبکه‌های اجتماعی">
-                    <a v-for="social in socials" :key="social.icon" :href="social.domain + encodeURIComponent(social.handle)"
+                    <a v-for="social in socials" :key="social.icon" :href="social.href"
                        :aria-label="social.name" :title="social.name">
                         <SvgComponent :name="social.icon" class="size-5" aria-hidden="true"/>
                     </a>
@@ -66,7 +63,7 @@ const trustLogo = computed(() => 'https://trustseal.enamad.ir/logo.aspx?id=' + t
                         </a>
                     </li>
                     <li v-if="settings.address">
-                        <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(settings.address)"
+                        <a :href="mapSearchUrl(settings.address)"
                            target="_blank" rel="noopener noreferrer">
                             <SvgComponent name="location" class="size-4 shrink-0" aria-hidden="true"/>
                             {{ settings.address }}
