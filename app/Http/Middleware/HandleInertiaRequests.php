@@ -42,6 +42,9 @@ class HandleInertiaRequests extends Middleware
                 ],
             ] : []),
             'site' => fn () => [
+                'host' => $request->getHost(),
+                'categories' => \App\Models\Category::query()->where('is_active', true)
+                    ->whereNotNull('slug')->where('slug', '!=', '')->orderBy('name')->limit(100)->get(['id', 'name', 'slug']),
                 'settings' => \App\Http\Resources\Home\IndexSettingResource::make(\App\Models\Setting::first() ?? new \App\Models\Setting),
                 'NavSetting' => \App\Http\Resources\Home\NavigationSettingResource::collection(\App\Models\NavBarSetting::with('navItemSettingAttributes.attribute')->where('is_active', true)->orderBy('queue')->get()),
             ],

@@ -1,226 +1,183 @@
 <script setup>
-
+import {computed, onBeforeUnmount, ref, watch} from "vue";
+import {Link, usePage} from "@inertiajs/vue3";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {useDark, useToggle} from "@vueuse/core";
-import {onMounted, onUnmounted, ref, watch} from "vue";
-import {Link} from '@inertiajs/vue3';
 import ConnectModal from "@/Pages/Components/Home/connect-modal.vue";
 import {connectUsModalVisibility, modalSet} from "@/Pages/Components/Helper/Helper.js";
-import DarkLight from "@/Pages/Components/Home/DarkLight.vue";
-import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 
-const magic_mobile_nav = ref(false);
-const info_mobile_nav = ref(false);
-const isDark = useDark();
-const toggleDark = useToggle(isDark);
-const navSettings = ref(useIndexStore().Settings?.NavSetting?.data);
-watch(() => useIndexStore().Settings,
-    (value) => {
-        value.NavSetting?.data.map(item => {
-            if (item.title === 'برند ها')
-                Brand.value = item;
-            if (item.title === 'محصولات')
-                Products.value = item;
-            if (item.title === 'درباره ما')
-                AboutUs.value = item;
-            if (item.title === 'تماس با ما')
-                ConnectWithUs.value = item;
-        });
+const page = usePage();
+const desktop = ref(null);
+const mobile = ref(null);
 
-    });
-const props = defineProps({
-    settings: {
-        type: Object,
-        required: true
+const defaults = [
+    {title: 'خانه', icon: 'home', link: 'index'},
+    {title: 'محصولات', icon: 'products', link: 'products.showAll'},
+    {title: 'دسته‌بندی‌ها', icon: 'indexCategories', link: ''},
+    {title: 'وبلاگ', icon: 'blog', link: 'blogs'},
+    {title: 'درباره ما', icon: 'about', link: 'about-us'},
+    {title: 'تماس با ما', icon: 'tell', link: ''},
+];
+
+const categories = computed(() => page.props.site?.categories ?? []);
+const entries = computed(() => {
+    const configured = page.props.site?.NavSetting?.data;
+    return (configured?.length ? configured : defaults).map(item => {
+        const isCategory = ['categories', 'indexCategories'].includes(item.icon) || /^دسته[\s‌]*بندی/.test(item.title);
+        const isContact = !item.link && (item.icon === 'tell' || item.title === 'تماس با ما');
+        const href = item.link && route().has(item.link) ? route(item.link) : null;
+        const collections = Array.isArray(item.items) ? item.items : item.items?.data ?? [];
+        return {...item, isCategory, isContact, href, collections};
+    }).filter(item => item.href || item.isCategory || item.isContact || item.collections.length);
+});
+const mobileLinks = computed(() => entries.value.filter(item => !['index', 'products.showAll', 'AllProductsShow'].includes(item.link)));
+const pathname = computed(() => new URL(page.url, 'http://localhost').pathname);
+const catalogUrl = () => route('products.showAll');
+const categoryLink = (item) => route('categories.products.show', {id: item.id, slug: item.slug});
+const collectionLink = (item) => route('attributes.sendToShow', {id: item.id, slug: item.slug});
+const active = (href) => new URL(href).pathname === pathname.value;
+
+function closeMenu(event) {
+    const open = event.currentTarget.querySelector('details[open]');
+    if (open) {
+        open.open = false;
+        open.querySelector('summary')?.focus();
     }
-});
-const closeNavigation = () => {
-    magic_mobile_nav.value = false;
-    info_mobile_nav.value = false;
-    connectUsModalVisibility.value = false;
-};
-onUnmounted(() => document.removeEventListener("click", closeNavigation));
-const Brand = ref(null);
-const Products = ref(null);
-const AboutUs = ref(null);
-const ConnectWithUs = ref(null);
-const brands = ref(null);
-const categories = ref(null);
-
-onMounted(() => {
-    document.addEventListener("click", closeNavigation);
-    axios.get(route('brands.show')).then((res) => {
-        brands.value = res.data.data;
-    }).catch(err => {
-    });
-    axios.get(route('categories.show')).then((res) => {
-        categories.value = res.data.data;
-    }).catch(err => {
-    });
-});
-const showConnectModal = () => {
-    connectUsModalVisibility.value = !connectUsModalVisibility.value;
 }
+
+function closeMenus() {
+    for (const nav of [desktop.value, mobile.value]) {
+        nav?.querySelectorAll('details[open]').forEach(item => { item.open = false; });
+    }
+}
+
+function openContact() {
+    closeMenus();
+    connectUsModalVisibility.value = true;
+}
+
+watch(() => page.url, () => {
+    closeMenus();
+    connectUsModalVisibility.value = false;
+});
+onBeforeUnmount(() => { connectUsModalVisibility.value = false; });
 </script>
 
-<template class="w-full">
-    <!--    desktop-->
-    <div class="mx-auto sticky top-2 z-10 hidden md:block md:w-full ">
-        <div
-            class=" w-full px-2 flex justify-between items-center rounded-full z-10 rounded-tl-md bg-defaultColor h-14 text-slate-100 lg:px-6">
-            <div class="flex items-center h-full gap-2 lg:gap-4">
-                <div v-for="(item,index) in navSettings" class=" group relative">
-                    <div v-if="item.link === ''" class="flex items-center"
-                         @click.stop="item.title==='تماس با ما'?connectUsModalVisibility=!connectUsModalVisibility:''">
-                        <div class="header-items" :class="{'relative group':item.title==='محصولات'}">
-                            <svg-component :name="item.icon" class="size-7"/>
-                            <h2 class="">{{ item.title }}</h2>
-                        </div>
-                        <div v-if="index!==navSettings.length-1" class="separate"></div>
-                    </div>
-                    <Link v-else :href="route(item.link)" class="flex items-center gap-2">
-                        <div class="header-items">
-                            <svg-component :name="item.icon" class="size-7"/>
-                            <h2 class="">{{ item.title }}</h2>
-                        </div>
-                        <div v-if="index!==navSettings.length-1" class="separate"></div>
-                    </Link>
-                    <!--                    products-list-->
-                    <Link :href="route('AllProductsShow')" v-if="item.title==='محصولات'" class="header-item-lists">
-                        <div class="mega-tab-items relative" v-for="(navItem, index) in item.items">
-                            <div class="relative overflow-hidden p-4 hover:overflow-visible">
-                                <Link :href="route('attributes.sendToShow',{id:navItem.id,slug:navItem.slug})"
-                                      class="mega-tab-menu-items">
-                                    <img :src="navItem.icon" alt="" class=" size-8 rounded-full">
-                                    <h2 class="">{{ navItem.name }}</h2>
-                                </Link>
-                                <div class="mega-tab-menu-list" :style="'top: -' + index * 66 + 'px' ">
-                                    <div class="text-nowrap w-fit flex flex-col flex-wrap h-full gap-x-8 gap-y-2 p-6">
-                                        <div class=""
-                                             v-for="navItemBrand in navItem.brands">
-                                            <p class="border-r-4 pr-1 border-defaultColor font-bold">
-                                                {{ navItemBrand.name }}
-                                            </p>
-                                            <div class="" v-for="navItemBrandItems in navItemBrand.products">
-                                                <Link
-                                                    :href="route('ProductShow',{id:ItemVariations.id,slug:ItemVariations.slug})"
-                                                    class="block pr-2 mega-tab-menu-list-items"
-                                                    v-for="ItemVariations in navItemBrandItems.variations">
-                                                    {{ ItemVariations.name + ' ' + ItemVariations.value }}
-                                                </Link>
-                                            </div>
-                                        </div>
-                                        <div class=""
-                                             v-for="navItemCategory in navItem.categories">
-                                            <p class="border-r-4 pr-1 border-defaultColor font-bold">
-                                                {{ navItemCategory.name }}
-                                            </p>
-                                            <div class="" v-for="navItemCategoryItems in navItemCategory.products">
-                                                <Link
-                                                    :href="route('ProductShow',{id:ItemVariations.id,slug:ItemVariations.slug})"
-                                                    class="block pr-2 mega-tab-menu-list-items"
-                                                    v-for="ItemVariations in navItemCategoryItems.variations">
-                                                    {{ ItemVariations.name + ' ' + ItemVariations.value }}
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="w-52 h-full overflow-hidden">
-                                        <img :src="navItem.icon"
-                                             class="size-full hidden lg:block" alt="">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </Link>
-                    <!--                    brands-list-->
-                    <div v-if="item.title==='دسته بندی ها'" class="header-item-lists !right-0 w-80 p-3">
-                        <div class="grid grid-cols-2 gap-3 justify-items-center overflow-y-auto max-h-96">
-                            <Link v-for="item in categories"
-                                  :href="route('categories.products.show',{id:item.id,slug:item.slug})"
-                                  class="h-12 w-fit min-w-32 border border-black overflow-hidden flex gap-3 items-center rounded-xl">
-                                <img :src="item.icon" alt="" class="size-12">
-                                <p class="font-bold text-sm text-black dark:text-white">{{ item.name }}</p>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <!--            connection svgs-->
-            <div class="flex gap-2 text-defaultColor4 items-center lg:gap-4">
-                <!--                telegram-->
-                <a :href="'t.me:'+settings?.telegram"
-                   class="header-connection-svg after:left-[-14px] hover:after:content-['تلگرام']">
-                    <svg-component name="telegram" title="جوانه سبز در تلگرام" class="size-8"/>
-                </a>
-                <!--                instagram-->
-                <a :href="'https://instagram.com/'+settings?.instagram"
-                   class="header-connection-svg after:left-[-29px] hover:after:content-['اینستاگرام']">
-                    <svg-component name="instagram" title="جوانه سبز در اینستاگرام" class="size-8"/>
-                </a>
-                <!--                whatsapp-->
-                <a :href="'https://wa.me/'+settings?.whatsapp"
-                   class="header-connection-svg after:left-[-19px] hover:after:content-['واتساپ']">
-                    <svg-component name="whatsapp" title="جوانه سبز در واتساپ" class="size-7"/>
-                </a>
-            </div>
-        </div>
-    </div>
-    <!--    mobile-->
-    <div class="w-full mx-auto fixed bottom-0 px-10 items-center z-20 h-16 bg-opacity-70 text-defaultColor
-     rounded-t-full bg-defaultColor flex justify-between md:hidden">
-        <!--        darkMode & like & lessons-->
-        <div class="home_mobile_navigation_items relative" @click.stop="magic_mobile_nav = !magic_mobile_nav">
-            <svg-component name="magic" class="size-[80%] sm:size-10"/>
-            <div
-                :class="['absolute w-fit flex gap-3 p-4 items-center -right-12 top-10 duration-500 ease-out opacity-0 text-black' , {'opacity-100 !-top-20': magic_mobile_nav}]">
-                <DarkLight/>
-                <div @click="modalSet('Favorite')"
-                     :class="{'mt-0':Brand===null}"
-                     class="bg-slate-700 bg-opacity-50 p-1 text-red-600 rounded-lg fill-none -mt-10 hover:fill-red-900">
-                    <svg-component name="like" class="size-7"/>
-                </div>
-                <Link href="#" v-if="Brand!==null"
-                      class="bg-slate-700 bg-opacity-50 p-1 text-blue-600 rounded-lg">
-                    <svg-component :name="Brand.icon" class="size-7"/>
+<template>
+    <nav ref="desktop" class="store-nav desktop-nav" aria-label="ناوبری فروشگاه" @keydown.esc="closeMenu">
+        <ul class="desktop-links">
+            <li v-for="(item, index) in entries" :key="index" class="desktop-entry">
+                <Link v-if="item.href" :href="item.href" class="nav-link" :aria-current="active(item.href) ? 'page' : undefined">
+                    <SvgComponent v-if="item.icon" :name="item.icon" class="size-[1.15rem]" aria-hidden="true"/>
+                    {{ item.title }}
                 </Link>
-                <Link :href="route('blogs')"
-                      class="bg-slate-700 bg-opacity-50 p-1 text-blue-600 rounded-lg">
-                    <svg-component name="blog" class="size-7"/>
-                </Link>
-            </div>
-        </div>
-        <!--        buyCart-->
-        <div @click="modalSet('BuyCart')" class="home_mobile_navigation_items">
-            <svg-component name="cart" title="سبد خرید" class="size-[70%] sm:size-10"/>
-        </div>
-        <!--        home-->
-        <Link href="/">
-            <div class="cursor-pointer flex justify-center items-center duration-500 -mt-10 hover:-translate-y-2">
-                <img :src="settings?.icon" title="خانه" class="size-20 sm:size-32" alt="">
-            </div>
+                <button v-else-if="item.isContact" type="button" class="nav-link" @click="openContact">
+                    <SvgComponent name="tell" class="size-[1.15rem]" aria-hidden="true"/>
+                    {{ item.title }}
+                </button>
+                <details v-if="item.isCategory || item.collections.length" name="store-desktop-menu">
+                    <summary class="nav-link" :class="{'nav-toggle': item.href}"
+                             :aria-label="item.href ? 'باز کردن مجموعه‌های ' + item.title : undefined">
+                        <template v-if="!item.href">
+                            <SvgComponent v-if="item.icon" :name="item.icon" class="size-[1.15rem]" aria-hidden="true"/>
+                            {{ item.title }}
+                        </template>
+                        <SvgComponent name="chev-left" class="size-3 -rotate-90" aria-hidden="true"/>
+                    </summary>
+                    <ul class="nav-panel desktop-panel">
+                        <li v-for="category in item.isCategory ? categories : []" :key="'category-' + category.id">
+                            <Link :href="categoryLink(category)" class="panel-link" @click="closeMenus">{{ category.name }}</Link>
+                        </li>
+                        <li v-for="collection in item.collections" :key="'collection-' + collection.id">
+                            <Link :href="collectionLink(collection)" class="panel-link" @click="closeMenus">{{ collection.name }}</Link>
+                        </li>
+                        <li v-if="item.isCategory && !categories.length">
+                            <Link :href="catalogUrl()" class="panel-link" @click="closeMenus">مشاهدهٔ محصولات</Link>
+                        </li>
+                    </ul>
+                </details>
+            </li>
+        </ul>
+    </nav>
+
+    <nav ref="mobile" class="store-nav mobile-nav" aria-label="ناوبری موبایل فروشگاه" @keydown.esc="closeMenu">
+        <Link :href="route('index')" class="mobile-item" :aria-current="active(route('index')) ? 'page' : undefined">
+            <SvgComponent name="home" class="size-5" aria-hidden="true"/> خانه
         </Link>
-        <!--        products-->
-        <Link :href="route(Products!==null?Products.link:'index')" class="home_mobile_navigation_items">
-            <svg-component name="strawberry" title="محصولات" class="size-[70%] sm:size-10"/>
+        <Link :href="catalogUrl()" class="mobile-item" :aria-current="active(catalogUrl()) ? 'page' : undefined">
+            <SvgComponent name="products" class="size-5" aria-hidden="true"/> محصولات
         </Link>
-        <!--        aboutUs & connectWithUs-->
-        <div class="home_mobile_navigation_items relative" @click.stop="info_mobile_nav = !info_mobile_nav">
-            <svg-component name="about" class="size-[70%] sm:size-10"/>
-            <div
-                :class="['absolute w-fit flex gap-3 p-4 items-center -right-11 top-10 duration-500 ease-out opacity-0 text-black' , {'!opacity-100 !-top-20': info_mobile_nav}]">
-                <Link :href="route('about-us')">
-                    <div class="bg-slate-700 bg-opacity-50 p-1 text-gray-200 rounded-lg fill-none hover:fill-red-900">
-                        <svg-component name="about" class="size-7"/>
-                    </div>
-                </Link>
-                <div class="bg-slate-700 bg-opacity-50 p-1 text-defaultColor rounded-lg"
-                     @click.stop="connectUsModalVisibility=!connectUsModalVisibility">
-                    <svg-component name="tell" class="size-7"/>
-                </div>
+        <button type="button" class="mobile-item" @click="closeMenus(); modalSet('BuyCart')">
+            <SvgComponent name="cart" class="size-5" aria-hidden="true"/> سبد خرید
+        </button>
+        <details class="mobile-more">
+            <summary class="mobile-item">
+                <SvgComponent name="admin-menu" class="size-5" aria-hidden="true"/> بیشتر
+            </summary>
+            <div class="nav-panel mobile-panel">
+                <ul class="mobile-links">
+                    <li v-for="(item, index) in mobileLinks" :key="index">
+                        <button v-if="item.isContact" type="button" class="panel-link" @click="openContact">{{ item.title }}</button>
+                        <Link v-else-if="item.href" :href="item.href" class="panel-link" @click="closeMenus">{{ item.title }}</Link>
+                        <details v-else-if="item.isCategory">
+                            <summary class="panel-link">
+                                {{ item.title }}
+                                <SvgComponent name="chev-left" class="size-3 -rotate-90" aria-hidden="true"/>
+                            </summary>
+                            <ul class="pr-3">
+                                <li v-for="category in categories" :key="category.id">
+                                    <Link :href="categoryLink(category)" class="panel-link" @click="closeMenus">{{ category.name }}</Link>
+                                </li>
+                                <li v-if="!categories.length">
+                                    <Link :href="catalogUrl()" class="panel-link" @click="closeMenus">مشاهدهٔ محصولات</Link>
+                                </li>
+                            </ul>
+                        </details>
+                    </li>
+                    <li>
+                        <button type="button" class="panel-link" @click="closeMenus(); modalSet('Favorite')">
+                            <SvgComponent name="like" class="size-4 fill-none" aria-hidden="true"/> علاقه‌مندی‌ها
+                        </button>
+                    </li>
+                </ul>
+                <template v-for="(item, index) in entries" :key="index">
+                    <details v-if="item.collections.length" class="mobile-collections">
+                        <summary class="panel-link">مجموعه‌های {{ item.title }}
+                            <SvgComponent name="chev-left" class="size-3 -rotate-90" aria-hidden="true"/>
+                        </summary>
+                        <ul class="pr-3">
+                            <li v-for="collection in item.collections" :key="collection.id">
+                                <Link :href="collectionLink(collection)" class="panel-link" @click="closeMenus">{{ collection.name }}</Link>
+                            </li>
+                        </ul>
+                    </details>
+                </template>
             </div>
-        </div>
-    </div>
-    <connect-modal v-if="connectUsModalVisibility"/>
+        </details>
+    </nav>
+    <ConnectModal v-if="connectUsModalVisibility"/>
 </template>
 
+<style scoped>
+.store-nav { width: 100%; color: var(--store-ink); }
+.desktop-nav { position: sticky; top: .5rem; z-index: 20; padding: .35rem; border: 1px solid var(--store-line); border-radius: .95rem; background: var(--store-card); box-shadow: 0 5px 16px #1633260a; }
+.desktop-links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.desktop-entry { position: relative; display: flex; }
+.nav-link, .panel-link { display: flex; min-height: 2.75rem; align-items: center; gap: .5rem; padding: .35rem .7rem; border-radius: .65rem; font-size: .85rem; font-weight: 700; }
+.nav-link:hover, .nav-link[aria-current="page"], .nav-link:focus-visible, .panel-link:hover, .panel-link:focus-visible { background: var(--store-soft); color: var(--store-accent); }
+.nav-toggle { padding-inline: .35rem; }
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.nav-panel { padding: .4rem; border: 1px solid var(--store-line); border-radius: .85rem; background: var(--store-card); box-shadow: 0 12px 30px #152b2122; }
+.desktop-panel { position: absolute; inset-inline-start: 0; top: calc(100% + .4rem); min-width: 13rem; max-height: 18rem; overflow: auto; }
+.panel-link { width: 100%; }
+.mobile-nav { display: none; }
+
+@media (max-width: 767px) {
+    .desktop-nav { display: none; }
+    .mobile-nav { position: fixed; inset-inline: .55rem; bottom: max(.45rem, env(safe-area-inset-bottom)); z-index: 25; display: grid; width: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .25rem; border: 1px solid var(--store-line); border-radius: .95rem; background: var(--store-card); box-shadow: 0 4px 24px #13291e26; }
+    .mobile-item { display: flex; min-height: 3rem; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; border-radius: .65rem; color: var(--store-muted); font-weight: 700; font-size: .72rem; white-space: nowrap; }
+    .mobile-item:hover, .mobile-item[aria-current="page"], .mobile-more[open] > summary { background: var(--store-soft); color: var(--store-accent); }
+    .mobile-panel { position: absolute; inset-inline: 0; bottom: calc(100% + .45rem); max-height: min(65dvh, 23rem); overflow-y: auto; }
+    .mobile-collections { border-top: 1px solid var(--store-line); }
+}
+</style>

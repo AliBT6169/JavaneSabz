@@ -1,111 +1,124 @@
 <script setup>
-
+import {computed} from "vue";
+import {Link, usePage} from "@inertiajs/vue3";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {Link} from "@inertiajs/vue3";
-import {onMounted, ref} from "vue";
+import {connectUsModalVisibility} from "@/Pages/Components/Helper/Helper.js";
 
-const props = defineProps({
-    settings: Object,
-})
+const props = defineProps({settings: {type: Object, required: true}});
+const page = usePage();
+const socials = computed(() => [
+    {icon: 'instagram', name: 'اینستاگرام', domain: 'https://www.instagram.com/', handle: props.settings.instagram?.trim().replace(/^@/, '')},
+    {icon: 'telegram', name: 'تلگرام', domain: 'https://t.me/', handle: props.settings.telegram?.trim().replace(/^@/, '')},
+    {icon: 'whatsapp', name: 'واتساپ', domain: 'https://wa.me/', handle: props.settings.whatsapp?.replace(/\D/g, '')},
+].filter(item => item.handle));
 
-const siteDomain = ref();
-onMounted(() => {
-    const siteLocation = window.location.hostname.split(".");
-    siteDomain.value = siteLocation.pop();
-})
+const shopLinks = [
+    {route: 'products.showAll', label: 'همهٔ محصولات'},
+    {route: 'searchPage', label: 'جست‌وجوی محصولات'},
+    {route: 'about-us', label: 'دربارهٔ جوانه سبز'},
+    {route: 'blogs', label: 'وبلاگ'},
+];
+
+const trust = computed(() => page.props.site?.host?.endsWith('.com')
+    ? {id: 684132, code: 'Wt5jPY4YRGXtd0eqqvH07xKke2ZQkncZ'}
+    : {id: 686725, code: '1stzOUDUUtzTIfIzsaXxeSKkT18cPmlb'});
+const trustUrl = computed(() => 'https://trustseal.enamad.ir/?id=' + trust.value.id + '&Code=' + trust.value.code);
+const trustLogo = computed(() => 'https://trustseal.enamad.ir/logo.aspx?id=' + trust.value.id + '&Code=' + trust.value.code);
 </script>
 
 <template>
-    <div
-        class="p-2 bg-defaultColor7 w-full flex justify-center items-center rounded-t-[8rem] overflow-hidden">
-        <div
-            class="pb-40 w-full md:pb-0 items-center md:items-start md:justify-around flex flex-col text-white md:flex-row">
-            <div class="flex flex-col gap-2 h-full">
-                <div
-                    class="flex duration-300 items-center cursor-pointer gap-2 border-b-2 border-defaultColor5">
-                    <img :src="settings?.icon" alt="جوانه سبز" class="size-20">
-                    <h3 class="text-2xl font-black text-defaultColor5">جوانه سبز</h3>
-                </div>
-                <p class="w-60">
-                    {{ settings?.about }}
-                </p>
-            </div>
-            <div class="flex flex-col gap-2 h-full">
-                <div class="flex border-b-2 border-defaultColor5 justify-center items-center">
-                    <div class="size-20 flex items-center">
-                        <svg-component name="about" class="size-8"></svg-component>
-                    </div>
-                    <p class="text-xl translate-x-10 font-black">اطلاعات</p>
-                </div>
-                <Link href="/درباره ما"
-                      class="flex duration-300 items-center cursor-pointer gap-2 hover:-translate-x-2 hover:text-defaultColor5">
-                    <svg-component name="about" class="size-5"></svg-component>
-                    <h3 class="">درباره ما</h3>
+    <footer class="store-footer">
+        <div class="footer-grid">
+            <section class="footer-intro">
+                <Link :href="route('index')" class="footer-brand">
+                    <img :src="settings.icon || '/images/default/logo.png'" width="54" height="54" alt="" loading="lazy">
+                    <strong>جوانه سبز</strong>
                 </Link>
-                <div
-                    class="flex duration-300 items-center cursor-pointer gap-2 hover:-translate-x-2 hover:text-defaultColor5">
-                    <a rel="stylesheet" :href="'tel:'+settings?.phone">
-                        <svg-component name="tell" title="09123456789" class="size-5"></svg-component>
+                <p v-if="settings.about">{{ settings.about }}</p>
+                <div v-if="socials.length" class="footer-socials" aria-label="شبکه‌های اجتماعی">
+                    <a v-for="social in socials" :key="social.icon" :href="social.domain + encodeURIComponent(social.handle)"
+                       :aria-label="social.name" :title="social.name">
+                        <SvgComponent :name="social.icon" class="size-5" aria-hidden="true"/>
                     </a>
-                    <h3 class="">تماس با ما</h3>
                 </div>
-                <div class="flex flex-col gap-3">
-                    <div
-                        class="flex duration-300 items-center gap-2">
-                        <svg-component name="connection" class="size-5"/>
-                        <h3 class="">پل های ارتباطی :</h3>
-                    </div>
-                    <div class="flex gap-2">
-                        <a :href="'https://t.me/'+settings?.telegram">
-                            <svg-component name="telegram" class="footer-connection-svg size-[30px]"/>
-                        </a>
-                        <a :href="'https://instagram.com//'+settings?.instagram">
-                            <svg-component name="instagram" class="footer-connection-svg size-[30px]"/>
-                        </a>
-                        <a :href="'https://wa.me/'+settings?.whatsapp">
-                            <svg-component name="whatsapp" class="footer-connection-svg size-7"/>
-                        </a>
-                        <a :href="'tell:'+settings?.phone">
-                            <svg-component name="tell" class="footer-connection-svg size-[30px]"/>
-                        </a>
-                    </div>
-                </div>
-            </div>
-            <div class="flex flex-col gap-2 h-full">
-                <div class="flex border-b-2 border-defaultColor5 justify-center items-center">
-                    <div class="size-20 flex items-center">
-                        <svg-component name="location" class="size-8"></svg-component>
-                    </div>
-                    <p class="text-xl translate-x-10 font-black">موقعیت مکانی</p>
-                </div>
-                <div class="">
-                    <iframe
-                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d205.92511102483456!2d52.77588788202066!3d36.650352865990975!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3f857d39956460cb%3A0xd35d50893e1ab96f!2z2LPZhdmI2YUg2qnYtNin2YjYsdiy24wg2KzZiNin2YbZhyDYs9io2LIg2LTZhdin2YQ!5e0!3m2!1sen!2s!4v1736097896290!5m2!1sen!2s"
-                        width="200" height="150" style="border: none" allowfullscreen="" loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"></iframe>
-                </div>
-            </div>
-            <div class="flex flex-col gap-2 h-full">
-                <div class="flex border-b-2 border-defaultColor5 justify-center items-center">
-                    <div class="size-20 flex items-center">
-                    </div>
-                    <p class="text-xl translate-x-10 font-black">اعتماد</p>
-                </div>
-                <div class="">
+            </section>
 
-                    <a v-if="siteDomain === 'com'" referrerpolicy='origin' target='_blank'
-                       href='https://trustseal.enamad.ir/?id=684132&Code=Wt5jPY4YRGXtd0eqqvH07xKke2ZQkncZ'><img
-                        referrerpolicy='origin'
-                        src='https://trustseal.enamad.ir/logo.aspx?id=684132&Code=Wt5jPY4YRGXtd0eqqvH07xKke2ZQkncZ'
-                        alt='' style='cursor:pointer' code='Wt5jPY4YRGXtd0eqqvH07xKke2ZQkncZ'></a>
+            <nav aria-label="دسترسی‌های فوتر">
+                <h2 class="footer-title">فروشگاه</h2>
+                <ul class="footer-links">
+                    <li v-for="item in shopLinks" :key="item.route"><Link :href="route(item.route)">{{ item.label }}</Link></li>
+                </ul>
+            </nav>
 
-                    <a v-else referrerpolicy='origin' target='_blank'
-                       href='https://trustseal.enamad.ir/?id=686725&Code=1stzOUDUUtzTIfIzsaXxeSKkT18cPmlb'><img
-                        referrerpolicy='origin'
-                        src='https://trustseal.enamad.ir/logo.aspx?id=686725&Code=1stzOUDUUtzTIfIzsaXxeSKkT18cPmlb'
-                        alt='' style='cursor:pointer' code='1stzOUDUUtzTIfIzsaXxeSKkT18cPmlb'></a>
-                </div>
-            </div>
+            <section>
+                <h2 class="footer-title">تماس با ما</h2>
+                <ul class="footer-links">
+                    <li v-if="settings.phone">
+                        <a :href="'tel:' + settings.phone">
+                            <SvgComponent name="tell" class="size-4 shrink-0" aria-hidden="true"/>
+                            <bdi dir="ltr">{{ settings.phone }}</bdi>
+                        </a>
+                    </li>
+                    <li v-if="settings.email">
+                        <a :href="'mailto:' + settings.email">
+                            <SvgComponent name="mail" class="size-4 shrink-0" aria-hidden="true"/>
+                            <bdi dir="ltr">{{ settings.email }}</bdi>
+                        </a>
+                    </li>
+                    <li v-if="settings.address">
+                        <a :href="'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(settings.address)"
+                           target="_blank" rel="noopener noreferrer">
+                            <SvgComponent name="location" class="size-4 shrink-0" aria-hidden="true"/>
+                            {{ settings.address }}
+                        </a>
+                    </li>
+                    <li>
+                        <button type="button" class="footer-message" @click="connectUsModalVisibility = true">ارسال پیام</button>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="footer-trust">
+                <h2 class="footer-title">نماد اعتماد</h2>
+                <a :href="trustUrl" referrerpolicy="origin" target="_blank" rel="noopener" aria-label="استعلام نماد اعتماد جوانه سبز">
+                    <img :src="trustLogo" :code="trust.code" width="72" height="72" alt="نماد اعتماد الکترونیکی"
+                         loading="lazy" referrerpolicy="origin">
+                </a>
+            </section>
         </div>
-    </div>
+
+        <div class="footer-bottom">
+            <span>فروشگاه محصولات کشاورزی جوانه سبز</span>
+            <nav aria-label="شرایط خرید و حریم خصوصی">
+                <Link :href="route('terms-conditions')">شرایط و خدمات</Link>
+                <Link :href="route('privacy-policy')">حریم خصوصی</Link>
+            </nav>
+        </div>
+    </footer>
 </template>
+
+<style scoped>
+.store-footer { width: 100%; margin-top: clamp(2rem, 5vw, 4rem); padding: clamp(1.15rem, 3.2vw, 2.5rem); border-radius: 1.4rem; background: #12392b; color: #eef4e9; }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .8fr) minmax(0, 1.15fr) auto; gap: clamp(1.15rem, 3vw, 2.5rem); }
+.footer-brand { display: inline-flex; align-items: center; gap: .65rem; font-size: 1.5rem; font-weight: 900; }
+.footer-brand img { width: 3rem; height: 3rem; border-radius: .75rem; background: #f5f6ef; object-fit: contain; }
+.footer-intro p { margin-top: .75rem; color: #d3e2d4; font-size: .85rem; line-height: 1.9; }
+.footer-title { margin-bottom: .65rem; color: #e4efae; font-size: 1rem; font-weight: 900; }
+.footer-links { display: grid; gap: .2rem; }
+.footer-links a, .footer-links button { display: inline-flex; min-height: 2rem; align-items: baseline; gap: .35rem; padding-block: .2rem; font-size: .85rem; line-height: 1.6; overflow-wrap: anywhere; }
+.footer-links a:hover, .footer-bottom a:hover { color: #e4efae; text-decoration: underline; }
+.footer-links svg { align-self: start; margin-top: .15rem; }
+.footer-links bdi { min-width: 0; direction: ltr; }
+.footer-message { color: #e4efae; font-weight: 700; }
+.footer-message:hover { text-decoration: underline; }
+.footer-socials { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .85rem; }
+.footer-socials a, .footer-trust a { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid #ffffff44; border-radius: .65rem; }
+.footer-socials a:hover { background: #ffffff19; }
+.footer-trust a { width: 5rem; height: 5rem; padding: .3rem; background: #f5f6ef; }
+.footer-trust img { width: 100%; height: auto; object-fit: contain; }
+.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem 1rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #ffffff33; color: #d3e2d4; font-size: .77rem; }
+.footer-bottom nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; }
+.store-footer :focus-visible { outline-color: #e4efae; }
+@media (max-width: 850px) { .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 450px) { .footer-intro { grid-column: 1 / -1; } .footer-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } .footer-trust { grid-column: 1 / -1; } }
+</style>

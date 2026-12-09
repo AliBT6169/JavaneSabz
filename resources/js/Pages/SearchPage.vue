@@ -1,47 +1,30 @@
 <script setup>
-import {computed} from "vue";
-import {useMounted, useWindowSize} from "@vueuse/core";
-
-import Header from "@/Pages/Parts/Header.vue";
-import Navigation from "@/Pages/Components/Home/navigation.vue";
-import {Carousel, Slide} from "vue3-carousel";
-import {useSearchStore} from "@/Pages/Components/Helper/searchStore.js";
+import {Head, Link} from "@inertiajs/vue3";
+import IndexLayout from "@/Pages/IndexLyout.vue";
 import Product from "@/Pages/Components/Home/Product.vue";
-import IndexLyout from "@/Pages/IndexLyout.vue";
 
-const mounted = useMounted();
-const {width} = useWindowSize();
-const carouselConfig = computed(() => ({
-    itemsToShow: mounted.value && width.value >= 800 ? 4 : 2,
-    autoplay: 3000,
-    dir: 'rtl',
-    gap: 10,
-    breakpointMode: 'carousel',
-}))
-
+defineProps({
+    query: {type: String, required: true},
+    results: {type: Object, required: true},
+});
 </script>
 
 <template>
-    <IndexLyout>
-        <div class="flex flex-wrap p-4 gap-4 justify-center *:w-full sm:*:w-40">
-            <product v-for="item in useSearchStore().allProducts" :product="item"></product>
-        </div>
-        <div
-            class="w-full bg-defaultColor5 p-4 dark:bg-defaultColor overflow-hidden rounded-xl border border-white/50
-            select-none cursor-pointer shadow-inner shadow-gray-600">
-            <div class="w-fit pb-4 pr-8 space-y-2">
-                <div class="text-xl text-defaultColor font-black dark:text-defaultColor5">محصولات ویژه</div>
-                <div
-                    class="flex gap-4 *:rounded-full *:h-3 *:shadow-sm *:shadow-gray-600 *:bg-defaultColor *:dark:bg-defaultColor5">
-                    <div class="w-1/5"></div>
-                    <div class="w-4/5"></div>
+    <Head title="جست‌وجوی محصولات"/>
+    <IndexLayout>
+        <main class="w-full space-y-5" aria-labelledby="search-title">
+            <h1 id="search-title" class="text-2xl font-black md:text-3xl">جست‌وجوی محصولات</h1>
+            <template v-if="query">
+                <p class="text-sm">نتایج برای «{{ query }}»</p>
+                <div v-if="results.data.length" class="grid justify-items-center gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]">
+                    <Product v-for="item in results.data" :key="item.id" :product="item"/>
                 </div>
-            </div>
-            <Carousel v-bind="carouselConfig" class="!size-full">
-                <Slide v-for="item in useSearchStore().allProducts">
-                    <Product class="!w-60 h-full" :product="item" :special="true"/>
-                </Slide>
-            </Carousel>
-        </div>
-    </IndexLyout>
+                <p v-else>محصولی پیدا نشد. عنوان یا نوع بسته را دوباره جست‌وجو کنید.</p>
+            </template>
+            <p v-else>نام محصول یا نوع بسته را در کادر جست‌وجو وارد کنید.</p>
+            <Link :href="route('products.showAll')" class="inline-flex min-h-11 items-center rounded-xl bg-defaultColor px-4 font-bold text-white">
+                همهٔ محصولات
+            </Link>
+        </main>
+    </IndexLayout>
 </template>

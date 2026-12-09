@@ -1,45 +1,41 @@
 <script setup>
-
-import {useSearchStore} from "@/Pages/Components/Helper/searchStore.js";
-import Product from "@/Pages/Components/Home/Product.vue";
+import {Link} from "@inertiajs/vue3";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {ref} from "vue";
-import {Link} from '@inertiajs/vue3'
-import SearchResultProductItem from "@/Pages/Components/SearchResultProductItem.vue";
 
-const searchData = ref(useSearchStore());
+defineProps({
+    query: {type: String, required: true},
+    results: {type: Array, required: true},
+    searching: Boolean,
+    failed: Boolean,
+});
 </script>
 
 <template>
-    <div tabindex="0" class="w-full p-2 absolute top-60 opacity-0 duration-300 z-30 border border-defaultColor/50
-                     bg-defaultColor5/80 rounded-xl invisible peer-focus:opacity-100 peer-focus:top-12 peer-focus:visible
-                      focus:opacity-100 focus:top-12 focus:visible dark:bg-defaultColor/80 dark:hover:bg-defaultColor
-                       hover:bg-defaultColor5 dark:border-defaultColor5/50 md:py-20 sm:w-[135%] md:w-[80vw] xl:w-[150%]
-                        xl:right-[-25%] md:right-[-20vw] lg:right-[-25vw]">
-        <div v-if="searchData.ProductsToShow!==null"
-             class="space-y-5 px-1 md:px-5">
-            <div class="flex flex-wrap justify-center gap-5">
-                <SearchResultProductItem v-for="item in searchData.ProductsToShow" :Product="item" class=""/>
-
-            </div>
-            <Link :href="route('searchPage')" @mousedown="(e)=>e.target.click()"
-                  class="flex m-auto gap-1 items-center justify-center h-fit w-full md:w-48 text-xs p-4 rounded-lg border border-white/50 bg-defaultColor/50
-                      duration-300 cursor-pointer hover:scale-95 hover:shadow-sm hover:shadow-gray-600 dark:bg-defaultColor5/50">
-                <strong class="hidden sm:block">
-                    مشاهده
-                    {{ searchData.allProducts.length - searchData.ProductsToShow.length }} محصول
-                    دیگر
-                </strong>
-                <strong class="sm:hidden">
-                    همه
-                    {{ searchData.allProducts.length }}
-                    محصول
-                </strong>
-                <svg-component name="next" class="size-4"/>
-            </Link>
-        </div>
-        <div v-else class="text-center text-lg">
-            هیچ محصولی یافت نشد!
-        </div>
+    <div class="search-panel">
+        <p v-if="searching" class="search-message" role="status">در حال جست‌وجو…</p>
+        <p v-else-if="failed" class="search-message" role="status">پیشنهادها بارگیری نشدند. می‌توانید نتایج جست‌وجو را باز کنید.</p>
+        <p v-else-if="!results.length" class="search-message" role="status">محصولی پیدا نشد.</p>
+        <ul v-else>
+            <li v-for="product in results" :key="product.id">
+                <Link :href="route('ProductShow', {id: product.id, slug: product.slug})" class="search-result">
+                    <img :src="product.image || '/images/default/product.png'" width="40" height="40" alt="">
+                    <span><strong>{{ product.name }}</strong><small v-if="product.value">{{ product.value }}</small></span>
+                    <SvgComponent name="arrow-left" class="mr-auto size-4 shrink-0" aria-hidden="true"/>
+                </Link>
+            </li>
+        </ul>
+        <Link :href="route('searchPage', {q: query})" class="search-all">مشاهدهٔ نتایج جست‌وجو</Link>
     </div>
 </template>
+
+<style scoped>
+.search-panel { position: absolute; inset-inline: 0; top: calc(100% + .4rem); z-index: 35; padding: .35rem; border: 1px solid var(--store-line); border-radius: .85rem; background: var(--store-card); color: var(--store-ink); box-shadow: 0 12px 30px #152b211a; }
+.search-result { display: flex; align-items: center; gap: .65rem; padding: .45rem; border-radius: .55rem; }
+.search-result:hover, .search-result:focus-visible { background: var(--store-soft); }
+.search-result img { width: 2.5rem; height: 2.5rem; border-radius: .4rem; object-fit: cover; }
+.search-result strong, .search-result small { display: block; }
+.search-result strong { font-size: .9rem; }
+.search-result small, .search-message { color: var(--store-muted); font-size: .8rem; }
+.search-message, .search-all { display: block; padding: .65rem; }
+.search-all { border-top: 1px solid var(--store-line); color: var(--store-accent); font-size: .85rem; font-weight: 700; }
+</style>

@@ -1,67 +1,77 @@
 <script setup>
+import axios from "axios";
 import {onMounted, ref} from "vue";
-import InputBT1 from "@/Pages/Components/Form/Input-BT1.vue";
-import {connectUsModalVisibility} from "@/Pages/Components/Helper/Helper.js";
-import ToastWarning from "@/Pages/Admin/Components/ToastWarning.vue";
 import {useToast} from "vue-toastification";
+import InputBT1 from "@/Pages/Components/Form/Input-BT1.vue";
+import SvgComponent from "@/Pages/Components/svg-component.vue";
+import ToastWarning from "@/Pages/Admin/Components/ToastWarning.vue";
+import {connectUsModalVisibility} from "@/Pages/Components/Helper/Helper.js";
 
-const connectUsFormVisibility = ref(false);
+const dialog = ref(null);
+const form = ref({name: '', phone: '', text: ''});
+const sending = ref(false);
+let trigger;
+
 onMounted(() => {
-    setTimeout(() => {
-        connectUsFormVisibility.value = true;
-    }, 100)
+    trigger = document.activeElement;
+    dialog.value?.focus();
 });
-const form = ref({
-    name: '',
-    phone: '',
-    text: '',
-})
 
-const sendText = () => {
-    const content = {
+function close() {
+    connectUsModalVisibility.value = false;
+    if (trigger?.getClientRects().length) trigger.focus();
+}
+
+function confirmSend() {
+    const toast = useToast();
+    toast.warning({
         component: ToastWarning,
-        props: {
-            message: 'آیا مطمعن از ارسال این پیام به مدیریت مطمعن هستید؟',
-        },
+        props: {message: 'پیام برای فروشگاه ارسال شود؟'},
         listeners: {
             set: async () => {
-                await axios.post(route('textToAdmin'), form.value).then(res => {
-                    useToast().success(res.data)
-                }).catch(err => {
-                    useToast().error(err.response.data.message)
-                });
-            }
-        }
-    }
-    useToast().warning(content);
+                if (sending.value) return;
+                sending.value = true;
+                try {
+                    const {data} = await axios.post(route('textToAdmin'), form.value);
+                    toast.success(data);
+                    close();
+                } catch (error) {
+                    toast.error(error.response?.data?.message || 'ارسال پیام انجام نشد.');
+                } finally {
+                    sending.value = false;
+                }
+            },
+        },
+    });
 }
 </script>
 
 <template>
-    <div
-        class="h-screen w-screen fixed z-20 top-0 left-0 bg-slate-800 bg-opacity-50 flex items-center justify-center">
-        <div class="invisible opacity-0 border-2 border-defaultColor5 -translate-y-96 h-fit w-72 rounded-xl bg-slate-800 lg:bg-opacity-50
-        dark:bg-slate-500 lg:dark:bg-opacity-50 py-4 lg:dark:hover:bg-opacity-100 transition-all duration-500
-         lg:hover:bg-opacity-100 md:w-96"
-             :class="{'!visible !translate-y-0 !opacity-100':connectUsFormVisibility}">
-            <form class="size-full p-4 items-center gap-2 flex flex-col" @submit="sendText" @click.stop>
-                <div class="text-lg font-bold text-defaultColor5 border-x-4 rounded-2xl p-1 border-defaultColor">برای ما
-                    پیام بفرستید
-                </div>
-                <InputBT1 v-model="form.name" label-text="نام و نام خانوادگی:"></InputBT1>
-                <InputBT1 v-model="form.phone" label-text="شماره همراه:"></InputBT1>
-                <InputBT1 v-model="form.text" label-text="پیام:" :multi-line="true"></InputBT1>
-                <div class="flex w-full justify-end gap-2 items-center">
-                    <div
-                        class="px-4 py-2 rounded-lg bg-defaultColor5 dark:text-white dark:bg-defaultColor cursor-pointer"
-                        @click="sendText">ثبت
-                    </div>
-                    <div class="px-4 py-2 rounded-lg dark:text-white cursor-pointer bg-red-500 dark:bg-red-800"
-                         @click="connectUsModalVisibility=false">لغو
-                    </div>
-                </div>
+    <div class="contact-overlay" @click.self="close" @keydown.esc.stop="close">
+        <div ref="dialog" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="store-contact-title" class="contact-dialog">
+            <div class="contact-heading">
+                <h2 id="store-contact-title">ارسال پیام به فروشگاه</h2>
+                <button type="button" aria-label="بستن" @click="close">
+                    <SvgComponent name="close" class="size-5" aria-hidden="true"/>
+                </button>
+            </div>
+            <form class="space-y-3" @submit.prevent="confirmSend">
+                <InputBT1 v-model="form.name" label-text="نام و نام خانوادگی"/>
+                <InputBT1 v-model="form.phone" label-text="شماره همراه"/>
+                <InputBT1 v-model="form.text" label-text="پیام" :multi-line="true"/>
+                <button type="submit" class="send-message" :disabled="sending">ارسال پیام</button>
             </form>
         </div>
     </div>
-
 </template>
+
+<style scoped>
+.contact-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1rem; background: #13271eb3; }
+.contact-dialog { width: min(100%, 28rem); max-height: 85dvh; overflow: auto; padding: 1.25rem; border-radius: 1rem; background: var(--store-card); color: var(--store-ink); }
+.contact-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .8rem; }
+.contact-heading h2 { font-weight: 900; font-size: 1.1rem; }
+.contact-heading button, .send-message { min-height: 2.75rem; padding-inline: .65rem; border-radius: .65rem; }
+.contact-heading button { background: var(--store-soft); }
+.send-message { margin-top: .25rem; background: #1d5038; color: white; font-weight: 700; }
+.send-message:disabled { opacity: .6; }
+</style>

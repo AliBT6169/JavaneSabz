@@ -49,6 +49,7 @@ class StorefrontPreviewSeederTest extends TestCase
 
         $this->get(route('index'))->assertInertia(fn (Assert $page) => $page
             ->component('Index')
+            ->has('site.categories', 3)
             ->has('indexData.slider.data', 3)
             ->has('indexData.banners.data', 3)
             ->has('indexData.brands.data', 3)
@@ -75,6 +76,11 @@ class StorefrontPreviewSeederTest extends TestCase
             ->assertJsonCount(1, 'data.comments');
 
         $this->getJson(route('ProductSearch', ['input' => 'توت‌فرنگی']))->assertOk()->assertJsonCount(2);
+        $this->getJson(route('ProductSearch', ['q' => 'توت‌فرنگی']))->assertOk()->assertJsonCount(2);
+        $this->get(route('searchPage', ['q' => 'توت‌فرنگی']))->assertInertia(fn (Assert $page) => $page
+            ->component('SearchPage')
+            ->where('query', 'توت‌فرنگی')
+            ->has('results.data', 2));
         $this->assertDatabaseHas('product_variations', ['sku' => 'preview-sprayer-2', 'quantity' => 0]);
     }
 }

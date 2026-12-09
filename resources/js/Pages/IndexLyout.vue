@@ -1,43 +1,59 @@
 <script setup>
-
+import {computed, watchEffect} from "vue";
+import {usePage} from "@inertiajs/vue3";
 import Header from "@/Pages/Parts/Header.vue";
 import Navigation from "@/Pages/Components/Home/navigation.vue";
 import Footer from "@/Pages/Parts/Footer.vue";
 import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
-import {modalSet} from "@/Pages/Components/Helper/Helper.js";
-import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
-import {ref, watch, watchEffect} from "vue";
-import {usePage} from "@inertiajs/vue3";
 
-watchEffect(() => { if (usePage().props.site) useIndexStore().setSetting(usePage().props.site); });
-const indexSettings = ref(useIndexStore().Settings?.settings?.data);
-
-watch(() => useIndexStore().Settings,
-    (newVal) => {
-        indexSettings.value = newVal.settings?.data
-
-    })
+defineProps({landing: Boolean});
+const page = usePage();
+const settings = computed(() => page.props.site?.settings?.data ?? {});
+const index = useIndexStore();
+watchEffect(() => {
+    if (page.props.site) index.setSetting(page.props.site);
+});
 </script>
 
 <template>
-    <div class="mx-auto flex flex-col gap-10 items-center w-[20rem]
-        sm:w-[30rem] md:w-[48rem] lg:w-[60rem] xl:w-[80rem]">
-        <div
-            class="hidden fixed z-50 bottom-10 rounded-full py-2 px-2.5 animate-bounce bg-defaultColor5 border-4 border-white left-20
-            lg:left-40 2xl:left-72 cursor-pointer md:block dark:bg-defaultColor dark:border-black"
-            @click="modalSet('BuyCart')">
-            <span
-                class="absolute top-8 left-8 size-4 text-xs flex justify-center items-center rounded-full bg-red-500 dark:bg-red-700">{{
-                    useAuthStore().Products ? useAuthStore().Products.length : ''
-                }}</span>
-            <p class="mt-1 text-sm">سبد خرید</p>
-            <SvgComponent name="cart" class="size-9 m-auto"/>
-        </div>
-        <Header :settings="indexSettings"/>
-        <navigation :settings="indexSettings"/>
+    <div class="storefront-frame" :class="{'landing-frame': landing}">
+        <Header :settings="settings"/>
+        <Navigation/>
         <slot/>
-        <Footer :settings="indexSettings" class="mt-10"/>
+        <Footer :settings="settings"/>
     </div>
-
 </template>
+
+<style scoped>
+.storefront-frame {
+    --store-ink: #172f25;
+    --store-muted: #526357;
+    --store-card: #fff;
+    --store-line: #dce5d8;
+    --store-accent: #1c6040;
+    --store-soft: #eaf2e4;
+    display: flex;
+    width: min(100%, 83rem);
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1rem, 3vw, 2rem);
+    margin-inline: auto;
+    padding: .75rem clamp(.8rem, 3vw, 2rem) 2rem;
+    color: var(--store-ink);
+}
+.landing-frame { gap: 1rem; }
+:global(.dark .storefront-frame) {
+    --store-ink: #edf4ec;
+    --store-muted: #b7c8b9;
+    --store-card: #202f27;
+    --store-line: #35493b;
+    --store-accent: #a4d8ac;
+    --store-soft: #2e4436;
+}
+:global(body:has(.storefront-frame)) { background-color: #f5f6ef; }
+:global(body.dark:has(.storefront-frame)), :global(.dark body:has(.storefront-frame)) { background-color: #142019; }
+.storefront-frame :focus-visible { outline: 2px solid var(--store-accent); outline-offset: 2px; }
+@media (max-width: 767px) {
+    .storefront-frame { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
+}
+</style>
