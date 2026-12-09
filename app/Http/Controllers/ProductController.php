@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\Home\Product\ProductResource;
 use App\Services\CatalogBrowseService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ProductController extends Controller
@@ -28,8 +29,12 @@ class ProductController extends Controller
         return Inertia::render('ProductShow', ['productData' => ProductResource::make($product)]);
     }
 
-    public function showAll(CatalogBrowseService $catalog)
+    public function showAll(Request $request, CatalogBrowseService $catalog)
     {
-        return Inertia::render('Products', ['data' => $catalog->listing($catalog->query())]);
+        return Inertia::render('Products', $catalog->listing(
+            $catalog->query(),
+            $request->query('filter'),
+            $request->query('sort'),
+        ));
     }
 }

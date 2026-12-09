@@ -13,13 +13,19 @@ final class CatalogBrowseService
         return ProductVariation::storefront();
     }
 
-    public function listing(Builder $query): array
+    public function listing(Builder $query, mixed $requestedFilter, mixed $requestedSort): array
     {
+        $listing = $this->filteredListing(clone $query, $requestedFilter, $requestedSort);
+
         return [
-            'All' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->orderByDesc('id')->paginate(24)->withQueryString()),
-            'specials' => IndexProductVariationsResource::collection((clone $query)->where('is_special', true)->latest()->limit(10)->get()),
-            'havOffSale' => IndexProductVariationsResource::collection((clone $query)->where('off_sale', '>', 0)->latest()->limit(10)->get()),
-            'saleFulls' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->orderByDesc('id')->limit(10)->get()),
+            'data' => [
+                'All' => $listing['products'],
+                'specials' => IndexProductVariationsResource::collection((clone $query)->where('is_special', true)->latest()->limit(10)->get()),
+                'havOffSale' => IndexProductVariationsResource::collection((clone $query)->where('off_sale', '>', 0)->latest()->limit(10)->get()),
+                'saleFulls' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->orderByDesc('id')->limit(10)->get()),
+            ],
+            'filter' => $listing['filter'],
+            'sort' => $listing['sort'],
         ];
     }
 

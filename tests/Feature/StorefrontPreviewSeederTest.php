@@ -16,6 +16,38 @@ class StorefrontPreviewSeederTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_all_products_keeps_filters_and_price_order_across_pages(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $variation = ProductVariation::where('sku', 'preview-strawberry-1')->firstOrFail();
+        foreach (range(1, 21) as $index) {
+            $price = 1000000 + $index * 10000;
+            $variation->replicate(['sku'])->fill([
+                'price' => $price,
+                'sale_price' => intdiv($price * 9, 10),
+            ])->save();
+        }
+
+        $query = ['filter' => 'discounted', 'sort' => 'price-asc'];
+        $nextPage = $query + ['page' => 2];
+
+        $this->get(route('products.showAll', $query))->assertInertia(fn (Assert $page) => $page
+            ->component('Products')
+            ->where('filter', 'discounted')
+            ->where('sort', 'price-asc')
+            ->where('data.All.meta.total', 26)
+            ->has('data.All.data', 24)
+            ->where('data.All.data.0.price', 88200)
+            ->where('data.All.links.next', route('products.showAll', $nextPage)));
+
+        $this->get(route('AllProductsShow', $nextPage))->assertInertia(fn (Assert $page) => $page
+            ->component('Products')
+            ->where('data.All.meta.current_page', 2)
+            ->has('data.All.data', 2)
+            ->where('data.All.data.0.price', 1080000)
+            ->where('data.All.data.1.price', 1089000));
+    }
+
     public function test_brand_catalog_keeps_its_counts_and_other_brands_when_filtering(): void
     {
         $this->seed(StorefrontPreviewSeeder::class);

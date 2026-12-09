@@ -82,7 +82,9 @@ const number = new Intl.NumberFormat('fa-IR');
             </template>
             <template v-else>
                 <h3>{{ emptyTitle }}</h3>
-                <Link :href="route('products.showAll')">مرور فروشگاه</Link>
+                <slot name="empty-action">
+                    <Link :href="route('products.showAll')">مرور فروشگاه</Link>
+                </slot>
             </template>
         </div>
 
