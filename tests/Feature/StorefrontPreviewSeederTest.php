@@ -1,0 +1,80 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Attribute;
+use App\Models\ProductVariation;
+use Database\Seeders\StorefrontPreviewSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
+use Tests\TestCase;
+
+class StorefrontPreviewSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_preview_cannot_be_seeded_in_production_even_with_force(): void
+    {
+        $this->app->instance('env', 'production');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('StorefrontPreviewSeeder is available only in the local and testing environments.');
+
+        $this->artisan('db:seed', ['--class' => StorefrontPreviewSeeder::class, '--force' => true])->run();
+    }
+
+    public function test_preview_exercises_storefront_pages_and_can_be_seeded_again(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $variation = ProductVariation::where('sku', 'preview-strawberry-1')->firstOrFail();
+        $variation->update(['quantity' => 3]);
+        $this->seed(StorefrontPreviewSeeder::class);
+
+        foreach ([
+            'categories' => 3,
+            'brands' => 3,
+            'attributes' => 3,
+            'products' => 8,
+            'product_variations' => 16,
+            'gallery' => 32,
+            'slider_settings' => 3,
+            'banners' => 3,
+            'comments' => 8,
+            'rates' => 8,
+            'blogs' => 2,
+        ] as $table => $count) {
+            $this->assertDatabaseCount($table, $count);
+        }
+
+        $this->get(route('index'))->assertInertia(fn (Assert $page) => $page
+            ->component('Index')
+            ->has('indexData.slider.data', 3)
+            ->has('indexData.banners.data', 3)
+            ->has('indexData.brands.data', 3)
+            ->has('indexData.offSaleProducts.data', 5)
+            ->has('indexData.specialProducts.data', 4));
+
+        $attribute = Attribute::where('slug', 'preview-planting')->firstOrFail();
+        $redirect = route('attributes.show', ['name' => $attribute->name, 'id' => $attribute->id, 'slug' => $attribute->slug]);
+        $this->get(route('attributes.sendToShow', $attribute->only('id', 'slug')))->assertRedirect($redirect);
+        $this->get($redirect)->assertInertia(fn (Assert $page) => $page
+            ->component('Attribute')
+            ->has('data.allProducts.data', 6)
+            ->has('data.categories.data', 1)
+            ->has('data.brands.data', 1));
+
+        $this->get(route('ProductShow', ['id' => $variation->id, 'slug' => 'preview-strawberry']))
+            ->assertInertia(fn (Assert $page) => $page->component('ProductShow'));
+
+        $this->getJson(route('getProductData', $variation->id))
+            ->assertOk()
+            ->assertJsonPath('data.quantity', 3)
+            ->assertJsonPath('data.sale_price', 88200)
+            ->assertJsonCount(2, 'data.images')
+            ->assertJsonCount(1, 'data.comments');
+
+        $this->getJson(route('ProductSearch', ['input' => 'توت‌فرنگی']))->assertOk()->assertJsonCount(2);
+        $this->assertDatabaseHas('product_variations', ['sku' => 'preview-sprayer-2', 'quantity' => 0]);
+    }
+}
