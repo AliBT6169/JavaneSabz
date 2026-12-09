@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Attribute;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\ProductVariation;
 use Database\Seeders\StorefrontPreviewSeeder;
@@ -14,6 +15,33 @@ use Tests\TestCase;
 class StorefrontPreviewSeederTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_brand_catalog_keeps_its_counts_and_other_brands_when_filtering(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $brand = Brand::where('slug', 'preview-khakara')->firstOrFail();
+        $params = ['id' => $brand->id, 'slug' => $brand->slug];
+        $query = ['filter' => 'discounted', 'sort' => 'price-desc'];
+
+        $this->get(route('brands.products.show', $params + $query))->assertInertia(fn (Assert $page) => $page
+            ->component('BrandProducts')
+            ->where('brand.data.name', $brand->name)
+            ->where('counts.products', 3)
+            ->where('counts.available', 5)
+            ->where('counts.discounted', 2)
+            ->has('otherBrands.data', 2)
+            ->where('filter', 'discounted')
+            ->where('sort', 'price-desc')
+            ->where('products.meta.total', 2)
+            ->where('products.data.0.brand_id', $brand->id)
+            ->where('products.data.0.price', 351000)
+            ->where('products.data.1.brand_id', $brand->id)
+            ->where('products.data.1.price', 250750));
+
+        $this->get(route('brands.products.show', ['id' => $brand->id, 'slug' => 'old-slug'] + $query))
+            ->assertRedirect(route('brands.products.show', $params + $query))
+            ->assertStatus(301);
+    }
 
     public function test_category_catalog_shows_only_its_products_and_filters_server_side(): void
     {

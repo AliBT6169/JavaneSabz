@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\BrandResource;
 use App\Models\Brand;
 use App\Services\CatalogBrowseService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class BrandController extends Controller
@@ -14,13 +15,35 @@ class BrandController extends Controller
         return BrandResource::collection(Brand::where('is_active', true)->limit(200)->get());
     }
 
-    public function productsShow(int $id, string $slug, CatalogBrowseService $catalog)
+    public function productsShow(Request $request, int $id, string $slug, CatalogBrowseService $catalog)
     {
         $brand = Brand::where('is_active', true)->findOrFail($id);
         if ($brand->slug !== $slug) {
-            return redirect()->route('brands.products.show', ['id' => $id, 'slug' => $brand->slug], 301);
+            return redirect()->route('brands.products.show', [
+                'id' => $id,
+                'slug' => $brand->slug,
+                ...$request->only(['filter', 'sort', 'page']),
+            ], 301);
         }
 
-        return Inertia::render('Products', ['data' => $catalog->listing($catalog->query()->whereHas('product', fn ($q) => $q->where('brand_id', $id)))]);
+        $products = $catalog->query()->whereHas('product', fn ($query) => $query->where('brand_id', $id));
+        $counts = (clone $products)->toBase()->select([])
+            ->selectRaw('COUNT(DISTINCT product_id) AS products')
+            ->selectRaw('COUNT(CASE WHEN quantity > 0 THEN 1 END) AS available')
+            ->selectRaw('COUNT(CASE WHEN off_sale > 0 THEN 1 END) AS discounted')
+            ->first();
+
+        return Inertia::render('BrandProducts', [
+            'brand' => BrandResource::make($brand),
+            'counts' => [
+                'products' => (int) $counts->products,
+                'available' => (int) $counts->available,
+                'discounted' => (int) $counts->discounted,
+            ],
+            'otherBrands' => BrandResource::collection(Brand::where('is_active', true)
+                ->whereKeyNot($id)->whereNotNull('slug')->where('slug', '!=', '')
+                ->orderByDesc('is_best')->orderBy('name')->orderBy('id')->limit(4)->get()),
+            ...$catalog->filteredListing($products, $request->query('filter'), $request->query('sort')),
+        ]);
     }
 }

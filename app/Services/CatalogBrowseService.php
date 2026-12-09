@@ -22,4 +22,40 @@ final class CatalogBrowseService
             'saleFulls' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->orderByDesc('id')->limit(10)->get()),
         ];
     }
+
+    public function filteredListing(Builder $products, mixed $requestedFilter, mixed $requestedSort): array
+    {
+        $filter = match ($requestedFilter) {
+            'discounted', 'featured', 'available' => $requestedFilter,
+            default => 'all',
+        };
+        $sort = match ($requestedSort) {
+            'newest', 'price-asc', 'price-desc' => $requestedSort,
+            default => 'popular',
+        };
+
+        match ($filter) {
+            'discounted' => $products->where('off_sale', '>', 0),
+            'featured' => $products->where('is_special', true),
+            'available' => $products->where('quantity', '>', 0),
+            default => null,
+        };
+        match ($sort) {
+            'newest' => $products->orderByDesc('created_at'),
+            'price-asc' => $products->orderByRaw('CASE WHEN sale_price IS NULL THEN 1 ELSE 0 END')->orderBy('sale_price'),
+            'price-desc' => $products->orderByDesc('sale_price'),
+            default => $products->orderByDesc('sailed_quantity'),
+        };
+
+        return [
+            'products' => IndexProductVariationsResource::collection(
+                $products->orderByDesc('id')->paginate(24)->appends([
+                    'filter' => $filter === 'all' ? null : $filter,
+                    'sort' => $sort === 'popular' ? null : $sort,
+                ]),
+            ),
+            'filter' => $filter,
+            'sort' => $sort,
+        ];
+    }
 }
