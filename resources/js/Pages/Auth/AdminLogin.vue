@@ -1,64 +1,39 @@
 <script setup>
-import {Head, Link, useForm} from '@inertiajs/vue3';
-import ButtonBT2 from "@/Pages/Components/Form/ButtonBT2.vue";
-import {useToast} from "vue-toastification";
-import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
-import InputBT2 from "@/Pages/Components/Form/Input-BT2.vue";
+import {ref} from "vue";
+import {Link, useForm} from "@inertiajs/vue3";
+import StoreSignInLayout from "@/Pages/Auth/StoreSignInLayout.vue";
+import SignInField from "@/Pages/Auth/SignInField.vue";
 
-const AdminLogin = useForm({
-    userName: '',
-    password: '',
-});
+const form = useForm({userName: '', password: ''});
+const showPassword = ref(false);
 
-const submit = () => {
-    AdminLogin.post(route('adminLoginStore'), {
-        onError: (error) => {
-            for (const errorKey in error) {
-                useToast().error(error[errorKey])
-            }
-        }
-    });
-
+function submit() {
+    if (form.processing) return;
+    form.post(route('adminLoginStore'));
 }
 </script>
 
 <template>
-    <div class="w-screen h-screen bg-cover bg-center"
-         style="background-image: url('../../../../images/default/login_back.jpg');">
-        <div class="mx-auto flex flex-col gap-10 h-full justify-center items-center w-[20rem]
-        sm:w-[30rem] md:w-[40rem] lg:w-[60rem] xl:w-[80rem]">
-            <Head title="admin Login"/>
-            <form class="w-full lg:w-1/2" @submit.prevent="submit">
-                <div class="w-full bg-defaultColor5 bg-opacity-70 rounded-3xl text-defaultColor7 grid gap-5 pb-6">
-                    <div class="flex flex-col items-center border-b-2 border-defaultColor">
-                        <div class=" upComingAnimation">
-                            <img :src="useIndexStore().Settings.settings.data.icon"
-                                 class="w-28 scale-125" alt="">
-                        </div>
-                        <span class="text-2xl font-black">ورود مدیریت محترم</span>
-                    </div>
-                    <inputBT2
-                               Label="نام کاربری: "
-                               type="text"
-                               v-model="AdminLogin.userName"
-                               required
-                    />
-                    <inputBT2
-                               Label="رمز عبور:"
-                               type="password"
-                               v-model="AdminLogin.password"
-                               required
-                    />
-                    <div class="px-5 lg:flex gap-5 lg:justify-between lg:items-center">
-                        <ButtonBT2
-                            class="ms-4 text-defaultColor7"
-                        >
-                            ورود به حساب
-                        </ButtonBT2>
-                    </div>
-                </div>
-            </form>
-        </div>
-
-    </div>
+    <StoreSignInLayout icon="roles" title="ورود به پنل مدیریت"
+                       description="نام کاربری و رمز عبور حساب مدیریت را وارد کنید.">
+        <form class="signin-form" :aria-busy="form.processing" @submit.prevent="submit">
+            <p v-if="form.errors.message" class="signin-error" role="alert">{{ form.errors.message }}</p>
+            <SignInField id="admin-username" name="userName" v-model="form.userName" label="نام کاربری" dir="ltr"
+                         autocomplete="username" maxlength="255" :error="form.errors.userName" required/>
+            <SignInField id="admin-password" name="password" v-model="form.password" label="رمز عبور" dir="ltr"
+                         :type="showPassword ? 'text' : 'password'" autocomplete="current-password"
+                         maxlength="255" :error="form.errors.password" required>
+                <template #action>
+                    <button type="button" :aria-pressed="showPassword" :aria-label="showPassword ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'"
+                            @click="showPassword = !showPassword">
+                        {{ showPassword ? 'پنهان' : 'نمایش' }}
+                    </button>
+                </template>
+            </SignInField>
+            <button type="submit" class="signin-submit" :disabled="form.processing">
+                {{ form.processing ? 'در حال بررسی…' : 'ورود به مدیریت' }}
+            </button>
+        </form>
+        <Link :href="route('login')" class="signin-link justify-self-center">ورود به حساب کاربری</Link>
+    </StoreSignInLayout>
 </template>
