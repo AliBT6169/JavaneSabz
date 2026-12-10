@@ -28,7 +28,13 @@ class ProductController extends Controller
             return to_route('ProductShow', ['id' => $id, 'slug' => $canonicalSlug] + $request->query(), 301);
         }
 
-        return Inertia::render('ProductShow', ['productData' => ProductResource::make($product)]);
+        return Inertia::render('ProductShow', [
+            'productData' => ProductResource::make($product),
+            'productSlug' => $canonicalSlug,
+            'categorySlug' => StorefrontSlug::from($product->product->category->slug, $product->product->category->name),
+            'variants' => $product->product->product_variations()->where('is_active', true)
+                ->orderBy('id')->get(['id', 'value', 'quantity']),
+        ]);
     }
 
     public function showAll(Request $request, CatalogBrowseService $catalog)

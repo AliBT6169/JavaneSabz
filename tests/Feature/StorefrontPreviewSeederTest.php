@@ -171,7 +171,12 @@ class StorefrontPreviewSeederTest extends TestCase
             ->has('data.brands.data', 1));
 
         $this->get(route('ProductShow', ['id' => $variation->id, 'slug' => 'preview-strawberry']))
-            ->assertInertia(fn (Assert $page) => $page->component('ProductShow'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('ProductShow')
+                ->where('productSlug', 'preview-strawberry')
+                ->where('categorySlug', 'preview-seed')
+                ->has('variants', 2)
+                ->where('variants.0.id', $variation->id));
 
         $this->getJson(route('getProductData', $variation->id))
             ->assertOk()
