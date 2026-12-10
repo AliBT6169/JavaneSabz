@@ -10,7 +10,6 @@ import SvgComponent from "@/Pages/Components/svg-component.vue";
 import IndexLayout from "@/Pages/IndexLyout.vue";
 import LandingProductCard from "@/Pages/Components/Home/LandingProductCard.vue";
 import Comments from "@/Pages/Components/Home/Comments.vue";
-import {modalSet} from "@/Pages/Components/Helper/Helper.js";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 import {useProductFavorites} from "@/Pages/Components/Helper/useProductFavorites.js";
 import {errorMessage} from "@/Pages/Components/Helper/requestError.js";
@@ -183,7 +182,7 @@ async function rate(value) {
                             <div role="status" aria-live="polite">
                                 <div v-if="justAdded" class="cart-feedback">
                                     <span><SvgComponent name="check" class="size-4" aria-hidden="true"/> به سبد اضافه شد</span>
-                                    <button type="button" @click="modalSet('BuyCart')">مشاهدهٔ سبد خرید</button>
+                                    <Link :href="route('cart.show')">مشاهدهٔ سبد خرید</Link>
                                 </div>
                             </div>
                         </div>
@@ -256,9 +255,9 @@ async function rate(value) {
                     <span>قیمت</span>
                     <strong>{{ number.format(price) }} <small>تومان</small></strong>
                 </div>
-                <button v-if="justAdded" type="button" class="buy-button" @click="modalSet('BuyCart')">
+                <Link v-if="justAdded" :href="route('cart.show')" class="buy-button">
                     <SvgComponent name="check" class="size-5" aria-hidden="true"/> مشاهدهٔ سبد خرید
-                </button>
+                </Link>
                 <button v-else type="button" class="buy-button" :disabled="cartBusy" @click="addToCart">
                     <SvgComponent :name="cartBusy ? 'spinner' : 'cart'" class="size-5" aria-hidden="true"/>
                     {{ cartBusy ? 'در حال افزودن…' : 'افزودن به سبد' }}
@@ -325,7 +324,7 @@ h1 { margin-block: .25rem .4rem; font-size: clamp(1.45rem, 3vw, 2.5rem); font-we
 .browse-button { border: 1px solid var(--store-accent); color: var(--store-accent); }
 .cart-feedback, .cart-feedback span { display: flex; align-items: center; gap: .35rem; color: var(--store-accent); font-size: .8rem; }
 .cart-feedback { justify-content: space-between; flex-wrap: wrap; padding-top: .45rem; }
-.cart-feedback button { min-height: 2.75rem; text-decoration: underline; font-weight: 800; }
+.cart-feedback a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; font-weight: 800; }
 .policy-links { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .65rem; color: var(--store-muted); font-size: .82rem; }
 .policy-links a { min-height: 2.75rem; }
 .detail-section, .similar-products { margin-top: 1rem; padding: clamp(1rem, 2.5vw, 1.8rem); border: 1px solid var(--store-line); border-radius: 1.15rem; background: var(--store-card); scroll-margin-top: 5rem; }

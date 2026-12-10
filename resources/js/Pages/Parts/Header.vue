@@ -108,11 +108,11 @@ watch([query, showSuggestions], ([input, open], _, onCleanup) => {
                 <SvgComponent name="like" class="size-5 fill-none" aria-hidden="true"/>
             </button>
             <DarkLight/>
-            <button type="button" class="store-action cart-action desktop-action" aria-label="سبد خرید" @click="modalSet('BuyCart')">
+            <Link :href="route('cart.show')" class="store-action cart-action desktop-action" aria-label="سبد خرید">
                 <SvgComponent name="cart" class="size-5" aria-hidden="true"/>
                 <span class="action-label">سبد خرید</span>
                 <span v-if="cartQuantity" class="cart-count">{{ number.format(cartQuantity) }}</span>
-            </button>
+            </Link>
         </div>
 
         <div v-if="Modal" class="store-overlay" @click.self="closeDialog" @keydown.esc.stop="closeDialog">

@@ -1,15 +1,39 @@
 <script setup>
-import {Link} from '@inertiajs/vue3';
-defineProps({status: Number, reference: Number});
+import {computed} from "vue";
+import {Link} from "@inertiajs/vue3";
+import CheckoutLayout from "@/Pages/Checkout/CheckoutLayout.vue";
+import SvgComponent from "@/Pages/Components/svg-component.vue";
+
+const props = defineProps({status: Number, reference: Number});
+const number = new Intl.NumberFormat("fa-IR");
+const result = computed(() => {
+    switch (props.status) {
+        case 2:
+            return {title: "پرداخت موفق بود", icon: "check", message: "پرداخت ثبت شد. می‌توانید وضعیت سفارش را در حساب کاربری پیگیری کنید."};
+        case 3:
+            return {title: "پرداخت در حال بررسی است", icon: "info", message: "لطفاً تا مشخص شدن وضعیت تراکنش، دوباره پرداخت نکنید."};
+        case 1:
+            return {title: "وضعیت پرداخت هنوز نهایی نشده", icon: "info", message: "برای پیگیری، شمارهٔ زیر را به پشتیبانی اعلام کنید."};
+        default:
+            return {title: "پرداخت تأیید نشد", icon: "info", message: "وضعیت سفارش را از بخش سفارش‌های من بررسی کنید."};
+    }
+});
 </script>
+
 <template>
-    <main dir="rtl" class="max-w-lg mx-auto my-20 p-8 rounded-xl bg-white dark:bg-gray-800 space-y-5">
-        <h1 class="text-xl font-bold">نتیجه پرداخت</h1>
-        <p v-if="status === 2">پرداخت با موفقیت ثبت شد.</p>
-        <p v-else-if="status === 3">پرداخت نیازمند بررسی پشتیبانی است. از پرداخت دوباره خودداری کنید.</p>
-        <p v-else-if="status === 1">وضعیت پرداخت هنوز نهایی نشده است. برای پیگیری با پشتیبانی تماس بگیرید.</p>
-        <p v-else>پرداخت تأیید نشد. وضعیت سفارش را در حساب کاربری بررسی کنید.</p>
-        <p>شماره پیگیری داخلی: {{ reference }}</p>
-        <Link :href="route('dashboard')" class="text-green-700 underline">مشاهده حساب کاربری</Link>
-    </main>
+    <CheckoutLayout title="نتیجه پرداخت" :step="3">
+        <section class="checkout-card checkout-empty payment-result" aria-labelledby="result-heading">
+            <span class="state-icon"><SvgComponent :name="result.icon" class="size-6" aria-hidden="true"/></span>
+            <h2 id="result-heading">{{ result.title }}</h2>
+            <p class="checkout-muted">{{ result.message }}</p>
+            <p class="checkout-muted">شمارهٔ پیگیری داخلی <strong>{{ number.format(reference) }}</strong></p>
+            <Link :href="route('dashboard', {section: 'orders'})" class="checkout-btn checkout-primary">سفارش‌های من</Link>
+            <Link :href="route('dashboard', {section: 'payments', reference})" class="checkout-text-link">جزئیات تراکنش</Link>
+            <Link :href="route('products.showAll')" class="checkout-text-link">بازگشت به فروشگاه</Link>
+        </section>
+    </CheckoutLayout>
 </template>
+
+<style scoped>
+.payment-result { max-width: 34rem; margin-inline: auto; }
+</style>

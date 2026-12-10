@@ -1,63 +1,43 @@
 <script setup>
+import {Link} from "@inertiajs/vue3";
+import AccountStatus from "@/Pages/Profile/Parts/AccountStatus.vue";
+import {money, paymentLabels, reference, transactionState} from "@/Pages/Profile/accountFormat.js";
 
-import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {ref} from "vue";
-
-const props = defineProps(["transactionData"]);
-const descriptionStatus = ref(false);
+defineProps({
+    transaction: {type: Object, required: true},
+    showOrder: Boolean,
+});
 </script>
 
 <template>
-    <div class="w-fit lg:w-full p-2 rounded-lg border border-gray-500 bg-defaultColor3 text-xs lg:text-base">
-        <div class="space-y-5 *:m-auto lg:flex lg:space-y-0 items-center justify-between gap-4 flex-wrap *:!w-40 lg:*:!w-60 *:flex *:justify-center">
-            <!--            success-->
-            <div class="*:w-20 text-center">
-                <div v-if="transactionData.status===0" class="bg-red-500 bg-opacity-70 p-2 rounded-full">ناموفق</div>
-                <div v-if="transactionData.status===1" class="bg-yellow-500 bg-opacity-70 p-2 rounded-full">نامعلوم
-                </div>
-                <div v-if="transactionData.status===2" class="bg-defaultColor5 bg-opacity-70 p-2 rounded-full">موفق
-                </div>
+    <article class="checkout-card transaction-row">
+        <div class="transaction-head">
+            <div>
+                <h3>تراکنش {{ reference(transaction.id) }}</h3>
+                <div class="checkout-muted">{{ transaction.date }} · {{ transaction.time }}</div>
             </div>
-            <!--            date & time-->
-            <div class="*:w-52 text-center">
-                <div class="p-2 rounded-full border">{{ transactionData.date }}</div>
-            </div>
-            <!--            price-->
-            <div class="">
-                <div
-                    class="w-40 text-center rounded-full border border-amber-300 p-2 text-yellow-500 bg-amber-400 bg-opacity-50 *:pl-1 dark:bg-opacity-50 dark:text-white">
-                    <span>{{ transactionData.price.toLocaleString('fa-IR') }}</span>تومان
-                </div>
-            </div>
-            <!--            show more button-->
-            <svg-component @click="descriptionStatus=!descriptionStatus" name="arrow-left"
-                           :class="{'rotate-[270deg]': descriptionStatus}"
-                           class="size-5 duration-300 text-defaultColor4 cursor-pointer"></svg-component>
+            <AccountStatus :state="paymentLabels[transactionState(transaction)]"/>
         </div>
-        <div class="grid duration-300 h-0 overflow-hidden" :class="{'h-fit overflow-y-scroll pt-2':descriptionStatus}">
-            <div class="w-full max-w-60 border-defaultColor overflow-hidden border-2 rounded-2xl">
-                <div class="text-center">
-                    {{ transactionData.date + ' ساعت : ' + transactionData.time }}
-                </div>
-                <table class="w-full rounded-3xl overflow-hidden *:border-t *:border-defaultColor ">
-                    <tr class="*:text-center">
-                        <td class="">نام محصول</td>
-                        <td class="">تعداد</td>
-                    </tr>
-                    <tr class="*:text-center" v-for="item in transactionData.products">
-                        <td class="">{{ item.name + ' : ' + item.value }}</td>
-                        <td>{{ item.quantity }}</td>
-                    </tr>
-                    <tr class="*:text-center">
-                        <td class="">جمع کل:</td>
-                        <td>
-                            {{
-                                transactionData.products.reduce((accumulator, products) => accumulator + products.quantity, 0)
-                            }}
-                        </td>
-                    </tr>
-                </table>
+        <dl>
+            <div><dt>مبلغ تراکنش</dt><dd class="checkout-amount">{{ money(transaction.price) }}</dd></div>
+            <div v-if="transaction.gateway_reference">
+                <dt>شماره مرجع درگاه</dt><dd><bdi>{{ transaction.gateway_reference }}</bdi></dd>
             </div>
-        </div>
-    </div>
+        </dl>
+        <Link v-if="showOrder && transaction.order_id"
+              :href="route('dashboard.orders.show', {order_id: transaction.order_id})" class="checkout-text-link">
+            {{ transaction.order_code != null ? 'مشاهدهٔ سفارش ' + reference(transaction.order_code) : 'مشاهدهٔ سفارش' }}
+        </Link>
+    </article>
 </template>
+
+<style scoped>
+.transaction-row { display: grid; gap: .55rem; }
+.transaction-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .4rem; }
+.transaction-head h3 { font-weight: 900; }
+.transaction-row dl { display: grid; gap: .4rem; font-size: .83rem; }
+.transaction-row dl div { display: flex; justify-content: space-between; gap: .55rem; }
+.transaction-row dt { color: var(--store-muted); }
+.transaction-row dd { min-width: 0; overflow-wrap: anywhere; text-align: end; }
+.transaction-row > a { justify-self: end; }
+</style>

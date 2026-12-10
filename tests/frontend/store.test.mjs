@@ -67,11 +67,12 @@ test('checkout failure retains cart and success clears it', async () => {
     assert.equal(store.Products.length, 1);
     axios.defaults.adapter = async config => {
         assert.ok(config.method === 'post');
-        return {data: [{id: 22}], status: 200, headers: {}, config};
+        return {data: [{id: 21}, {id: 22}], status: 200, headers: {'x-checkout-order-id': '22'}, config};
     };
     assert.equal(await store.orderMaker(), true);
     assert.equal(store.Products.length, 0);
-    assert.equal(store.Orders[0].id, 22);
+    assert.equal(store.Orders.length, 2);
+    assert.equal(store.checkoutOrderId, '22');
 });
 test('logout clears account state and legacy persisted data', () => {
     const store = account(), removed = [];

@@ -5,7 +5,7 @@ import {useAdminStore} from '@/Pages/Admin/Components/Stores/AdminStore.js';
 import {errorMessage} from './requestError.js';
 
 export const useAuthStore = defineStore('auth', {
-    state: () => ({user: null, Products: [], Orders: [], Transactions: [], WishList: [], isAuthenticated: false, Time: 0, cartBusy: {}}),
+    state: () => ({user: null, Products: [], Orders: [], Transactions: [], WishList: [], isAuthenticated: false, Time: 0, cartBusy: {}, checkoutOrderId: null, checkoutError: ''}),
     actions: {
         setUser(user) {
             if (!user) { this.logout(); return; }
@@ -85,11 +85,14 @@ export const useAuthStore = defineStore('auth', {
         async orderMaker() {
             if (this.cartBusy.checkout) return false;
             this.cartBusy.checkout = true;
+            this.checkoutOrderId = null;
+            this.checkoutError = '';
             try {
-                const {data} = await axios.post(route('BuyCart.completePayment'));
+                const {data, headers} = await axios.post(route('BuyCart.completePayment'));
                 this.setUser({...this.user, user_orders: data, user_buy_cart: []});
+                this.checkoutOrderId = headers['x-checkout-order-id'] ?? null;
                 return true;
-            } catch (error) { useToast().error(errorMessage(error)); return false; }
+            } catch (error) { this.checkoutError = errorMessage(error); return false; }
             finally { delete this.cartBusy.checkout; }
         },
         async coupon_checker(coupon_code, order_id = -1) {

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Dashboard\DashboardResource;
+use App\Http\Resources\Dashboard\ShippingAddressResource;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -11,10 +13,22 @@ class TransactionController extends Controller
 {
     public function paymentPage(Request $request, int $order_id)
     {
-        $order = $request->user()->orders()->findOrFail($order_id);
-        abort_if($order->payment_status || $order->status !== 0, 409, 'سفارش قابل پرداخت نیست.');
+        $order = $request->user()->orders()->with(['address.city.province', 'orderItems.product_variation.product'])->findOrFail($order_id);
+        $unavailable = match (true) {
+            (bool) $order->payment_status => 'این سفارش قبلاً پرداخت شده است.',
+            $order->status !== 0 => 'این سفارش قابل پرداخت نیست.',
+            $order->transactions()->where('status', 3)->exists() => 'پرداخت این سفارش در حال بررسی است.',
+            $order->reservation_expires_at?->isPast() => 'مهلت رزرو این سفارش به پایان رسیده است.',
+            default => null,
+        };
 
-        return Inertia::render('ContinueToPayment', ['payment_amount' => (int) $order->paying_amount, 'order_id' => $order->id]);
+        return Inertia::render('ContinueToPayment', [
+            'order' => DashboardResource::getOrder([$order])[0],
+            'orderCode' => $order->code,
+            'shippingAddress' => $order->address?->city ? ShippingAddressResource::make($order->address)->resolve($request) : null,
+            'unavailable' => $unavailable,
+            'allowCoupon' => $unavailable === null && $order->coupon_id === null && ! $order->transactions()->exists(),
+        ]);
     }
 
     public function ZibalPayPage(Request $request, int $order_id, PaymentService $payments)

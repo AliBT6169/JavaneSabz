@@ -65,12 +65,13 @@ const price = new Intl.NumberFormat('fa-IR');
 .favorite[aria-pressed="true"] { fill: #f8c3ce; }
 .favorite:disabled, .add-cart:disabled { opacity: .6; cursor: wait; }
 .product-copy { display: flex; flex: 1; flex-direction: column; gap: .3rem; padding: clamp(.65rem, 1.5vw, 1.1rem); }
-.product-copy h3 { font-weight: 800; font-size: clamp(.9rem, 1.6vw, 1.08rem); line-height: 1.5; }
+.product-copy h3 { font-weight: 800; font-size: clamp(.9rem, 1.6vw, 1.08rem); line-height: 1.5; overflow-wrap: anywhere; }
 .product-copy h3 a:hover { color: var(--landing-accent, var(--store-accent)); text-decoration: underline; }
 .variant, .old-price, .unavailable { font-size: .78rem; color: var(--landing-muted, var(--store-muted)); }
 .old-price { display: block; }
 .product-bottom { display: flex; align-items: end; justify-content: space-between; gap: .3rem; margin-top: auto; padding-top: .5rem; }
-.price { font-weight: 900; color: var(--landing-accent, var(--store-accent)); line-height: 1.35; }
+.product-bottom > div { min-width: 0; }
+.price { font-weight: 900; color: var(--landing-accent, var(--store-accent)); line-height: 1.35; overflow-wrap: anywhere; }
 .price span { font-size: .72rem; font-weight: 500; }
 .add-cart { background: #e8f0df; color: #205338; }
 .add-cart:hover { background: #d3e6bf; }

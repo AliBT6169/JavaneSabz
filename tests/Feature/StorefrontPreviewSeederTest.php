@@ -166,9 +166,10 @@ class StorefrontPreviewSeederTest extends TestCase
         $attribute = Attribute::where('slug', 'preview-planting')->firstOrFail();
         $this->get(route('attributes.show', $attribute->only('id', 'slug')))->assertInertia(fn (Assert $page) => $page
             ->component('Attribute')
-            ->has('data.allProducts.data', 6)
-            ->has('data.categories.data', 1)
-            ->has('data.brands.data', 1));
+            ->where('collection.name', $attribute->name)
+            ->has('products.data', 6)
+            ->has('categories', 1)
+            ->has('brands.data', 1));
 
         $this->get(route('ProductShow', ['id' => $variation->id, 'slug' => 'preview-strawberry']))
             ->assertInertia(fn (Assert $page) => $page
@@ -192,5 +193,26 @@ class StorefrontPreviewSeederTest extends TestCase
             ->where('query', 'توت‌فرنگی')
             ->has('results.data', 2));
         $this->assertDatabaseHas('product_variations', ['sku' => 'preview-sprayer-2', 'quantity' => 0]);
+    }
+
+    public function test_collection_lists_explicit_variations_and_variations_of_linked_products_once(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $collection = Attribute::where('slug', 'preview-nutrition')->firstOrFail();
+        $productLinkOnly = ProductVariation::where('sku', 'preview-npk-1')->firstOrFail();
+        $variationLinkOnly = ProductVariation::where('sku', 'preview-iron-1')->firstOrFail();
+        $excluded = ProductVariation::where('sku', 'preview-iron-2')->firstOrFail();
+
+        $productLinkOnly->attributes()->detach($collection->id);
+        $variationLinkOnly->product->attributes()->detach($collection->id);
+        $excluded->attributes()->detach($collection->id);
+
+        $this->get(route('attributes.show', $collection->only('id', 'slug') + ['filter' => 'available', 'sort' => 'price-asc']))
+            ->assertInertia(fn (Assert $page) => $page->component('Attribute')
+                ->where('filter', 'available')
+                ->where('sort', 'price-asc')
+                ->where('products.meta.total', 5)
+                ->where('products.data.0.id', $variationLinkOnly->id)
+                ->where('products.data.2.id', $productLinkOnly->id));
     }
 }

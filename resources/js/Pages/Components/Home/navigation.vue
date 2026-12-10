@@ -108,9 +108,9 @@ onBeforeUnmount(() => { connectUsModalVisibility.value = false; });
         <Link :href="catalogUrl()" class="mobile-item" :aria-current="active(catalogUrl()) ? 'page' : undefined">
             <SvgComponent name="products" class="size-5" aria-hidden="true"/> محصولات
         </Link>
-        <button type="button" class="mobile-item" @click="closeMenus(); modalSet('BuyCart')">
+        <Link :href="route('cart.show')" class="mobile-item" :aria-current="active(route('cart.show')) ? 'page' : undefined" @click="closeMenus">
             <SvgComponent name="cart" class="size-5" aria-hidden="true"/> سبد خرید
-        </button>
+        </Link>
         <details class="mobile-more">
             <summary class="mobile-item">
                 <SvgComponent name="admin-menu" class="size-5" aria-hidden="true"/> بیشتر

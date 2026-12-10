@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
 
     Route::controller(DashboardController::class)->group(function () {
         Route::get('/dashboard', 'index')->name('dashboard');
+        Route::get('/dashboard/orders/{order_id}', 'order')->whereNumber('order_id')->name('dashboard.orders.show');
 
     });
     Route::controller(ProfileController::class)->group(function () {
@@ -100,6 +101,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/user/update', 'store')->name('user.update');
     });
     Route::controller(BuyCartController::class)->group(function () {
+        Route::get('/سبد-خرید', 'show')->name('cart.show');
+        Route::patch('/سبد-خرید/نشانی', 'updateAddress')->name('cart.address.update');
         Route::post('/IncrementBuyCart/{id}', 'CartItemIncrement')->name('BuyCart.CartItemIncrement');
         Route::post('/DecrementBuyCart/{id}', 'CartItemDecrement')->name('BuyCart.CartItemDecrement');
         Route::post('/addToBuyCart/{product_id}', 'addToBuyCart')->name('BuyCart.adToBuyCart');

@@ -1,112 +1,161 @@
-<script setup lang="ts">
-import {ref} from 'vue';
-import axios from 'axios';
-import {useToast} from 'vue-toastification';
-import IndexLyout from "@/Pages/IndexLyout.vue";
+<script setup>
+import axios from "axios";
+import {Link} from "@inertiajs/vue3";
+import {computed, ref, watch} from "vue";
+import CheckoutLayout from "@/Pages/Checkout/CheckoutLayout.vue";
+import SvgComponent from "@/Pages/Components/svg-component.vue";
+import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
+import {errorMessage} from "@/Pages/Components/Helper/requestError.js";
 
 const props = defineProps({
-    payment_amount: {
-        type: Number,
-    },
-    order_id: {
-        type: Number,
-    },
-})
-const isProcessing = ref(false);
+    order: {type: Object, required: true},
+    orderCode: {type: [Number, String], required: true},
+    shippingAddress: {type: Object, default: null},
+    allowCoupon: Boolean,
+    unavailable: {type: String, default: null},
+});
 
-const handlePayment = async () => {
-    if (isProcessing.value) return;
-    isProcessing.value = true;
+const auth = useAuthStore();
+const number = new Intl.NumberFormat("fa-IR");
+const order = ref(props.order);
+const coupon = ref("");
+const couponBusy = ref(false);
+const couponApplied = ref(false);
+const couponError = ref("");
+const paying = ref(false);
+const paymentError = ref("");
+const canUseCoupon = computed(() => props.allowCoupon && !couponApplied.value);
+watch(() => props.order, (value) => {
+    order.value = value;
+    coupon.value = "";
+    couponApplied.value = false;
+    couponError.value = "";
+    paymentError.value = "";
+});
+function money(value) {
+    return number.format(value) + " تومان";
+}
+
+async function applyCoupon() {
+    if (couponBusy.value || paying.value || !canUseCoupon.value) return;
+    couponBusy.value = true;
+    couponError.value = "";
     try {
-        const {data} = await axios.post(route('ZibalPayPage', {order_id: props.order_id}));
-        window.location.assign(data.url);
-    } catch (error) {
-        useToast().error(error.response?.data?.message || 'اتصال به درگاه ناموفق بود.');
-        isProcessing.value = false;
+        const {data} = await axios.post(route("CouponChecker"), {id: order.value.id, coupon_code: coupon.value.trim()});
+        const updatedOrder = data.find(item => item.id === order.value.id);
+        if (!updatedOrder) {
+            couponError.value = "مبلغ سفارش دریافت نشد. صفحه را دوباره بارگیری کنید.";
+            return;
+        }
+        auth.Orders = data;
+        order.value = updatedOrder;
+        couponApplied.value = true;
+    } catch (problem) {
+        couponError.value = problem.response?.status === 404 ? "این کد تخفیف برای سفارش شما در دسترس نیست." : errorMessage(problem);
+    } finally {
+        couponBusy.value = false;
     }
-};
+}
+
+async function pay() {
+    if (paying.value || couponBusy.value || props.unavailable) return;
+    paying.value = true;
+    paymentError.value = "";
+    try {
+        const {data} = await axios.post(route("ZibalPayPage", {order_id: order.value.id}));
+        window.location.assign(data.url);
+    } catch (problem) {
+        paymentError.value = errorMessage(problem);
+        paying.value = false;
+    }
+}
 </script>
 
 <template>
-    <IndexLyout>
-        <div
-            class="min-h-[60vh] flex items-center justify-center p-4 bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <CheckoutLayout title="بازبینی و پرداخت" :step="2" :has-action="!unavailable">
+        <p v-if="unavailable" class="checkout-notice mb-3">
+            <span>{{ unavailable }}</span>
+            <Link :href="route('dashboard.orders.show', {order_id: order.id})" class="checkout-text-link">پیگیری این سفارش</Link>
+        </p>
 
-            <!-- کارت اصلی -->
-            <div
-                class="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden text-center p-8 space-y-6">
-
-                <!-- آیکون و هدر -->
-                <div class="flex flex-col items-center space-y-4">
-                    <div
-                        class="w-20 h-20 rounded-full bg-[#85A947]/10 dark:bg-[#1A4D2E]/30 flex items-center justify-center mb-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                             stroke="currentColor" class="w-10 h-10 text-[#85A947] dark:text-[#6fcf97]">
-                            <path stroke-linecap="round" stroke-linejoin="round"
-                                  d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z"/>
-                        </svg>
+        <div class="checkout-grid">
+            <div class="checkout-stack">
+                <section class="checkout-card" aria-labelledby="order-items-heading">
+                    <div class="checkout-section-head">
+                        <h2 id="order-items-heading">اقلام سفارش</h2>
+                        <span class="checkout-muted">سفارش {{ number.format(orderCode) }}</span>
                     </div>
-                    <h1 class="text-2xl font-bold text-gray-800 dark:text-white">
-                        تایید و پرداخت نهایی
-                    </h1>
-                    <p class="text-gray-500 dark:text-gray-400 text-sm">
-                        شما در حال انتقال به درگاه پرداخت امن بانکی هستید.
-                    </p>
-                </div>
+                    <ul class="review-items">
+                        <li v-for="item in order.items" :key="item.id">
+                            <img :src="item.image || '/images/default/product.png'" alt="" width="50" height="50" loading="lazy">
+                            <div>
+                                <strong>{{ item.name }}</strong>
+                                <span class="checkout-muted">{{ item.value ? item.value + ' · ' : '' }}{{ number.format(item.quantity) }} عدد</span>
+                            </div>
+                            <span class="checkout-amount">{{ money(item.price) }}</span>
+                        </li>
+                    </ul>
+                </section>
 
-                <!-- باکس مبلغ (اختیاری ولی برای اطمینان کاربر عالی است) -->
-                <div
-                    class="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-4 border border-dashed border-gray-200 dark:border-gray-600">
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-600 dark:text-gray-300 text-sm">مبلغ قابل پرداخت:</span>
-                        <div class="flex items-baseline gap-1">
-                            <span
-                                class="text-xl font-bold text-[#85A947] dark:text-[#4ade80]">{{ payment_amount.toLocaleString() }}</span>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">تومان</span>
+                <section v-if="shippingAddress" class="checkout-card" aria-labelledby="delivery-heading">
+                    <h2 id="delivery-heading">نشانی تحویل</h2>
+                    <address class="checkout-address">
+                        <strong>{{ shippingAddress.province }}، {{ shippingAddress.city }}</strong>
+                        <span>{{ shippingAddress.address }}</span>
+                        <span class="checkout-muted">کد پستی <bdi>{{ shippingAddress.postcode }}</bdi></span>
+                    </address>
+                </section>
+                <section v-if="canUseCoupon || couponApplied" class="checkout-card" aria-labelledby="coupon-heading">
+                    <h2 id="coupon-heading">کد تخفیف</h2>
+                    <p v-if="couponApplied" role="status" class="checkout-muted mt-2">کد تخفیف اعمال شد و مبلغ سفارش به‌روز شد.</p>
+                    <form v-else class="checkout-form" @submit.prevent="applyCoupon">
+                        <label for="checkout-coupon" class="sr-only">کد تخفیف</label>
+                        <div class="coupon-entry">
+                            <input id="checkout-coupon" v-model="coupon" type="text" dir="ltr" spellcheck="false"
+                                   placeholder="کد تخفیف" required minlength="5" maxlength="15" :disabled="couponBusy || paying">
+                            <button type="submit" class="checkout-btn checkout-secondary" :disabled="couponBusy || paying || coupon.trim().length < 5">
+                                {{ couponBusy ? 'در حال بررسی…' : 'اعمال کد' }}
+                            </button>
                         </div>
-                    </div>
-                </div>
-
-                <!-- دکمه پرداخت -->
-                <button
-                    @click="handlePayment"
-                    :disabled="isProcessing"
-                    class="group relative w-full flex items-center justify-center py-3.5 px-6 rounded-xl text-white font-medium shadow-lg shadow-[#85A947]/30 transition-all duration-300 hover:shadow-[#85A947]/50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#85A947] disabled:opacity-70 disabled:cursor-not-allowed"
-                    :class="isProcessing ? 'bg-gray-400' : 'bg-[#85A947] hover:bg-[#72913a] dark:bg-[#1A4D2E] dark:hover:bg-[#143d24]'"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2"
-                         stroke="currentColor" class="w-6 h-6">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
-                    </svg>
-                    <span v-if="!isProcessing" class="flex items-center gap-2">
-                        پرداخت آنلاین
-                    </span>
-
-                    <!-- لودینگ اسپینر -->
-                    <span v-else class="flex items-center gap-2">
-                        <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg"
-                             fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor"
-                                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        در حال اتصال...
-                    </span>
-                </button>
-
-                <!-- فوتر اطمینان -->
-                <div class="flex justify-center items-center gap-2 text-xs text-gray-400 dark:text-gray-500 mt-4">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
-                         stroke="currentColor" class="w-4 h-4 text-[#85A947] dark:text-[#6fcf97]">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                              d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span>پرداخت امن با پروتکل SSL</span>
-                </div>
-
+                        <p v-if="couponError" class="checkout-error" role="alert">{{ couponError }}</p>
+                    </form>
+                </section>
             </div>
+
+            <aside class="checkout-card checkout-summary" aria-labelledby="payment-summary-heading">
+                <h2 id="payment-summary-heading">خلاصهٔ پرداخت</h2>
+                <dl class="checkout-totals" aria-live="polite">
+                    <div><dt>جمع کالاها</dt><dd class="checkout-amount">{{ money(order.price) }}</dd></div>
+                    <div><dt>هزینهٔ ارسال</dt><dd class="checkout-amount">{{ money(order.delivery_amount) }}</dd></div>
+                    <div><dt>مالیات</dt><dd class="checkout-amount">{{ money(order.VAT) }}</dd></div>
+                    <div v-if="order.coupon_amount > 0"><dt>تخفیف</dt><dd class="checkout-amount">{{ money(order.coupon_amount) }}</dd></div>
+                    <div class="checkout-total"><dt>مبلغ قابل پرداخت</dt><dd class="checkout-amount">{{ money(order.paying_amount) }}</dd></div>
+                </dl>
+                <template v-if="!unavailable">
+                    <p class="checkout-muted mt-2">برای پرداخت به درگاه زیبال منتقل می‌شوید.</p>
+                    <div class="checkout-action">
+                        <div class="checkout-action-value">
+                            <span>مبلغ قابل پرداخت</span>
+                            <strong class="checkout-amount">{{ money(order.paying_amount) }}</strong>
+                        </div>
+                        <button type="button" class="checkout-btn checkout-primary" :disabled="paying || couponBusy" @click="pay">
+                            <SvgComponent :name="paying ? 'spinner' : 'card'" class="size-5" aria-hidden="true"/>
+                            {{ paying ? 'در حال اتصال…' : 'پرداخت آنلاین' }}
+                        </button>
+                        <p v-if="paymentError" class="checkout-error payment-error" role="alert">{{ paymentError }}</p>
+                    </div>
+                </template>
+            </aside>
         </div>
-    </IndexLyout>
+    </CheckoutLayout>
 </template>
+
+<style scoped>
+.review-items li { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) max-content; align-items: center; gap: .45rem; padding-block: .6rem; font-size: .82rem; }
+.review-items li + li { border-top: 1px solid var(--store-line); }
+.review-items li:last-child { padding-bottom: 0; }
+.review-items li div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.review-items img { width: 2.8rem; height: 2.8rem; object-fit: contain; border-radius: .55rem; background: var(--store-soft); }
+.coupon-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
+.payment-error { grid-column: 1 / -1; }
+</style>

@@ -4,12 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\BuyCart\BuyCart;
 use App\Models\Coupon;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Services\CheckoutService;
 use App\Services\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class CommerceSafetyTest extends TestCase
@@ -28,6 +30,66 @@ class CommerceSafetyTest extends TestCase
         $this->assertSame('Seed', $order->orderItems->first()->product_snapshot['name']);
         $this->assertDatabaseCount('buy_carts', 0);
         $this->assertTrue($order->inventory_reserved);
+    }
+
+    public function test_buyer_can_save_shipping_address_and_review_the_order_created_from_cart(): void
+    {
+        $this->get(route('cart.show'))->assertRedirect(route('login'));
+        $cart = BuyCart::create(['user_id' => $this->buyer->id, 'product_variation_id' => $this->variation->id, 'quantity' => 1]);
+        $this->actingAs($this->buyer);
+        $this->get(route('cart.show'))->assertInertia(fn (Assert $page) => $page
+            ->component('Checkout/Cart')
+            ->where('items.0.id', $cart->id)
+            ->where('items.0.variation_id', $this->variation->id)
+            ->where('items.0.stock', 3));
+
+        $this->patchJson(route('cart.address.update'), ['city_id' => $this->buyer->address->city_id, 'address' => 'Updated address', 'postcode' => '0123456789'])
+            ->assertOk()->assertJsonPath('data.postcode', '0123456789');
+        $checkout = $this->postJson(route('BuyCart.completePayment'))->assertOk();
+        $order = $this->buyer->orders()->firstOrFail();
+        $checkout->assertHeader('X-Checkout-Order-Id', (string) $order->id);
+
+        $this->get(route('paymentPage', $order))->assertInertia(fn (Assert $page) => $page
+            ->component('ContinueToPayment')
+            ->where('order.id', $order->id)
+            ->where('order.paying_amount', 134000)
+            ->where('shippingAddress.address', 'Updated address')
+            ->where('allowCoupon', true));
+        $this->get(route('cart.show'))->assertInertia(fn (Assert $page) => $page
+            ->has('items', 0)
+            ->where('pendingOrderId', $order->id));
+    }
+
+    public function test_account_links_payment_review_to_its_order_and_scopes_both_to_the_buyer(): void
+    {
+        $order = $this->order();
+        $attempt = Transaction::create([
+            'user_id' => $this->buyer->id,
+            'order_id' => $order->id,
+            'status' => 3,
+            'amount_rial' => $order->paying_amount * 10,
+            'gateway_name' => 'zibal',
+        ]);
+        $this->actingAs($this->buyer)->get(route('dashboard', ['section' => 'orders', 'filter' => 'unpaid']))
+            ->assertInertia(fn (Assert $page) => $page->component('Profile/Index')
+                ->where('orders.data.0.code', $order->code)
+                ->where('orders.data.0.payment', 'review')
+                ->where('orders.data.0.can_pay', false));
+
+        $this->get(route('dashboard.orders.show', $order))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selectedOrder.id', $order->id)
+                ->where('orderPayments.0.id', $attempt->id)
+                ->where('shippingAddress.city', 'ساری')
+                ->missing('selectedOrder.refund_card'));
+
+        $paymentUrl = route('dashboard', ['section' => 'payments', 'reference' => $attempt->id]);
+        $this->get($paymentUrl)->assertInertia(fn (Assert $page) => $page
+            ->where('payments.data.0.order_id', $order->id)
+            ->where('payments.data.0.status', 3));
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard.orders.show', $order))->assertNotFound();
+        $this->get($paymentUrl)->assertInertia(fn (Assert $page) => $page->has('payments.data', 0));
     }
 
     public function test_insufficient_inventory_rolls_back_order_and_preserves_cart(): void

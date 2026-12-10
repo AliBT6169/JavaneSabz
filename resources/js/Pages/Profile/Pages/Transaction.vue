@@ -1,27 +1,46 @@
 <script setup>
+import {Link} from "@inertiajs/vue3";
+import SvgComponent from "@/Pages/Components/svg-component.vue";
+import TransactionItem from "@/Pages/Components/Panel/TransactionItems.vue";
+import AccountPagination from "@/Pages/Profile/Parts/AccountPagination.vue";
+import {reference as formatReference} from "@/Pages/Profile/accountFormat.js";
 
-import TransactionItems from "@/Pages/Components/Panel/TransactionItems.vue";
-import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
-import {ref} from "vue";
-
-const Transactions = ref(useAuthStore().Transactions);
+defineProps({
+    payments: {type: Object, required: true},
+    filter: {type: String, default: ""},
+    reference: {type: String, default: ""},
+});
+const filters = [
+    {value: "", label: "همه"},
+    {value: "paid", label: "موفق"},
+    {value: "pending", label: "در حال پیگیری"},
+    {value: "failed", label: "ناموفق"},
+];
 </script>
 
 <template>
-    <!--    container-->
-    <div class="grid gap-4 place-items-center">
-        <div class="mb-4 px-4 py-2 rounded-lg bg-defaultColor2 border grid gap-2 text-white sm:flex
-         sm:items-center sm:justify-between sm:rounded-full sm:w-full">
-            <div class="flex justify-between">
-                <span> تعداد تراکنش ها : </span><span>{{
-                    Transactions.length
-                }}</span>
-            </div>
-            <div class="flex justify-between">
-                <span>جمع مبلغ :</span><span>{{(Transactions.reduce((accumulator , Transactions)=> accumulator + Transactions.price, 0)).toLocaleString('fa-IR')}}</span>
-            </div>
+    <div class="checkout-stack">
+        <div v-if="reference" class="checkout-notice">
+            <span>تراکنش {{ formatReference(reference) }}</span>
+            <Link :href="route('dashboard', {section: 'payments'})" class="checkout-text-link">همهٔ تراکنش‌ها</Link>
         </div>
-        <!--        item-->
-        <TransactionItems v-for="item in Transactions" :transaction-data="item"/>
+        <nav v-else class="account-filters" aria-label="فیلتر تراکنش‌ها">
+            <Link v-for="item in filters" :key="item.value"
+                  :href="route('dashboard', {section: 'payments', filter: item.value || undefined})"
+                  :aria-current="filter === item.value ? 'page' : undefined"
+                  class="checkout-btn checkout-secondary" preserve-scroll>
+                {{ item.label }}
+            </Link>
+        </nav>
+
+        <TransactionItem v-for="item in payments.data" :key="item.id" :transaction="item" show-order/>
+        <section v-if="!payments.data.length" class="checkout-card checkout-empty">
+            <span class="state-icon"><SvgComponent name="card" class="size-6" aria-hidden="true"/></span>
+            <h2>{{ reference ? 'این تراکنش در حساب شما پیدا نشد' : filter ? 'تراکنشی در این وضعیت نیست' : 'هنوز تراکنشی ثبت نشده است' }}</h2>
+            <Link v-if="filter || reference" :href="route('dashboard', {section: 'payments'})" class="checkout-btn checkout-secondary">
+                همهٔ تراکنش‌ها
+            </Link>
+        </section>
+        <AccountPagination :page="payments"/>
     </div>
 </template>

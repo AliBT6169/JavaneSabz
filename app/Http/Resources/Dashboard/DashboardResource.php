@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Dashboard;
 
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Morilog\Jalali\Jalalian;
@@ -38,7 +39,7 @@ class DashboardResource extends JsonResource
 
     public function address($address)
     {
-        if ($address == null) {
+        if (! $address?->city?->province) {
             return $data = [
                 'province' => [
                     'id' => '',
@@ -55,15 +56,15 @@ class DashboardResource extends JsonResource
         $result = [
             'province' => [
                 'id' => $address->city->province->id,
-                'data' => $address->city->province->slug,
+                'data' => $address->city->province->name,
             ],
             'city' => [
                 'id' => $address->city->id,
-                'data' => $address->city->slug,
+                'data' => $address->city->name,
             ],
             'address' => $address->address,
-            'full_address' => $address->city->province->slug.' - '.
-                $address->city->slug.' - '.$address->address,
+            'full_address' => $address->city->province->name.'، '.
+                $address->city->name.'، '.$address->address,
         ];
 
         return $result;
@@ -73,15 +74,21 @@ class DashboardResource extends JsonResource
     {
         $BuyCartItems = [];
         foreach ($request as $buy_cart_item) {
+            $variation = $buy_cart_item->product_variation;
+            $product = $variation?->product;
+            $available = $variation?->is_active && $product?->is_active;
             $BuyCartItems[] = [
                 'id' => $buy_cart_item->id,
-                'name' => $buy_cart_item->product_variation->product->name,
-                'value' => $buy_cart_item->product_variation->value,
-                'image' => $buy_cart_item->product_variation->product->primary_image,
-                'description' => $buy_cart_item->product_variation->product->description,
-                'size' => $buy_cart_item->product_variation->value,
+                'variation_id' => $variation?->id,
+                'slug' => $available ? StorefrontSlug::from($product->slug, $product->name) : null,
+                'name' => $product?->name ?? 'محصول حذف‌شده',
+                'value' => $variation?->value,
+                'image' => $product?->primary_image,
+                'description' => $product?->description,
+                'size' => $variation?->value,
                 'quantity' => $buy_cart_item->quantity,
-                'price' => $buy_cart_item->product_variation->sale_price,
+                'price' => $variation?->sale_price,
+                'stock' => $available ? (int) $variation->quantity : 0,
             ];
         }
 
@@ -116,9 +123,9 @@ class DashboardResource extends JsonResource
         foreach ($request as $item) {
             $order_items[] = [
                 'id' => $item->id,
-                'name' => $item->product_snapshot['name'] ?? $item->product_variation->product->name,
-                'value' => $item->product_snapshot['value'] ?? $item->product_variation->value,
-                'image' => $item->product_snapshot['image'] ?? $item->product_variation->product->primary_image,
+                'name' => $item->product_snapshot['name'] ?? $item->product_variation?->product?->name ?? 'محصول حذف‌شده',
+                'value' => $item->product_snapshot['value'] ?? $item->product_variation?->value,
+                'image' => $item->product_snapshot['image'] ?? $item->product_variation?->product?->primary_image,
                 'quantity' => $item->quantity,
                 'created_at' => $item->created_at,
                 'price' => $item->price,
@@ -135,11 +142,15 @@ class DashboardResource extends JsonResource
         foreach ($request as $item) {
             $transaction_items[] = [
                 'id' => $item->id,
-                'price' => $item->amount_rial !== null ? intdiv($item->amount_rial, 10) : $item->order->paying_amount,
+                'order_id' => $item->order?->id,
+                'order_code' => $item->order?->code,
+                'gateway_reference' => $item->gateway_reference,
+                'resolution' => $item->resolved_at ? $item->resolution : null,
+                'price' => $item->amount_rial !== null ? intdiv($item->amount_rial, 10) : $item->order?->paying_amount,
                 'status' => $item->status,
                 'date' => jalalian::fromDateTime($item->created_at)->format('l, d F Y'),
                 'time' => jalalian::fromDateTime($item->created_at)->format('H:i:s'),
-                'products' => DashboardResource::getOrderItems($item->order->orderItems),
+                'products' => DashboardResource::getOrderItems($item->order?->orderItems ?? []),
             ];
         }
 
@@ -151,15 +162,23 @@ class DashboardResource extends JsonResource
     {
         $wish_list_items = [];
         foreach ($request as $item) {
+            $variation = $item->productVariation;
+            $product = $variation?->product;
+            if (! $variation?->is_active || ! $product?->is_active) {
+                continue;
+            }
+
             $wish_list_items[] = [
                 'product' => [
                     'id' => $item->productVariation->id,
-                    'slug' => $item->productVariation->product->slug,
+                    'slug' => StorefrontSlug::from($product->slug, $product->name),
                     'product_id' => $item->productVariation->product_id,
                     'name' => $item->productVariation->product->name,
                     'value' => $item->productVariation->value,
                     'image' => $item->productVariation->product->primary_image,
                     'price' => $item->productVariation->sale_price,
+                    'old_price' => $variation->price,
+                    'off_sale' => $variation->off_sale,
                     'quantity' => $item->productVariation->quantity,
                     'is_liked' => true,
                 ],

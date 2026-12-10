@@ -46,6 +46,6 @@ class SMSController extends Controller
         $request->session()->regenerate();
         Log::info('auth.otp_login', ['user_id' => $user->id]);
 
-        return redirect()->route('dashboard');
+        return redirect()->intended(route('dashboard'));
     }
 }
