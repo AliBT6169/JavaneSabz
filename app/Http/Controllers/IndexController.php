@@ -38,9 +38,12 @@ class IndexController extends Controller
             'saleFullProducts' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->limit(20)->get()),
             'products' => ProductVariation::getSomeProduct(20),
             'brands' => BrandResource::collection(Brand::where('is_best', true)->where('is_active', true)->limit(100)->get()),
-            'categories' => Category::where('is_active', true)->limit(100)->get(['id', 'slug', 'name', 'icon'])
+            'categories' => Category::query()->select(['id', 'slug', 'name', 'icon'])->where('is_active', true)
+                ->withCount(['products as productsQuantity' => fn ($products) => $products
+                    ->whereHas('product_variations', fn ($variations) => $variations->storefront())])
+                ->limit(100)->get()
                 ->map(fn (Category $category) => ['slug' => StorefrontSlug::from($category->slug, $category->name)]
-                    + $category->only(['id', 'name', 'icon'])),
+                    + $category->only(['id', 'name', 'icon', 'productsQuantity'])),
             'banners' => IndexBannersResource::collection(Banner::with('attribute')->whereNotNull('attribute_id')->where('is_active', true)->latest()->limit(20)->get()),
             'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
             'isAuth' => Auth::check(),

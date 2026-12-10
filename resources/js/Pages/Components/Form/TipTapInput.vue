@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
-import Underline from '@tiptap/extension-underline'
 import { TextStyle } from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
 import Highlight from '@tiptap/extension-highlight'
-import Link from '@tiptap/extension-link'
 import { Table } from '@tiptap/extension-table'
 import TableRow from '@tiptap/extension-table-row'
 import TableHeader from '@tiptap/extension-table-header'
@@ -16,23 +14,18 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { ref, watch } from "vue";
 import axios from "axios";
 import { Node, mergeAttributes } from '@tiptap/core';
-import SvgComponent from "@/Pages/Components/svg-component.vue";
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const loading = ref<boolean>(false);
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     content: string;
-}>();
+    label?: string;
+    mediaUpload?: boolean;
+}>(), {label: 'متن', mediaUpload: true});
 const emits = defineEmits<{
     (e: 'update:content', value: string): void
 }>();
-
-const contentData = ref<string>(props.content);
-
-watch(() => contentData.value, (newValue: string) => {
-    emits('update:content', newValue);
-});
 
 // افزونه سفارشی برای تغییر اندازه تصویر و ویدیو
 const ResizableMedia = Node.create({
@@ -46,12 +39,23 @@ const ResizableMedia = Node.create({
             src: { default: null },
             mediaType: { default: 'image' },
             width: { default: '100%' },
+            alt: { default: null },
+            title: { default: null },
         }
     },
 
     parseHTML() {
         return [
-            { tag: 'img[src]', getAttrs: el => ({ src: el.getAttribute('src'), mediaType: 'image', width: el.style.width || '100%' }) },
+            {
+                tag: 'img[src]',
+                getAttrs: el => ({
+                    src: el.getAttribute('src'),
+                    mediaType: 'image',
+                    width: el.style.width || '100%',
+                    alt: el.getAttribute('alt'),
+                    title: el.getAttribute('title'),
+                }),
+            },
             { tag: 'video[src]', getAttrs: el => ({ src: el.getAttribute('src'), mediaType: 'video', width: el.style.width || '100%' }) },
         ]
     },
@@ -157,18 +161,17 @@ const ResizableMedia = Node.create({
 });
 
 const editor = useEditor({
-    content: contentData.value,
+    content: props.content,
     extensions: [
         StarterKit.configure({
             heading: {
                 levels: [1, 2, 3, 4, 5, 6],
             },
+            link: { openOnClick: false },
         }),
-        Underline,
         TextStyle,
         Color,
         Highlight.configure({ multicolor: true }),
-        Link.configure({ openOnClick: false }),
         ResizableMedia, // افزونه جایگزین تصویر و ویدیو
         Table.configure({ resizable: true }),
         TableRow,
@@ -181,6 +184,7 @@ const editor = useEditor({
         })
     ],
     editorProps: {
+        attributes: {role: 'textbox', 'aria-label': props.label, 'aria-multiline': 'true', dir: 'rtl'},
         transformPastedHTML(html) {
             return html
                 .replace(/<o:p>.*?<\/o:p>/g, '')
@@ -189,9 +193,15 @@ const editor = useEditor({
         }
     },
     onUpdate: ({ editor }) => {
-        const html = editor.getHTML()
-        emits('update:content', html)
+        emits('update:content', editor.isEmpty ? '' : editor.getHTML());
     },
+});
+
+watch(() => props.content, (content) => {
+    const instance = editor.value;
+    if (instance && content !== (instance.isEmpty ? '' : instance.getHTML())) {
+        instance.commands.setContent(content, {emitUpdate: false});
+    }
 });
 
 const openFileInput = (accept: string) => {
@@ -263,15 +273,15 @@ const clearFormatting = () => {
 <template>
     <LoadingComponent :loading="loading" />
     <div class="tiptap-container" v-if="editor">
-        <input type="file" ref="fileInput" @change="handleFileUpload" style="display: none;" />
+        <input v-if="mediaUpload" type="file" ref="fileInput" @change="handleFileUpload" hidden>
 
         <div class="toolbar">
             <!-- History Group -->
             <div class="button-group">
-                <button @click="editor.chain().focus().undo().run()" :disabled="!editor.can().chain().focus().undo().run()" title="بازگردانی (Undo)">
+                <button type="button" @click="editor.chain().focus().undo().run()" :disabled="!editor.can().chain().focus().undo().run()" title="بازگردانی (Undo)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
                 </button>
-                <button @click="editor.chain().focus().redo().run()" :disabled="!editor.can().chain().focus().redo().run()" title="انجام مجدد (Redo)">
+                <button type="button" @click="editor.chain().focus().redo().run()" :disabled="!editor.can().chain().focus().redo().run()" title="انجام مجدد (Redo)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"></path><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"></path></svg>
                 </button>
             </div>
@@ -280,25 +290,25 @@ const clearFormatting = () => {
 
             <!-- Headings Group -->
             <div class="button-group">
-                <button @click="editor.chain().focus().setParagraph().run()" :class="{ active: editor.isActive('paragraph') }" title="پاراگراف (P)" class="text-btn">
+                <button type="button" @click="editor.chain().focus().setParagraph().run()" :class="{ active: editor.isActive('paragraph') }" title="پاراگراف (P)" class="text-btn">
                     P
                 </button>
-                <button @click="editor.chain().focus().toggleHeading({ level: 1 }).run()" :class="{ active: editor.isActive('heading', { level: 1 }) }" title="تیتر ۱ (H1)" class="text-btn h1-btn">
+                <button type="button" @click="editor.chain().focus().toggleHeading({ level: 1 }).run()" :class="{ active: editor.isActive('heading', { level: 1 }) }" title="تیتر ۱ (H1)" class="text-btn h1-btn">
                     H1
                 </button>
-                <button @click="editor.chain().focus().toggleHeading({ level: 2 }).run()" :class="{ active: editor.isActive('heading', { level: 2 }) }" title="تیتر ۲ (H2)" class="text-btn h2-btn">
+                <button type="button" @click="editor.chain().focus().toggleHeading({ level: 2 }).run()" :class="{ active: editor.isActive('heading', { level: 2 }) }" title="تیتر ۲ (H2)" class="text-btn h2-btn">
                     H2
                 </button>
-                <button @click="editor.chain().focus().toggleHeading({ level: 3 }).run()" :class="{ active: editor.isActive('heading', { level: 3 }) }" title="تیتر ۳ (H3)" class="text-btn h3-btn">
+                <button type="button" @click="editor.chain().focus().toggleHeading({ level: 3 }).run()" :class="{ active: editor.isActive('heading', { level: 3 }) }" title="تیتر ۳ (H3)" class="text-btn h3-btn">
                     H3
                 </button>
-                <button @click="editor.chain().focus().toggleHeading({ level: 4 }).run()" :class="{ active: editor.isActive('heading', { level: 4 }) }" title="تیتر ۴ (H4)" class="text-btn">
+                <button type="button" @click="editor.chain().focus().toggleHeading({ level: 4 }).run()" :class="{ active: editor.isActive('heading', { level: 4 }) }" title="تیتر ۴ (H4)" class="text-btn">
                     H4
                 </button>
-                <button @click="editor.chain().focus().toggleHeading({ level: 5 }).run()" :class="{ active: editor.isActive('heading', { level: 5 }) }" title="تیتر ۵ (H5)" class="text-btn">
+                <button type="button" @click="editor.chain().focus().toggleHeading({ level: 5 }).run()" :class="{ active: editor.isActive('heading', { level: 5 }) }" title="تیتر ۵ (H5)" class="text-btn">
                     H5
                 </button>
-                <button @click="editor.chain().focus().toggleHeading({ level: 6 }).run()" :class="{ active: editor.isActive('heading', { level: 6 }) }" title="تیتر ۶ (H6)" class="text-btn">
+                <button type="button" @click="editor.chain().focus().toggleHeading({ level: 6 }).run()" :class="{ active: editor.isActive('heading', { level: 6 }) }" title="تیتر ۶ (H6)" class="text-btn">
                     H6
                 </button>
             </div>
@@ -307,22 +317,22 @@ const clearFormatting = () => {
 
             <!-- Formatting Group -->
             <div class="button-group">
-                <button @click="editor.chain().focus().toggleBold().run()" :class="{ active: editor.isActive('bold') }" title="ضخیم (Bold)">
+                <button type="button" @click="editor.chain().focus().toggleBold().run()" :class="{ active: editor.isActive('bold') }" title="ضخیم (Bold)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg>
                 </button>
-                <button @click="editor.chain().focus().toggleItalic().run()" :class="{ active: editor.isActive('italic') }" title="مورب (Italic)">
+                <button type="button" @click="editor.chain().focus().toggleItalic().run()" :class="{ active: editor.isActive('italic') }" title="مورب (Italic)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"></line><line x1="14" y1="20" x2="5" y2="20"></line><line x1="15" y1="4" x2="9" y2="20"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().toggleUnderline().run()" :class="{ active: editor.isActive('underline') }" title="زیرخط (Underline)">
+                <button type="button" @click="editor.chain().focus().toggleUnderline().run()" :class="{ active: editor.isActive('underline') }" title="زیرخط (Underline)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 6 6 6 6 0 0 0 6-6V3"></path><line x1="4" y1="21" x2="20" y2="21"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().toggleStrike().run()" :class="{ active: editor.isActive('strike') }" title="خط‌خورده (Strike)">
+                <button type="button" @click="editor.chain().focus().toggleStrike().run()" :class="{ active: editor.isActive('strike') }" title="خط‌خورده (Strike)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.3 19c-1.4 1.4-3.3 2-5.3 2-4 0-7-3-7-7 0-.7.1-1.4.3-2"></path><path d="M14.6 5c1.4-1.4 3.3-2 5.3-2 4 0 7 3 7 7 0 .7-.1 1.4-.3 2"></path><line x1="4" y1="12" x2="20" y2="12"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().toggleHighlight().run()" :class="{ active: editor.isActive('highlight') }" title="هایلایت (Highlight)">
+                <button type="button" @click="editor.chain().focus().toggleHighlight().run()" :class="{ active: editor.isActive('highlight') }" title="هایلایت (Highlight)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"></path><path d="m22 7-4.6 4.6"></path><path d="M15 3.5l2.5 2.5"></path><path d="M9 11 16.5 3.5a2.12 2.12 0 0 1 3 3L12 14"></path></svg>
                 </button>
-                <button @click="clearFormatting" title="پاک‌سازی فرمت">
+                <button type="button" @click="clearFormatting" title="پاک‌سازی فرمت">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"></path><path d="M8 8H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2"></path><path d="M12 8v4"></path><path d="M16 8h4"></path></svg>
                 </button>
             </div>
@@ -331,16 +341,16 @@ const clearFormatting = () => {
 
             <!-- Alignment Group -->
             <div class="button-group">
-                <button @click="editor.chain().focus().setTextAlign('right').run()" :class="{ active: editor.isActive({ textAlign: 'right' }) }" title="راست‌چین">
+                <button type="button" @click="editor.chain().focus().setTextAlign('right').run()" :class="{ active: editor.isActive({ textAlign: 'right' }) }" title="راست‌چین">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="10" x2="7" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="7" y2="18"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().setTextAlign('center').run()" :class="{ active: editor.isActive({ textAlign: 'center' }) }" title="وسط‌چین">
+                <button type="button" @click="editor.chain().focus().setTextAlign('center').run()" :class="{ active: editor.isActive({ textAlign: 'center' }) }" title="وسط‌چین">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"></line><line x1="19" y1="12" x2="5" y2="12"></line><line x1="21" y1="18" x2="3" y2="18"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().setTextAlign('left').run()" :class="{ active: editor.isActive({ textAlign: 'left' }) }" title="چپ‌چین">
+                <button type="button" @click="editor.chain().focus().setTextAlign('left').run()" :class="{ active: editor.isActive({ textAlign: 'left' }) }" title="چپ‌چین">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().setTextAlign('justify').run()" :class="{ active: editor.isActive({ textAlign: 'justify' }) }" title="تراز کامل (Justify)">
+                <button type="button" @click="editor.chain().focus().setTextAlign('justify').run()" :class="{ active: editor.isActive({ textAlign: 'justify' }) }" title="تراز کامل (Justify)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="12" x2="3" y2="12"></line><line x1="21" y1="18" x2="3" y2="18"></line></svg>
                 </button>
             </div>
@@ -349,10 +359,10 @@ const clearFormatting = () => {
 
             <!-- List Group -->
             <div class="button-group">
-                <button @click="editor.chain().focus().toggleBulletList().run()" :class="{ active: editor.isActive('bulletList') }" title="لیست نقطه‌ای">
+                <button type="button" @click="editor.chain().focus().toggleBulletList().run()" :class="{ active: editor.isActive('bulletList') }" title="لیست نقطه‌ای">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
                 </button>
-                <button @click="editor.chain().focus().toggleOrderedList().run()" :class="{ active: editor.isActive('orderedList') }" title="لیست عددی">
+                <button type="button" @click="editor.chain().focus().toggleOrderedList().run()" :class="{ active: editor.isActive('orderedList') }" title="لیست عددی">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
                 </button>
             </div>
@@ -361,19 +371,19 @@ const clearFormatting = () => {
 
             <!-- Insert Elements -->
             <div class="button-group">
-                <button @click="editor.chain().focus().toggleBlockquote().run()" :class="{ active: editor.isActive('blockquote') }" title="نقل قول (Blockquote)">
+                <button type="button" @click="editor.chain().focus().toggleBlockquote().run()" :class="{ active: editor.isActive('blockquote') }" title="نقل قول (Blockquote)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path></svg>
                 </button>
-                <button @click="editor.chain().focus().setHorizontalRule().run()" title="خط افقی (HR)">
+                <button type="button" @click="editor.chain().focus().setHorizontalRule().run()" title="خط افقی (HR)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </button>
-                <button @click="openFileInput('image/*')" title="آپلود عکس">
+                <button type="button" v-if="mediaUpload" @click="openFileInput('image/*')" title="آپلود عکس">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                 </button>
-                <button @click="openFileInput('video/*')" title="آپلود ویدیو">
+                <button type="button" v-if="mediaUpload" @click="openFileInput('video/*')" title="آپلود ویدیو">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
                 </button>
-                <button @click="editor.chain().focus().insertTable({ rows: 3, cols: 3 }).run()" title="افزودن جدول">
+                <button type="button" @click="editor.chain().focus().insertTable({ rows: 3, cols: 3 }).run()" title="افزودن جدول">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
                 </button>
             </div>
@@ -382,7 +392,7 @@ const clearFormatting = () => {
 
             <!-- Word Tools -->
             <div class="button-group">
-                <button @click="pasteFromWordHelp" title="افزودن از Word" class="word-btn">
+                <button type="button" @click="pasteFromWordHelp" title="افزودن از Word" class="word-btn">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M9 12l1 5 1-2.5L12 12l1 2.5L14 17l1-5"></path></svg>
                     <span>از Word</span>
                 </button>
@@ -391,6 +401,7 @@ const clearFormatting = () => {
 
         <EditorContent :editor="editor" class="editor-content" />
     </div>
+    <p v-else class="editor-loading" role="status">در حال آماده‌سازی ویرایشگر…</p>
 </template>
 
 <style scoped>
@@ -518,10 +529,17 @@ const clearFormatting = () => {
 
 /* Tiptap Internal Styles */
 .editor-content :deep(.ProseMirror) {
+    min-height: 12rem;
     outline: none;
     font-size: 16px;
     line-height: 1.8;
     color: #374151;
+}
+
+.editor-loading {
+    padding: .8rem 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: .75rem;
 }
 
 .editor-content :deep(.ProseMirror p.is-editor-empty:first-child::before) {

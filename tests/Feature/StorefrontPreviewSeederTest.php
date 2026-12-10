@@ -215,4 +215,41 @@ class StorefrontPreviewSeederTest extends TestCase
                 ->where('products.data.0.id', $variationLinkOnly->id)
                 ->where('products.data.2.id', $productLinkOnly->id));
     }
+
+    public function test_search_keeps_the_phrase_filter_and_sort_across_pages(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $variation = ProductVariation::where('sku', 'preview-strawberry-1')->firstOrFail();
+        foreach (range(1, 24) as $index) {
+            $variation->replicate(['sku'])->fill(['sale_price' => 100000 + $index * 1000])->save();
+        }
+
+        $params = ['filter' => 'discounted', 'sort' => 'price-asc', 'q' => 'توت‌فرنگی'];
+        $next = $params + ['page' => 2];
+        $this->get(route('searchPage', $params))->assertInertia(fn (Assert $page) => $page
+            ->component('SearchPage')
+            ->where('query', 'توت‌فرنگی')
+            ->where('results.meta.total', 25)
+            ->where('results.data.0.price', 88200)
+            ->where('results.links.next', route('searchPage', $next)));
+        $this->get(route('searchPage', $next))->assertInertia(fn (Assert $page) => $page
+            ->where('filter', 'discounted')
+            ->where('sort', 'price-asc')
+            ->where('results.meta.current_page', 2)
+            ->where('results.data.0.price', 124000));
+    }
+
+    public function test_home_counts_distinct_products_visible_in_each_category(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $variation = ProductVariation::where('sku', 'preview-strawberry-1')->firstOrFail();
+        $variation->product->product_variations()->update(['is_active' => false]);
+
+        $this->get(route('index'))->assertInertia(fn (Assert $page) => $page
+            ->where('indexData.categories', fn ($categories) => $categories->pluck('productsQuantity', 'slug')->sortKeys()->all() === [
+                'preview-fertilizer' => 3,
+                'preview-irrigation' => 2,
+                'preview-seed' => 2,
+            ]));
+    }
 }

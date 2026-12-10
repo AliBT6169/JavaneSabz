@@ -330,10 +330,54 @@ h1 { margin-block: .25rem .4rem; font-size: clamp(1.45rem, 3vw, 2.5rem); font-we
 .detail-section, .similar-products { margin-top: 1rem; padding: clamp(1rem, 2.5vw, 1.8rem); border: 1px solid var(--store-line); border-radius: 1.15rem; background: var(--store-card); scroll-margin-top: 5rem; }
 .detail-section h2, .section-heading h2 { font-size: clamp(1.12rem, 2.2vw, 1.48rem); font-weight: 900; }
 .detail-section h3 { margin-top: 1rem; font-weight: 800; }
-.description { margin-top: .7rem; line-height: 2; overflow-x: auto; overflow-wrap: anywhere; }
-.description :deep(img) { max-width: 100%; height: auto; border-radius: .6rem; }
-.description :deep(ul), .description :deep(ol) { padding-inline-start: 1.4rem; list-style: revert; }
-.description :deep(a) { color: var(--store-accent); text-decoration: underline; }
+.description {
+    margin-top: .7rem;
+    max-width: 100%;
+    font-size: clamp(.94rem, 1.4vw, 1rem);
+    line-height: 1.95;
+    overflow-x: auto;
+    overflow-wrap: anywhere;
+}
+.description :deep(:is(p, ul, ol, blockquote, pre, table)) { margin-block: 0 .9rem; }
+.description :deep(:is(h1, h2, h3, h4, h5, h6)) {
+    margin-block: 1.4em .45em;
+    font-size: 1em;
+    font-weight: 800;
+    line-height: 1.5;
+}
+.description :deep(:is(h1, h2)) { font-size: clamp(1.16rem, 2vw, 1.45rem); }
+.description :deep(h3) { font-size: 1.12em; }
+.description :deep(:first-child) { margin-block-start: 0; }
+.description :deep(:last-child) { margin-block-end: 0; }
+.description :deep(:is(img, video)) { max-width: 100%; height: auto; border-radius: .6rem; }
+.description :deep(:is(ul, ol)) { padding-inline-start: 1.4rem; list-style: revert; }
+.description :deep(li + li) { margin-block-start: .25em; }
+.description :deep(a) { color: var(--store-accent); text-decoration: underline; text-underline-offset: .2em; }
+.description :deep(mark) { padding-inline: .2em; border-radius: .18em; background: #fef08a; color: #242214; }
+.description :deep(blockquote) {
+    padding: .65rem .85rem;
+    border-inline-start: 3px solid var(--store-accent);
+    border-radius: .55rem;
+    background: var(--store-soft);
+}
+.description :deep(pre) { padding: .75rem; overflow-x: auto; border-radius: .55rem; background: var(--store-soft); }
+.description :deep(hr) { margin-block: 1.3rem; border-color: var(--store-line); }
+.description :deep(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .92em;
+    line-height: 1.65;
+}
+.description :deep(caption) { padding-block: .4rem; color: var(--store-muted); font-weight: 700; }
+.description :deep(:is(th, td)) {
+    min-width: 6rem;
+    padding: .6rem clamp(.55rem, 1.5vw, .9rem);
+    border: 1px solid var(--store-line);
+    text-align: start;
+    vertical-align: top;
+}
+.description :deep(th) { background: var(--store-soft); color: var(--store-ink); font-weight: 800; }
+.description :deep(tbody tr:nth-child(even) td) { background: color-mix(in srgb, var(--store-soft) 40%, var(--store-card)); }
 .equipment-list { display: grid; gap: .45rem; margin-top: .55rem; }
 .equipment-list details { padding-inline: .75rem; border: 1px solid var(--store-line); border-radius: .65rem; }
 .equipment-list summary { min-height: 2.75rem; padding-block: .5rem; cursor: pointer; }

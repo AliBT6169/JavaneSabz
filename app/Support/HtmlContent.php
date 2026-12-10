@@ -10,7 +10,7 @@ use Masterminds\HTML5;
 /** Rebuild HTML from a strict allowlist using the installed HTML5 parser. */
 final class HtmlContent
 {
-    private const TAGS = ['p', 'div', 'span', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'blockquote', 'pre', 'code', 'ul', 'ol', 'li', 'a', 'img', 'video', 'source', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'];
+    private const TAGS = ['p', 'div', 'span', 'br', 'hr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'mark', 'blockquote', 'pre', 'code', 'ul', 'ol', 'li', 'a', 'img', 'video', 'source', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'];
 
     private const DROP = ['script', 'style', 'svg', 'math', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'template', 'link', 'meta', 'base'];
 
@@ -68,6 +68,10 @@ final class HtmlContent
                 $element->setAttribute($name, $value);
             }
         }
+        $style = $this->textStyle($source->getAttribute('style'));
+        if ($style !== '') {
+            $element->setAttribute('style', $style);
+        }
         $attribute = $tag === 'a' ? 'href' : (in_array($tag, ['img', 'video', 'source'], true) ? 'src' : null);
         if ($attribute && $this->safeUrl($source->getAttribute($attribute))) {
             $element->setAttribute($attribute, $source->getAttribute($attribute));
@@ -83,6 +87,23 @@ final class HtmlContent
         foreach ($source->childNodes as $child) {
             $this->append($child, $element, $document);
         }
+    }
+
+    private function textStyle(string $style): string
+    {
+        $declarations = [];
+        foreach (explode(';', strtolower($style)) as $declaration) {
+            [$property, $value] = array_pad(array_map('trim', explode(':', $declaration, 2)), 2, '');
+            if ($property === 'text-align' && in_array($value, ['left', 'center', 'right', 'justify', 'start', 'end'], true)) {
+                $declarations[$property] = $value;
+            }
+            if (in_array($property, ['color', 'background-color'], true)
+                && preg_match('/\A(?:#[a-f0-9]{3}(?:[a-f0-9]{3})?|rgb\( *[0-9]{1,3} *, *[0-9]{1,3} *, *[0-9]{1,3} *\))\z/', $value)) {
+                $declarations[$property] = $value;
+            }
+        }
+
+        return implode('; ', array_map(fn ($property, $value) => "$property: $value", array_keys($declarations), $declarations));
     }
 
     private function safeUrl(string $value): bool

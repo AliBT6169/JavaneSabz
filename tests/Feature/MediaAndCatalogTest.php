@@ -102,11 +102,18 @@ class MediaAndCatalogTest extends TestCase
 
     public function test_product_without_equipment_or_discount_is_atomic_and_has_correct_price(): void
     {
-        $data = ['name' => 'New Product', 'brand' => $this->variation->product->brand_id, 'category' => $this->variation->product->category_id, 'description' => '<p>Safe<script>bad()</script></p>', 'is_active' => true, 'image' => $this->upload('new.png'), 'variation' => [['size' => 'small', 'weight' => 1, 'price' => 50000, 'quantity' => 2, 'off_sale' => null, 'is_active' => true, 'is_special' => false]]];
+        $description = '<h2 style="text-align: center">Details</h2><p><strong>Safe description</strong><mark style="background-color: #fe0">Highlight</mark></p>'
+            .'<table><tbody><tr><th>Size</th><td>Small</td></tr></tbody></table>';
+        $data = ['name' => 'New Product', 'brand' => $this->variation->product->brand_id, 'category' => $this->variation->product->category_id, 'description' => $description.'<p style="position: fixed; background-color: url(https://example.test/a)"><script>bad()</script><span style="color: rgb(20, 90, 40)" onclick="bad()">Green</span></p>', 'is_active' => true, 'image' => $this->upload('new.png'), 'variation' => [['size' => 'small', 'weight' => 1, 'price' => 50000, 'quantity' => 2, 'off_sale' => null, 'is_active' => true, 'is_special' => false]]];
         $this->actingAs($this->admin())->postJson(route('admin.products.store'), $data)->assertCreated();
         $product = \App\Models\Product::where('name', 'New Product')->firstOrFail();
         $this->assertEquals(50000, $product->product_variations->first()->sale_price);
-        $this->assertStringNotContainsString('script', $product->getRawOriginal('description'));
+        $expected = $description.'<p><span style="color: rgb(20, 90, 40)">Green</span></p>';
+        $this->assertSame($expected, $product->getRawOriginal('description'));
+        $this->assertSame($expected, $product->description);
+        $this->get(route('ProductShow', ['id' => $product->product_variations->first()->id, 'slug' => 'new-product']))
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->component('ProductShow')
+                ->where('productData.data.description', $expected));
         $data['name'] = 'Should rollback';
         $data['variation'][0]['id'] = $this->variation->id;
         $data['image'] = $this->upload('rollback.png');

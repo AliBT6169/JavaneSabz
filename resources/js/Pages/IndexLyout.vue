@@ -6,7 +6,7 @@ import Navigation from "@/Pages/Components/Home/navigation.vue";
 import Footer from "@/Pages/Parts/Footer.vue";
 import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 
-defineProps({landing: Boolean, purchaseDock: Boolean});
+defineProps({landing: Boolean, purchaseDock: Boolean, hideHeaderSearch: Boolean});
 const page = usePage();
 const settings = computed(() => page.props.site?.settings?.data ?? {});
 const index = useIndexStore();
@@ -17,7 +17,7 @@ watchEffect(() => {
 
 <template>
     <div class="storefront-frame" :class="{'landing-frame': landing, 'with-purchase-dock': purchaseDock}">
-        <Header :settings="settings"/>
+        <Header :settings="settings" :hide-search="hideHeaderSearch"/>
         <Navigation/>
         <slot/>
         <Footer :settings="settings"/>

@@ -29,15 +29,15 @@ final class CatalogBrowseService
         ];
     }
 
-    public function filteredListing(Builder $products, mixed $requestedFilter, mixed $requestedSort): array
+    public function filteredListing(Builder $products, mixed $requestedFilter, mixed $requestedSort, array $query = [], string $defaultSort = 'popular'): array
     {
         $filter = match ($requestedFilter) {
             'discounted', 'featured', 'available' => $requestedFilter,
             default => 'all',
         };
         $sort = match ($requestedSort) {
-            'newest', 'price-asc', 'price-desc' => $requestedSort,
-            default => 'popular',
+            'popular', 'newest', 'price-asc', 'price-desc' => $requestedSort,
+            default => $defaultSort,
         };
 
         match ($filter) {
@@ -57,8 +57,8 @@ final class CatalogBrowseService
             'products' => IndexProductVariationsResource::collection(
                 $products->orderByDesc('id')->paginate(24)->appends([
                     'filter' => $filter === 'all' ? null : $filter,
-                    'sort' => $sort === 'popular' ? null : $sort,
-                ]),
+                    'sort' => $sort === $defaultSort ? null : $sort,
+                ] + $query),
             ),
             'filter' => $filter,
             'sort' => $sort,

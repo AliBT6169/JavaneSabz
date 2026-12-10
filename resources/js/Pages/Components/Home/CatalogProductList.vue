@@ -13,6 +13,7 @@ const props = defineProps({
     products: {type: Object, required: true},
     filter: {type: String, required: true},
     sort: {type: String, required: true},
+    defaultSort: {type: String, default: "popular"},
 });
 
 const filters = [
@@ -30,7 +31,7 @@ const sorts = [
 
 const filterLabel = computed(() => filters.find(item => item.value === props.filter)?.label ?? filters[0].label);
 const sortLabel = computed(() => sorts.find(item => item.value === props.sort)?.label ?? sorts[0].label);
-const changed = computed(() => props.filter !== "all" || props.sort !== "popular");
+const changed = computed(() => props.filter !== "all" || props.sort !== props.defaultSort);
 const results = ref(null);
 const controls = ref(null);
 const filterMenu = ref(null);
@@ -41,7 +42,7 @@ function selectionUrl(filter = props.filter, sort = props.sort) {
     target.searchParams.delete("page");
     if (filter === "all") target.searchParams.delete("filter");
     else target.searchParams.set("filter", filter);
-    if (sort === "popular") target.searchParams.delete("sort");
+    if (sort === props.defaultSort) target.searchParams.delete("sort");
     else target.searchParams.set("sort", sort);
     return target.href;
 }
@@ -121,7 +122,7 @@ const number = new Intl.NumberFormat("fa-IR");
                 </details>
             </div>
 
-            <Link v-if="changed" class="catalog-reset" :href="selectionUrl('all', 'popular')" preserve-state preserve-scroll
+            <Link v-if="changed" class="catalog-reset" :href="selectionUrl('all', defaultSort)" preserve-state preserve-scroll
                   title="بازنشانی فیلتر و مرتب‌سازی" aria-label="بازنشانی فیلتر و مرتب‌سازی" @success="showResults">
                 <SvgComponent name="close" class="size-4" aria-hidden="true"/>
                 <span>بازنشانی</span>

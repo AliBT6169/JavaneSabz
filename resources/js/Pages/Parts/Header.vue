@@ -8,7 +8,7 @@ import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 import {Modal, ModalComponent, modalSet} from "@/Pages/Components/Helper/Helper.js";
 import SearchResultBox from "@/Pages/Components/searchResultBox.vue";
 
-defineProps({settings: {type: Object, required: true}});
+defineProps({settings: {type: Object, required: true}, hideSearch: Boolean});
 
 const page = usePage();
 const auth = useAuthStore();
@@ -74,7 +74,7 @@ watch([query, showSuggestions], ([input, open], _, onCleanup) => {
 </script>
 
 <template>
-    <header class="store-header">
+    <header class="store-header" :class="{'without-search': hideSearch}">
         <Link :href="route('index')" class="store-brand" aria-label="خانهٔ جوانه سبز">
             <img :src="settings.icon || '/images/default/logo.png'" width="56" height="56" alt="">
             <span>
@@ -83,7 +83,7 @@ watch([query, showSuggestions], ([input, open], _, onCleanup) => {
             </span>
         </Link>
 
-        <form class="store-search" role="search" method="get" :action="route('searchPage')"
+        <form v-if="!hideSearch" class="store-search" role="search" method="get" :action="route('searchPage')"
               @focusout="(event) => { if (!event.currentTarget.contains(event.relatedTarget)) showSuggestions = false; }"
               @keydown.esc.stop="showSuggestions = false">
             <input v-model="query" name="q" type="search" maxlength="100" autocomplete="off"
@@ -128,6 +128,7 @@ watch([query, showSuggestions], ([input, open], _, onCleanup) => {
 
 <style scoped>
 .store-header { display: grid; width: 100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: clamp(.85rem, 2vw, 2rem); padding-block: .2rem; }
+.store-header.without-search { grid-template-columns: minmax(0, 1fr) auto; }
 .store-brand { display: inline-flex; min-width: 0; align-items: center; gap: .6rem; color: var(--store-ink); }
 .store-brand img { width: 3.5rem; height: 3.5rem; object-fit: contain; }
 .store-brand strong, .store-brand small { display: block; }
