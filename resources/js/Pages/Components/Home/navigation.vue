@@ -50,8 +50,10 @@ function closeMenus() {
     }
 }
 
-function openContact() {
+function openContact(event) {
+    const summary = event.currentTarget.closest('details')?.querySelector('summary');
     closeMenus();
+    summary?.focus();
     connectUsModalVisibility.value = true;
 }
 
