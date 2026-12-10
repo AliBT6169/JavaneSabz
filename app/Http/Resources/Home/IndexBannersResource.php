@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Home;
 
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,7 +20,7 @@ class IndexBannersResource extends JsonResource
             'title' => $this->attribute->name,
             'icon' => $this->attribute->icon,
             'text' => $this->attribute->description,
-            'slug' => $this->attribute->slug,
+            'slug' => StorefrontSlug::from($this->attribute->slug, $this->attribute->name),
         ];
     }
 }

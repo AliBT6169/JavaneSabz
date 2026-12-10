@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,7 +18,7 @@ class BrandResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'slug' => $this->slug,
+            'slug' => StorefrontSlug::from($this->slug, $this->name),
             'icon' => $this->icon,
         ];
     }

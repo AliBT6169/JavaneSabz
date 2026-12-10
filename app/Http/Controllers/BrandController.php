@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\BrandResource;
 use App\Models\Brand;
 use App\Services\CatalogBrowseService;
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -18,12 +19,9 @@ class BrandController extends Controller
     public function productsShow(Request $request, int $id, string $slug, CatalogBrowseService $catalog)
     {
         $brand = Brand::where('is_active', true)->findOrFail($id);
-        if ($brand->slug !== $slug) {
-            return redirect()->route('brands.products.show', [
-                'id' => $id,
-                'slug' => $brand->slug,
-                ...$request->only(['filter', 'sort', 'page']),
-            ], 301);
+        $canonicalSlug = StorefrontSlug::from($brand->slug, $brand->name);
+        if ($canonicalSlug !== $slug) {
+            return to_route('brands.products.show', ['id' => $id, 'slug' => $canonicalSlug] + $request->query(), 301);
         }
 
         $products = $catalog->query()->whereHas('product', fn ($query) => $query->where('brand_id', $id));

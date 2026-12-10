@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Home\Blog;
 
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Morilog\Jalali\Jalalian;
@@ -19,7 +20,7 @@ class IndexBlogResource extends JsonResource
             'id' => $this->id,
             'user' => $this->user->name,
             'title' => $this->title,
-            'slug' => $this->slug,
+            'slug' => StorefrontSlug::from($this->slug, $this->title),
             'icon' => $this->icon,
             'views' => $this->views,
             'created_at' => Jalalian::fromDateTime($this->created_at)->format('d F Y'),

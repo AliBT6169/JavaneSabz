@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Home\Categories;
 
 use App\Http\Resources\Home\Product\HomeProductResource;
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,7 +18,7 @@ class indexCategoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'slug' => $this->slug,
+            'slug' => StorefrontSlug::from($this->slug, $this->name),
             'name' => $this->name,
             'icon' => $this->icon,
             'products' => $this->products->count() > 0 ? HomeProductResource::collection($this->products) : null,

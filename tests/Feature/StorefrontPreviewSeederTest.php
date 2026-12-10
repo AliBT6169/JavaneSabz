@@ -40,7 +40,7 @@ class StorefrontPreviewSeederTest extends TestCase
             ->where('data.All.data.0.price', 88200)
             ->where('data.All.links.next', route('products.showAll', $nextPage)));
 
-        $this->get(route('AllProductsShow', $nextPage))->assertInertia(fn (Assert $page) => $page
+        $this->get(route('products.showAll', $nextPage))->assertInertia(fn (Assert $page) => $page
             ->component('Products')
             ->where('data.All.meta.current_page', 2)
             ->has('data.All.data', 2)
@@ -112,6 +112,25 @@ class StorefrontPreviewSeederTest extends TestCase
         $this->artisan('db:seed', ['--class' => StorefrontPreviewSeeder::class, '--force' => true])->run();
     }
 
+    public function test_storefront_uses_normalized_slugs_and_only_current_routes(): void
+    {
+        $this->seed(StorefrontPreviewSeeder::class);
+        $variation = ProductVariation::where('sku', 'preview-strawberry-1')->firstOrFail();
+        $variation->product->update(['slug' => 'کود  آهن / 20%']);
+        $productUrl = route('ProductShow', ['id' => $variation->id, 'slug' => 'کود-آهن-20']);
+        $this->get($productUrl)->assertInertia(fn (Assert $page) => $page->component('ProductShow'));
+        $this->getJson(route('ProductSearch', ['q' => $variation->product->name]))
+            ->assertJsonPath('0.slug', 'کود-آهن-20');
+
+        $attribute = Attribute::where('slug', 'preview-planting')->firstOrFail();
+        $this->get('/محصول/'.$variation->id.'-'.rawurlencode('کود-آهن-20'))->assertNotFound();
+        $this->get('/محصولات-جوانه-سبز')->assertNotFound();
+        $this->get('/درباره-جوانه%20سبز')->assertNotFound();
+        $this->get('/searchPage')->assertNotFound();
+        $this->get('/attribute/'.$attribute->id.'-'.$attribute->slug)->assertNotFound();
+        $this->get('/'.rawurlencode($attribute->name).'/'.$attribute->id.'-'.$attribute->slug)->assertNotFound();
+    }
+
     public function test_preview_exercises_storefront_pages_and_can_be_seeded_again(): void
     {
         $this->seed(StorefrontPreviewSeeder::class);
@@ -145,9 +164,7 @@ class StorefrontPreviewSeederTest extends TestCase
             ->has('indexData.specialProducts.data', 4));
 
         $attribute = Attribute::where('slug', 'preview-planting')->firstOrFail();
-        $redirect = route('attributes.show', ['name' => $attribute->name, 'id' => $attribute->id, 'slug' => $attribute->slug]);
-        $this->get(route('attributes.sendToShow', $attribute->only('id', 'slug')))->assertRedirect($redirect);
-        $this->get($redirect)->assertInertia(fn (Assert $page) => $page
+        $this->get(route('attributes.show', $attribute->only('id', 'slug')))->assertInertia(fn (Assert $page) => $page
             ->component('Attribute')
             ->has('data.allProducts.data', 6)
             ->has('data.categories.data', 1)

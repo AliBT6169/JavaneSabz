@@ -24,7 +24,7 @@ onMounted(async () => {
     }
 });
 
-const categories = computed(() => (props.indexData.categories?.data ?? []).filter(category => category.slug));
+const categories = computed(() => (props.indexData.categories ?? []).filter(category => category.slug));
 const brands = computed(() => (props.indexData.brands?.data ?? []).filter(brand => brand.slug));
 const sections = computed(() => {
     const byId = new Map((props.indexData.slider?.data ?? []).map(item => [item.id, item]));

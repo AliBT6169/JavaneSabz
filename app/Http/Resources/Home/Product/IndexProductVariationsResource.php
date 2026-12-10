@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Home\Product;
 
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,7 +20,7 @@ class IndexProductVariationsResource extends JsonResource
             'product_id' => $this->product_id,
             'category_id' => $this->product->category_id,
             'brand_id' => $this->product->brand_id,
-            'slug' => $this->product->slug,
+            'slug' => StorefrontSlug::from($this->product->slug, $this->product->name),
             'name' => $this->product->name,
             'value' => $this->value,
             'quantity' => $this->quantity,

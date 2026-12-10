@@ -7,25 +7,26 @@ use App\Http\Resources\Home\Categories\indexCategoryResource;
 use App\Http\Resources\Home\Product\HomeProductResource;
 use App\Http\Resources\Home\Product\IndexProductVariationsResource;
 use App\Models\Attribute;
+use App\Support\StorefrontSlug;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class AttributeController extends Controller
 {
-    public function sendToShow(int $id, string $slug)
+    public function show(Request $request, int $id, string $slug)
     {
-        $Attribute = Attribute::where('is_active', true)->findOrFail($id);
+        $attribute = Attribute::where('is_active', true)->findOrFail($id);
+        $canonicalSlug = StorefrontSlug::from($attribute->slug, $attribute->name);
+        if ($canonicalSlug !== $slug) {
+            return to_route('attributes.show', ['id' => $id, 'slug' => $canonicalSlug] + $request->query(), 301);
+        }
 
-        return to_route('attributes.show', ['name' => $Attribute->name, 'id' => $id, 'slug' => $Attribute->slug]);
-    }
-
-    public function show(string $name, int $id, string $slug)
-    {
-        $attribute = Attribute::whereId($id)->where('is_active', true)
-            ->with('brands', fn ($query) => $query->where('is_active', true))
-            ->with('categories', fn ($query) => $query->where('is_active', true))
-            ->with('products', fn ($query) => $query->where('is_active', true)->with(['product_variations' => fn ($q) => $q->storefront()]))
-            ->with('product_variations', fn ($query) => $query->storefront())
-            ->firstOrFail();
+        $attribute->load([
+            'brands' => fn ($query) => $query->where('is_active', true),
+            'categories' => fn ($query) => $query->where('is_active', true),
+            'products' => fn ($query) => $query->where('is_active', true)->with(['product_variations' => fn ($q) => $q->storefront()]),
+            'product_variations' => fn ($query) => $query->storefront(),
+        ]);
 
         return Inertia::render('Attribute', ['data' => [
             'brands' => BrandResource::collection($attribute->brands),

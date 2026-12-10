@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Home;
 
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,7 +17,7 @@ class IndexSliderResource extends JsonResource
     {
         return [
             'id' => $this->attribute->id,
-            'slug' => $this->attribute->slug,
+            'slug' => StorefrontSlug::from($this->attribute->slug, $this->attribute->name),
             'name' => $this->attribute->name,
             'image' => $this->attribute->icon,
             'description' => $this->attribute->description,

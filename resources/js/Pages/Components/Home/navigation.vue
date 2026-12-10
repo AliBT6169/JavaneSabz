@@ -29,11 +29,11 @@ const entries = computed(() => {
         return {...item, isCategory, isContact, href, collections};
     }).filter(item => item.href || item.isCategory || item.isContact || item.collections.length);
 });
-const mobileLinks = computed(() => entries.value.filter(item => !['index', 'products.showAll', 'AllProductsShow'].includes(item.link)));
+const mobileLinks = computed(() => entries.value.filter(item => !['index', 'products.showAll'].includes(item.link)));
 const pathname = computed(() => new URL(page.url, 'http://localhost').pathname);
 const catalogUrl = () => route('products.showAll');
 const categoryLink = (item) => route('categories.products.show', {id: item.id, slug: item.slug});
-const collectionLink = (item) => route('attributes.sendToShow', {id: item.id, slug: item.slug});
+const collectionLink = (item) => route('attributes.show', {id: item.id, slug: item.slug});
 const active = (href) => new URL(href).pathname === pathname.value;
 
 function closeMenu(event) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\Home\Product\ProductResource;
 use App\Services\CatalogBrowseService;
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -19,11 +20,12 @@ class ProductController extends Controller
         return response()->json(['data' => ProductResource::make($this->product($id, $catalog)), 'status' => 200, 'message' => 'success']);
     }
 
-    public function show(int $id, string $slug, CatalogBrowseService $catalog)
+    public function show(Request $request, int $id, string $slug, CatalogBrowseService $catalog)
     {
         $product = $this->product($id, $catalog);
-        if ($product->product->slug !== $slug) {
-            return redirect()->route('ProductShow', ['id' => $id, 'slug' => $product->product->slug], 301);
+        $canonicalSlug = StorefrontSlug::from($product->product->slug, $product->product->name);
+        if ($canonicalSlug !== $slug) {
+            return to_route('ProductShow', ['id' => $id, 'slug' => $canonicalSlug] + $request->query(), 301);
         }
 
         return Inertia::render('ProductShow', ['productData' => ProductResource::make($product)]);

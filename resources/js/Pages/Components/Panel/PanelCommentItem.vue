@@ -12,7 +12,7 @@ const props = defineProps({
 <template>
 
     <div class="space-y-5 rounded-xl border-2 border-defaultColor p-2 *:w-60 *:m-auto dark:border-defaultColor5 h-96 no-scrollbar overflow-y-scroll">
-        <Link :href="route('ProductShow',{id:commentData.product.id})" class="">
+        <Link :href="route('ProductShow',{id:commentData.product.id,slug:commentData.product.slug})" class="">
             <img :src="commentData.product.image[0].image" :alt="commentData.product.name" class="size-60 rounded-xl cursor-pointer duration-300 hover:scale-95">
         </Link>
         <div class="flex gap-2 justify-between items-center text-sm">

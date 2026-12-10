@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\Admin\Categories\CategoryResource;
 use App\Http\Resources\BrandResource;
 use App\Http\Resources\Home\Blog\BlogShowResource;
 use App\Http\Resources\Home\Blog\IndexBlogResource;
@@ -19,6 +18,7 @@ use App\Models\NavBarSetting;
 use App\Models\ProductVariation;
 use App\Models\Setting;
 use App\Models\SliderSettings;
+use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -38,7 +38,9 @@ class IndexController extends Controller
             'saleFullProducts' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->limit(20)->get()),
             'products' => ProductVariation::getSomeProduct(20),
             'brands' => BrandResource::collection(Brand::where('is_best', true)->where('is_active', true)->limit(100)->get()),
-            'categories' => CategoryResource::collection(Category::where('is_active', true)->limit(100)->get()),
+            'categories' => Category::where('is_active', true)->limit(100)->get(['id', 'slug', 'name', 'icon'])
+                ->map(fn (Category $category) => ['slug' => StorefrontSlug::from($category->slug, $category->name)]
+                    + $category->only(['id', 'name', 'icon'])),
             'banners' => IndexBannersResource::collection(Banner::with('attribute')->whereNotNull('attribute_id')->where('is_active', true)->latest()->limit(20)->get()),
             'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
             'isAuth' => Auth::check(),
@@ -106,11 +108,12 @@ class IndexController extends Controller
         return Inertia::render('Blogs', ['blogs' => $blogs]);
     }
 
-    public function blogShow(int $id, string $slug)
+    public function blogShow(Request $request, int $id, string $slug)
     {
         $blog = Blog::where('status', 1)->findOrFail($id);
-        if ($blog->slug != $slug) {
-            return redirect()->route('blogs.show', ['id' => $id, 'slug' => $blog->slug], 301);
+        $canonicalSlug = StorefrontSlug::from($blog->slug, $blog->title);
+        if ($canonicalSlug !== $slug) {
+            return to_route('blogs.show', ['id' => $id, 'slug' => $canonicalSlug] + $request->query(), 301);
         }
         $blog->increment('views');
 

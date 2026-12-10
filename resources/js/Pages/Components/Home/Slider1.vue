@@ -85,7 +85,7 @@ const upd = (event) => {
              @mousemove="moved" @mousedown="downed" @touchmove="moved" @touchend="upd"
              @touchstart="downed"
              :style="`transform: translateX(${translation}rem)`">
-            <Link :href="route('attributes.sendToShow',{id:item.id,slug:item.slug})"
+            <Link :href="route('attributes.show',{id:item.id,slug:item.slug})"
                   class="slider-pages flex relative justify-center items-center" v-for="item in props.slider1Data">
                 <img loading="lazy" class="slider1 size-full select-none" :src="item.image" alt=""
                      @dragstart.prevent>

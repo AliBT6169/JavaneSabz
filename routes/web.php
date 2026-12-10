@@ -17,25 +17,24 @@ use Inertia\Inertia;
 Route::controller(IndexController::class)->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('/وبلاگ', 'blogs')->name('blogs');
-    Route::get('/وبلاگ/'.'{id}-'.'{slug}', 'blogShow')->name('blogs.show');
+    Route::get('/وبلاگ/{id}-{slug}', 'blogShow')->whereNumber('id')->name('blogs.show');
 });
 
-Route::get('/درباره-جوانه سبز', function () {
+Route::get('/درباره-جوانه-سبز', function () {
     $info = AboutUsSetting::first();
 
     return Inertia::render('About-Us', ['info' => $info]);
 })->name('about-us');
 
 Route::controller(ProductController::class)->group(function () {
-    Route::get('/محصول/'.'{id}-'.'{slug}', 'show')->name('ProductShow');
-    Route::get('/محصولات/', 'showAll')->name('AllProductsShow');
+    Route::get('/محصولات', 'showAll')->name('products.showAll');
+    Route::get('/محصولات/{id}-{slug}', 'show')->whereNumber('id')->name('ProductShow');
     Route::get('updateProductShow/{id}', 'getData')->name('getProductData');
-    Route::get('/محصولات-جوانه-سبز', 'showAll')->name('products.showAll');
 });
 
 Route::controller(SearchController::class)->group(function () {
     Route::get('/ProductSearch/{input?}', 'search')->name('ProductSearch');
-    Route::get('/searchPage', 'searchPage')->name('searchPage');
+    Route::get('/جستجو', 'searchPage')->name('searchPage');
 });
 
 Route::controller(AddressController::class)->group(function () {
@@ -45,17 +44,16 @@ Route::controller(AddressController::class)->group(function () {
 
 Route::controller(CategoryController::class)->group(function () {
     Route::get('/دسته-بندی-محصولات-کشاورزی', 'show')->name('categories.show');
-    Route::get('/دسته-بندی/'.'{id}-'.'{slug}', 'productShow')->name('categories.products.show');
+    Route::get('/دسته-بندی/{id}-{slug}', 'productShow')->whereNumber('id')->name('categories.products.show');
 });
 
 Route::controller(BrandController::class)->group(function () {
     Route::get('/برندهای-محصولات-کشاورزی', 'show')->name('brands.show');
-    Route::get('/برند/'.'{id}-'.'{slug}', 'productsShow')->name('brands.products.show');
+    Route::get('/برند/{id}-{slug}', 'productsShow')->whereNumber('id')->name('brands.products.show');
 });
 
 Route::controller(AttributeController::class)->group(function () {
-    Route::get('/attribute/'.'{id}-'.'{slug}', 'sendToShow')->name('attributes.sendToShow');
-    Route::get('/{name}/'.'{id}-'.'{slug}', 'show')->whereNumber('id')->name('attributes.show');
+    Route::get('/مجموعه/{id}-{slug}', 'show')->whereNumber('id')->name('attributes.show');
 });
 
 Route::get('/حریم-خصوصی-و-امنیت', function () {
