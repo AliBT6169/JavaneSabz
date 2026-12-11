@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from "vue";
-import {Head, Link} from "@inertiajs/vue3";
+import {Link} from "@inertiajs/vue3";
 import IndexLayout from "@/Pages/IndexLyout.vue";
 import CatalogProductList from "@/Pages/Components/Home/CatalogProductList.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
@@ -25,10 +25,6 @@ const related = computed(() => [
 </script>
 
 <template>
-    <Head :title="collection.name">
-        <meta v-if="collection.description" head-key="description" name="description" :content="collection.description">
-    </Head>
-
     <IndexLayout>
         <main class="collection-page" aria-labelledby="collection-title">
             <nav class="collection-breadcrumb" aria-label="مسیر صفحه">

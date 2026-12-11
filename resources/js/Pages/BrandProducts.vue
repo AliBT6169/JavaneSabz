@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from "vue";
-import {Head, Link} from "@inertiajs/vue3";
+import {Link} from "@inertiajs/vue3";
 import IndexLayout from "@/Pages/IndexLyout.vue";
 import CatalogProductList from "@/Pages/Components/Home/CatalogProductList.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
@@ -21,7 +21,6 @@ const number = new Intl.NumberFormat('fa-IR');
 </script>
 
 <template>
-    <Head :title="'محصولات ' + currentBrand.name"/>
     <IndexLayout>
         <main class="brand-page" aria-labelledby="brand-title">
             <nav class="brand-breadcrumb" aria-label="مسیر صفحه">

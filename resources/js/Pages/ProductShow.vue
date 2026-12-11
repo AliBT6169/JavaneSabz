@@ -1,6 +1,6 @@
 <script setup>
 import axios from "axios";
-import {Head, Link} from "@inertiajs/vue3";
+import {Link} from "@inertiajs/vue3";
 import {computed, ref, watch} from "vue";
 import {useIntersectionObserver} from "@vueuse/core";
 import {useToast} from "vue-toastification";
@@ -89,7 +89,6 @@ async function rate(value) {
 </script>
 
 <template>
-    <Head :title="product.name"/>
     <IndexLayout :purchase-dock="canBuy">
         <main class="product-page">
             <nav class="crumbs" aria-label="مسیر صفحه">

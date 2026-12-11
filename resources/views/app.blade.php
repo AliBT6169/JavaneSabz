@@ -9,8 +9,21 @@
     @routes
     @vite('resources/js/app.js')
     @inertiaHead
+    @php($seo = $page['props']['seo'] ?? [])
     @if (empty($__inertiaSsrResponse))
-        <title inertia>جوانه سبز</title>
+        <title inertia>{{ isset($seo['title']) ? $seo['title'].' - '.config('app.name') : config('app.name') }}</title>
+    @endif
+    @foreach ($seo['meta'] ?? ['robots' => 'noindex, follow'] as $name => $content)
+        <meta data-storefront-seo name="{{ $name }}" content="{{ $content }}">
+    @endforeach
+    @foreach ($seo['openGraph'] ?? [] as $property => $content)
+        <meta data-storefront-seo property="{{ $property }}" content="{{ $content }}">
+    @endforeach
+    @if (isset($seo['canonical']))
+        <link data-storefront-seo rel="canonical" href="{{ $seo['canonical'] }}">
+    @endif
+    @if (isset($seo['schema']))
+        <script data-storefront-seo type="application/ld+json">@json($seo['schema'], JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE)</script>
     @endif
 </head>
 <body dir="rtl" class="font-sans antialiased bg-slate-200 dark:bg-slate-800 duration-300 dark:text-white">

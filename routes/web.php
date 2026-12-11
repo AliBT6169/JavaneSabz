@@ -11,6 +11,8 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
 use App\Models\AboutUsSetting;
+use App\Models\Setting;
+use App\Support\StorefrontSeo;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -23,7 +25,17 @@ Route::controller(IndexController::class)->group(function () {
 Route::get('/درباره-جوانه-سبز', function () {
     $info = AboutUsSetting::first();
 
-    return Inertia::render('About-Us', ['info' => $info]);
+    $story = $info?->description;
+    if (! $story || str_starts_with(trim($story), 'لورم ایپسوم متن ساختگی با تولید سادگی نامفهوم از صنعت چاپ')) {
+        $story = Setting::first()?->about;
+    }
+
+    return Inertia::render('About-Us', [
+        'info' => $info,
+        'seo' => StorefrontSeo::page('دربارهٔ '.($info?->store_name ?: config('app.name')),
+            StorefrontSeo::text($story) ?: 'معرفی فروشگاه جوانه سبز و راه‌های ارتباط با فروشگاه.',
+            StorefrontSeo::url('about-us'), StorefrontSeo::image($info?->store_image ?: '/images/farm.jpg'), ['@type' => 'AboutPage']),
+    ]);
 })->name('about-us');
 
 Route::controller(ProductController::class)->group(function () {
@@ -57,11 +69,17 @@ Route::controller(AttributeController::class)->group(function () {
 });
 
 Route::get('/حریم-خصوصی-و-امنیت', function () {
-    return Inertia::render('PrivacyPolicy');
+    return Inertia::render('PrivacyPolicy', [
+        'seo' => StorefrontSeo::page('حریم خصوصی و امنیت', 'شیوهٔ جمع‌آوری، استفاده و نگهداری اطلاعات کاربران در فروشگاه جوانه سبز.',
+            StorefrontSeo::url('privacy-policy')),
+    ]);
 })->name('privacy-policy');
 
 Route::get('/شرایط-و-خدمات', function () {
-    return Inertia::render('TermsConditions');
+    return Inertia::render('TermsConditions', [
+        'seo' => StorefrontSeo::page('شرایط و خدمات', 'شرایط استفاده از فروشگاه جوانه سبز، ثبت سفارش، پرداخت و ارسال محصولات.',
+            StorefrontSeo::url('terms-conditions')),
+    ]);
 })->name('terms-conditions');
 
 Route::prefix('pay/')->name('pay.')->controller(PaymentController::class)->group(function () {

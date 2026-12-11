@@ -1,6 +1,6 @@
 <script setup>
 import {computed, ref} from "vue";
-import {Head, Link, usePage} from "@inertiajs/vue3";
+import {Link, usePage} from "@inertiajs/vue3";
 import {onClickOutside} from "@vueuse/core";
 import IndexLayout from "@/Pages/IndexLyout.vue";
 import CatalogProductList from "@/Pages/Components/Home/CatalogProductList.vue";
@@ -32,10 +32,6 @@ onClickOutside(categoryPicker, closePicker);
 </script>
 
 <template>
-    <Head :title="category.name">
-        <meta v-if="category.description" head-key="description" name="description" :content="category.description">
-    </Head>
-
     <IndexLayout>
         <main class="category-page" aria-labelledby="category-title">
             <div class="category-context">

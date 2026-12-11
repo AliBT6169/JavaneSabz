@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\Home\Categories\indexCategoryResource;
 use App\Models\Category;
 use App\Services\CatalogBrowseService;
+use App\Support\StorefrontSeo;
 use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,9 +27,15 @@ class CategoryController extends Controller
 
         $products = $catalog->query()->whereHas('product', fn ($query) => $query->where('category_id', $id));
 
+        $listing = $catalog->filteredListing($products, $request->query('filter'), $request->query('sort'));
+
         return Inertia::render('CategoryProducts', [
             'category' => ['slug' => $canonicalSlug] + $category->only(['id', 'name', 'description', 'icon']),
-            ...$catalog->filteredListing($products, $request->query('filter'), $request->query('sort')),
+            ...$listing,
+            'seo' => StorefrontSeo::listing($category->name, StorefrontSeo::text($category->description) ?: "محصولات دستهٔ {$category->name} را در فروشگاه جوانه سبز مشاهده و مقایسه کنید.",
+                StorefrontSeo::url('categories.products.show', ['id' => $id, 'slug' => $canonicalSlug]),
+                $listing['products']->resource, StorefrontSeo::image($category->icon), $listing['filter'], $listing['sort'],
+                [['محصولات', StorefrontSeo::url('products.showAll')]]),
         ]);
     }
 }

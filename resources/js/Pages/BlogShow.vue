@@ -1,17 +1,7 @@
 <script setup>
 import IndexLyout from "@/Pages/IndexLyout.vue";
-import { onMounted, ref } from "vue";
-
-const props = defineProps({
+defineProps({
     blog: Object,
-});
-
-const content = ref(null);
-
-onMounted(() => {
-    if (content.value && props.blog.data.description) {
-        content.value.innerHTML = props.blog.data.description;
-    }
 });
 </script>
 
@@ -50,7 +40,7 @@ onMounted(() => {
 
             <!-- Content Section -->
             <article class="prose prose-lg prose-slate dark:prose-invert max-w-none mx-auto bg-white dark:bg-gray-800 p-8 md:p-12 rounded-3xl shadow-lg border border-gray-100 dark:border-gray-700">
-                <div ref="content" class="leading-relaxed text-justify"></div>
+                <div class="leading-relaxed text-justify" v-html="blog.data.description"></div>
             </article>
 
             <!-- Footer / Share Section (Optional Placeholder) -->

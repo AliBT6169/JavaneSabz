@@ -18,6 +18,7 @@ use App\Models\NavBarSetting;
 use App\Models\ProductVariation;
 use App\Models\Setting;
 use App\Models\SliderSettings;
+use App\Support\StorefrontSeo;
 use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +33,7 @@ class IndexController extends Controller
     {
         $listing = app(\App\Services\CatalogBrowseService::class);
         $query = $listing->query();
+        $settings = Setting::first() ?? new Setting;
         $indexData = [
             'offSaleProducts' => IndexProductVariationsResource::collection((clone $query)->where('off_sale', '>', 0)->latest()->limit(20)->get()),
             'specialProducts' => IndexProductVariationsResource::collection((clone $query)->where('is_special', true)->latest()->limit(20)->get()),
@@ -48,12 +50,19 @@ class IndexController extends Controller
             'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
             'isAuth' => Auth::check(),
             'settings' => [
-                'settings' => IndexSettingResource::make(Setting::first() ?? new Setting),
+                'settings' => IndexSettingResource::make($settings),
                 'NavSetting' => NavigationSettingResource::collection(NavBarSetting::with('navItemSettingAttributes.attribute')->where('is_active', true)->orderBy('queue')->get()),
             ],
         ];
 
-        return Inertia::render('Index', ['indexData' => $indexData]);
+        return Inertia::render('Index', [
+            'indexData' => $indexData,
+            'seo' => StorefrontSeo::page(
+                'فروشگاه محصولات کشاورزی',
+                StorefrontSeo::text($settings->about) ?: 'فروشگاه جوانه سبز برای مشاهده و خرید محصولات کشاورزی و مطالعهٔ مطالب آموزشی کشاورزی.',
+                StorefrontSeo::url('index'),
+            ),
+        ]);
     }
 
     /**
@@ -108,7 +117,11 @@ class IndexController extends Controller
     {
         $blogs = IndexBlogResource::collection(Blog::where('status', 1)->latest()->paginate(20));
 
-        return Inertia::render('Blogs', ['blogs' => $blogs]);
+        return Inertia::render('Blogs', [
+            'blogs' => $blogs,
+            'seo' => StorefrontSeo::listing('وبلاگ کشاورزی', 'مقاله‌ها و مطالب آموزشی کشاورزی در وبلاگ جوانه سبز.',
+                StorefrontSeo::url('blogs'), $blogs->resource),
+        ]);
     }
 
     public function blogShow(Request $request, int $id, string $slug)
@@ -120,6 +133,20 @@ class IndexController extends Controller
         }
         $blog->increment('views');
 
-        return Inertia::render('BlogShow', ['blog' => BlogShowResource::make($blog)]);
+        $description = StorefrontSeo::text($blog->description) ?: "مقالهٔ {$blog->title} در وبلاگ جوانه سبز.";
+        $schema = array_filter([
+            '@type' => 'BlogPosting',
+            'headline' => $blog->title,
+            'datePublished' => $blog->created_at?->toAtomString(),
+            'author' => $blog->user?->name ? ['@type' => 'Person', 'name' => $blog->user->name] : null,
+            'publisher' => ['@id' => StorefrontSeo::url('index').'#organization'],
+        ]);
+
+        return Inertia::render('BlogShow', [
+            'blog' => BlogShowResource::make($blog),
+            'seo' => StorefrontSeo::page($blog->title, $description,
+                StorefrontSeo::url('blogs.show', ['id' => $id, 'slug' => $canonicalSlug]),
+                StorefrontSeo::image($blog->icon), $schema, [['وبلاگ', StorefrontSeo::url('blogs')]], article: true),
+        ]);
     }
 }

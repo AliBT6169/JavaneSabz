@@ -10,6 +10,7 @@ import {createApp, createSSRApp, h} from 'vue';
 import {ZiggyVue} from '../../vendor/tightenco/ziggy';
 import {createPersistedState} from 'pinia-plugin-persistedstate';
 import {createPageStore, resolve, title} from './inertia.js';
+import {updateStorefrontHead} from './storefrontHead.js';
 import {useAdminStore} from './Pages/Admin/Components/Stores/AdminStore.js';
 import AOS from 'aos';
 import 'aos/dist/aos.css';
@@ -78,6 +79,7 @@ createInertiaApp({
         hydrating = false;
         if (props.initialPage.props.auth?.user?.is_admin) useAdminStore(pinia).$hydrate();
         router.on('navigate', event => hydrateAccount(pinia, event.detail.page.props.auth?.user));
+        router.on('navigate', event => updateStorefrontHead(event.detail.page.props.seo));
         hydrateAccount(pinia, props.initialPage.props.auth?.user, true);
         document.documentElement.classList.add('aos-enabled');
         AOS.init({

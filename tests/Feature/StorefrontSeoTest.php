@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Blog;
+use App\Models\ProductVariation;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Tests\Concerns\CommerceFixtures;
+use Tests\TestCase;
+
+class StorefrontSeoTest extends TestCase
+{
+    use CommerceFixtures, DatabaseMigrations;
+
+    public function test_product_metadata_is_in_the_initial_html_for_the_selected_variation(): void
+    {
+        config(['app.url' => 'https://shop.example', 'inertia.ssr.enabled' => false]);
+        $this->variation->update(['sale_price' => 85000, 'quantity' => 0]);
+
+        $response = $this->get(route('ProductShow', ['id' => $this->variation->id, 'slug' => 'seed', 'utm_source' => 'test']))
+            ->assertOk()
+            ->assertSee('<title inertia>Seed 1kg - '.config('app.name').'</title>', false)
+            ->assertSee('rel="canonical" href="https://shop.example'.route('ProductShow', ['id' => $this->variation->id, 'slug' => 'seed'], false).'"', false)
+            ->assertSee('property="og:title"', false)
+            ->assertSee('name="twitter:card"', false);
+
+        $schema = $this->schema($response->getContent());
+        $product = collect($schema)->firstWhere('@type', 'Product');
+        $this->assertSame(850000, $product['offers']['price']);
+        $this->assertSame('IRR', $product['offers']['priceCurrency']);
+        $this->assertSame('https://schema.org/OutOfStock', $product['offers']['availability']);
+        $this->assertCount(4, collect($schema)->firstWhere('@type', 'BreadcrumbList')['itemListElement']);
+    }
+
+    public function test_listing_pagination_has_its_own_canonical_and_filters_are_noindex(): void
+    {
+        for ($i = 0; $i < 24; $i++) {
+            ProductVariation::create($this->variation->only(['product_id', 'value', 'weight', 'price', 'sale_price', 'quantity', 'is_active']));
+        }
+
+        $this->get(route('products.showAll', ['page' => 2, 'utm_source' => 'test']))
+            ->assertOk()
+            ->assertSee('rel="canonical" href="'.rtrim(config('app.url'), '/').route('products.showAll', [], false).'?page=2"', false);
+
+        foreach ([route('products.showAll', ['sort' => 'newest']), route('searchPage')] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('name="robots" content="noindex, follow"', false)
+                ->assertDontSee('rel="canonical"', false);
+        }
+    }
+
+    public function test_article_schema_is_safely_encoded_and_available_on_partial_inertia_requests(): void
+    {
+        $blog = Blog::create([
+            'user_id' => $this->buyer->id,
+            'title' => 'Article </script> & subject',
+            'slug' => 'article',
+            'icon' => '/images/default/default.jpg',
+            'description' => '<p>First sentence.</p><p>Second sentence.</p>',
+            'status' => true,
+        ]);
+        $url = route('blogs.show', ['id' => $blog->id, 'slug' => 'article']);
+        $response = $this->get($url)->assertOk()
+            ->assertSee('name="description" content="First sentence. Second sentence."', false);
+        $article = collect($this->schema($response->getContent()))->firstWhere('@type', 'BlogPosting');
+        $this->assertSame($blog->title, $article['headline']);
+        $this->assertSame($this->buyer->name, $article['author']['name']);
+
+        $this->get($url, [
+            'X-Inertia' => 'true',
+            'X-Inertia-Partial-Component' => 'BlogShow',
+            'X-Inertia-Partial-Data' => 'blog',
+            'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
+        ])->assertOk()->assertJsonFragment(['og:type' => 'article']);
+    }
+
+    private function schema(string $html): array
+    {
+        $this->assertSame(1, preg_match('~<script data-storefront-seo type="application/ld\+json">(.*?)</script>~s', $html, $matches));
+
+        return json_decode($matches[1], true, flags: JSON_THROW_ON_ERROR)['@graph'];
+    }
+}

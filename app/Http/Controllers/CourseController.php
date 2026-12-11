@@ -7,6 +7,7 @@ use App\Http\Requests\Course\AddMediaToCourseRequest;
 use App\Http\Resources\Admin\Courses\CourseResource;
 use App\Models\Course;
 use App\Services\CourseService;
+use App\Support\StorefrontSeo;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,7 +49,13 @@ class CourseController extends Controller
             abort(404);
         }
 
-        return Inertia::render('CourseShow', ['course' => CourseResource::make($course)]);
+        return Inertia::render('CourseShow', [
+            'course' => CourseResource::make($course),
+            'seo' => StorefrontSeo::page($course->title,
+                StorefrontSeo::text($course->content) ?: "دورهٔ آموزشی {$course->title} در جوانه سبز.",
+                StorefrontSeo::url('courses.show', ['id' => $id]), StorefrontSeo::image($course->avatar),
+                array_filter(['@type' => 'Course', 'keywords' => $course->subject])),
+        ]);
     }
 
     public function publicPages() {}
