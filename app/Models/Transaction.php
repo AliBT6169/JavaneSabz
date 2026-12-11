@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,12 @@ class Transaction extends Model
         'resolved_at', 'resolved_by', 'resolution', 'resolution_reference',
         'created_at',
     ];
+
+    public function scopeAwaitingZibalConfirmation(Builder $query): Builder
+    {
+        return $query->where('gateway_name', 'zibal')->where('status', 1)
+            ->whereNotNull('track_id')->whereNull('verified_at')->whereNull('resolved_at');
+    }
 
     public function user(): BelongsTo
     {

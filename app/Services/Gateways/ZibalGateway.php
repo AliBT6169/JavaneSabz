@@ -8,12 +8,34 @@ use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 class ZibalGateway
 {
+    public static function trackIdAsInteger(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (! is_string($value) || ! ctype_digit($value)) {
+            return null;
+        }
+
+        $trackId = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $trackId === false ? null : $trackId;
+    }
+
     public function call(string $operation, array $data): array
     {
         $merchant = config('services.zibal.merchant');
         if (! $merchant) {
             Log::error('payment.configuration_missing');
             throw new ServiceUnavailableHttpException(null, 'درگاه پرداخت تنظیم نشده است.');
+        }
+        if (in_array($operation, ['verify', 'inquiry'], true)) {
+            $trackId = self::trackIdAsInteger($data['trackId'] ?? null);
+            if ($trackId === null) {
+                Log::warning('payment.invalid_gateway_track', ['operation' => $operation]);
+                throw new ServiceUnavailableHttpException(null, 'شناسه پرداخت درگاه معتبر نیست.');
+            }
+            $data['trackId'] = $trackId;
         }
         try {
             $response = Http::acceptJson()->connectTimeout(5)->timeout(config('services.zibal.timeout'))

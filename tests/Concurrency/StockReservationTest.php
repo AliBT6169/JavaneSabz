@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\BuyCart\BuyCart;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 use Tests\Concerns\CommerceFixtures;
 use Tests\TestCase;
@@ -66,7 +67,16 @@ class StockReservationTest extends TestCase
         }
     }
 
-    public function test_parallel_callbacks_increment_sales_and_buyer_count_once(): void
+    public static function concurrentPaymentPaths(): array
+    {
+        return [
+            'two callbacks' => ['verify'],
+            'callback and scheduled reconciliation' => ['reconcile'],
+        ];
+    }
+
+    #[DataProvider('concurrentPaymentPaths')]
+    public function test_parallel_payment_processing_increments_sales_and_buyer_count_once(string $secondPath): void
     {
         $order = $this->order();
         $tx = $this->initiation($order);
@@ -77,8 +87,8 @@ class StockReservationTest extends TestCase
         }
         $workers = [];
         try {
-            for ($i = 0; $i < 2; $i++) {
-                $process = new Process([PHP_BINARY, base_path('tests/Concurrency/worker.php'), (string) $tx->id, $barrier, 'verify'], base_path(), $env, timeout: 20);
+            foreach (['verify', $secondPath] as $path) {
+                $process = new Process([PHP_BINARY, base_path('tests/Concurrency/worker.php'), (string) $tx->id, $barrier, $path], base_path(), $env, timeout: 20);
                 $process->start();
                 $workers[] = $process;
             }

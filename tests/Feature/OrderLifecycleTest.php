@@ -109,7 +109,10 @@ class OrderLifecycleTest extends TestCase
         $this->getJson(route('pay.ZibalCallBack', ['trackId' => '999']))->assertNotFound();
         $order = $this->order();
         $tx = $this->initiation($order);
-        Http::fake(['*/v1/verify' => Http::response(['result' => 202])]);
+        Http::fake([
+            '*/v1/verify' => Http::response(['result' => 202]),
+            '*/v1/inquiry' => Http::response(['result' => 100, 'status' => 3, 'amount' => $tx->amount_rial, 'orderId' => (string) $order->id]),
+        ]);
         $this->get(route('pay.ZibalCallBack', ['trackId' => '12345']))->assertOk();
         $this->assertEquals(0, $tx->fresh()->status);
         $this->assertEquals(0, $order->fresh()->payment_status);

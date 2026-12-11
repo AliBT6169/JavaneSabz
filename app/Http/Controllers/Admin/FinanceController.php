@@ -16,6 +16,8 @@ class FinanceController extends Controller
         return Inertia::render('Admin/pages/Finance', [
             'refunds' => Order::whereNotNull('refund_requested_at')->whereNull('refund_completed_at')->latest()->paginate(20, ['id', 'code', 'refund_amount', 'refund_requested_at'], 'refund_page'),
             'attempts' => Transaction::whereNull('resolved_at')->where(fn ($q) => $q->where('status', 3)->orWhere(fn ($q) => $q->where('status', 1)->whereNull('track_id')))->latest()->paginate(20, ['id', 'order_id', 'status', 'amount_rial', 'created_at'], 'attempt_page'),
+            'pendingZibal' => Transaction::awaitingZibalConfirmation()->where('created_at', '<=', now()->subMinutes(5))
+                ->oldest()->orderBy('id')->paginate(20, ['id', 'order_id', 'track_id', 'created_at'], 'zibal_page'),
         ]);
     }
 

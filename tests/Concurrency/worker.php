@@ -20,11 +20,17 @@ while (! is_file($argv[2])) {
     usleep(10000);
 }
 try {
-    if (($argv[3] ?? 'checkout') === 'verify') {
+    $path = $argv[3] ?? 'checkout';
+    if (in_array($path, ['verify', 'reconcile'], true)) {
         $tx = App\Models\Transaction::findOrFail((int) $argv[1]);
         config(['services.zibal.merchant' => 'fake-merchant']);
-        Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::response(['result' => 100, 'amount' => $tx->amount_rial, 'orderId' => $tx->order_id])]);
-        app(App\Services\PaymentService::class)->verify($tx->track_id);
+        Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::response(['result' => 100, 'status' => 1, 'amount' => $tx->amount_rial, 'orderId' => $tx->order_id])]);
+        $payments = app(App\Services\PaymentService::class);
+        if ($path === 'reconcile') {
+            $payments->reconcile($tx);
+        } else {
+            $payments->verify($tx->track_id);
+        }
         exit(0);
     }
     app(App\Services\CheckoutService::class)->checkout(App\Models\User::findOrFail((int) $argv[1]));

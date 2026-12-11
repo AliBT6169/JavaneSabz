@@ -5,6 +5,7 @@ return [
         'merchant' => env('ZIBAL_MERCHANT'),
         'base_url' => env('ZIBAL_BASE_URL', 'https://gateway.zibal.ir'),
         'timeout' => (int) env('ZIBAL_TIMEOUT', 15),
+        'max_amount_rial' => env('ZIBAL_MAX_AMOUNT_RIAL'),
     ],
     'sms' => [
         'username' => env('SMS_USERNAME'),

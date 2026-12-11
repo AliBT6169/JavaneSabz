@@ -5,7 +5,7 @@ import axios from 'axios';
 import {useToast} from 'vue-toastification';
 import Layout from '@/Pages/Admin/Components/Layout.vue';
 import {errorMessage} from '@/Pages/Components/Helper/requestError.js';
-defineProps({refunds: Object, attempts: Object});
+defineProps({refunds: Object, attempts: Object, pendingZibal: Object});
 const forms = reactive({});
 function form(key) { return forms[key] ||= {reference: '', confirmed: false, busy: false}; }
 async function submit(kind, record) {
@@ -48,6 +48,16 @@ async function submit(kind, record) {
                     <button :disabled="form(`attempt-${item.id}`).busy" class="px-4 py-2 bg-green-700 text-white rounded">ثبت نتیجه رسیدگی</button>
                 </form>
                 <nav class="flex gap-5"><Link v-if="attempts.prev_page_url" :href="attempts.prev_page_url">قبلی</Link><Link v-if="attempts.next_page_url" :href="attempts.next_page_url">بعدی</Link></nav>
+            </section>
+            <section v-if="pendingZibal.data.length" class="space-y-4">
+                <h2 class="font-bold">پرداخت‌های معلق زیبال</h2>
+                <p>سامانه وضعیت این پرداخت‌ها را دوباره از زیبال استعلام می‌کند. برای پیگیری در پنل زیبال از شناسه پیگیری استفاده کنید.</p>
+                <ul class="space-y-2">
+                    <li v-for="item in pendingZibal.data" :key="item.id">
+                        تراکنش {{ item.id }} — سفارش {{ item.order_id }} — شناسه پیگیری زیبال <bdi>{{ item.track_id }}</bdi>
+                    </li>
+                </ul>
+                <nav class="flex gap-5"><Link v-if="pendingZibal.prev_page_url" :href="pendingZibal.prev_page_url">قبلی</Link><Link v-if="pendingZibal.next_page_url" :href="pendingZibal.next_page_url">بعدی</Link></nav>
             </section>
         </main>
     </Layout>
