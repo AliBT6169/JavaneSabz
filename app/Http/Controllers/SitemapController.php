@@ -34,15 +34,17 @@ final class SitemapController extends Controller
     {
         $urls = [StorefrontSeo::url('seo.sitemap.section', ['section' => 'pages', 'page' => 1])];
         $size = self::PAGE_SIZE;
-        // Remove the remainder before dividing so MySQL and SQLite return the same ID buckets.
-        $bucket = "((id - 1) - ((id - 1) % {$size})) / {$size}";
+        $bucketStart = "(id - 1) - ((id - 1) % {$size})";
         foreach (array_keys(self::SECTION_ROUTES) as $section) {
             $buckets = $this->query($section)->toBase()
-                ->selectRaw("{$bucket} as bucket")
-                ->distinct()->orderBy('bucket')->pluck('bucket');
+                ->select([])->selectRaw("{$bucketStart} as bucket_start")
+                ->distinct()->orderBy('bucket_start')->pluck('bucket_start');
 
-            foreach ($buckets as $number) {
-                $urls[] = StorefrontSeo::url('seo.sitemap.section', ['section' => $section, 'page' => (int) $number + 1]);
+            foreach ($buckets as $start) {
+                $urls[] = StorefrontSeo::url('seo.sitemap.section', [
+                    'section' => $section,
+                    'page' => intdiv((int) $start, $size) + 1,
+                ]);
             }
         }
 

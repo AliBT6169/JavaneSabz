@@ -72,14 +72,17 @@ class StorefrontSitemapTest extends TestCase
 
     public function test_sitemap_shards_keep_stable_id_ranges_and_skip_empty_pages(): void
     {
-        $variation = ProductVariation::create(['id' => 10001] + $this->variation->only([
+        $productFields = $this->variation->only([
             'product_id', 'value', 'weight', 'price', 'sale_price', 'quantity', 'is_active',
-        ]));
+        ]);
+        ProductVariation::create(['id' => 5000] + $productFields);
+        $variation = ProductVariation::create(['id' => 10001] + $productFields);
 
         $index = $this->locations('/sitemap.xml', 'sitemapindex');
-        $this->assertContains(self::ORIGIN.'/sitemap-products-1.xml', $index);
-        $this->assertNotContains(self::ORIGIN.'/sitemap-products-2.xml', $index);
-        $this->assertContains(self::ORIGIN.'/sitemap-products-3.xml', $index);
+        $this->assertSame(
+            [self::ORIGIN.'/sitemap-products-1.xml', self::ORIGIN.'/sitemap-products-3.xml'],
+            array_values(array_filter($index, fn (string $url) => str_contains($url, '/sitemap-products-'))),
+        );
         $this->assertSame([self::ORIGIN.'/محصولات/'.$variation->id.'-seed'], $this->locations('/sitemap-products-3.xml'));
         $this->get(self::ORIGIN.'/sitemap-products-2.xml')->assertNotFound();
         $this->get(self::ORIGIN.'/sitemap-products-0.xml')->assertNotFound();
