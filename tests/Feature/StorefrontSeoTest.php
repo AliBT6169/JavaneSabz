@@ -12,6 +12,22 @@ class StorefrontSeoTest extends TestCase
 {
     use CommerceFixtures, DatabaseMigrations;
 
+    public function test_public_storefront_metadata_uses_https_even_with_a_stale_app_url(): void
+    {
+        config(['app.url' => 'http://localhost', 'inertia.ssr.enabled' => false]);
+        $host = 'https://javane-sabz-shop.ir';
+        $path = route('ProductShow', ['id' => $this->variation->id, 'slug' => 'seed'], false);
+
+        $response = $this->get($host.$path)
+            ->assertOk()
+            ->assertSee('rel="canonical" href="'.$host.$path.'"', false)
+            ->assertSee('property="og:url" content="'.$host.$path.'"', false);
+
+        $graph = collect($this->schema($response->getContent()));
+        $this->assertSame($host.$path, $graph->firstWhere('@type', 'Product')['offers']['url']);
+        $this->assertSame($host.'/images/default/logo.png', $graph->firstWhere('@type', 'Organization')['logo']);
+    }
+
     public function test_product_metadata_is_in_the_initial_html_for_the_selected_variation(): void
     {
         config(['app.url' => 'https://shop.example', 'inertia.ssr.enabled' => false]);

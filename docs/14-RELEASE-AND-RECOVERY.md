@@ -19,6 +19,14 @@
 - worker و cron scheduler راه‌اندازی شوند؛ queue:retry روی SMS مبهم نباید بی‌بررسی اجرا شود. `schedule:run` باید هر دقیقه فعال باشد تا رزرو موجودی آزاد شود.
 - smoke مسیرهای خانه، محصول، ورود، پنل، quote و پیگیری مالی؛ سپس `/up` و `ops:health`. `/up` سلامت پرداخت یا صحت مالی را ثابت نمی‌کند.
 
+## دامنهٔ اصلی فروشگاه
+
+در تنظیمات محیط تولید `APP_URL=https://javane-sabz-shop.ir` را ثبت کنید و از ریشهٔ همان نسخه `php artisan config:cache` را اجرا کنید. در صورت وجود کش CDN برای HTML، پاسخ‌های قدیمی را پاک کنید.
+
+ریدایرکت را در لایه‌ای تنظیم کنید که HTTP و HTTPS عمومی را دریافت می‌کند. نمونهٔ [Nginx](../deploy/nginx.conf.example) را با مسیر واقعی گواهی و برنامه تطبیق دهید و پیش از بازخوانی با `nginx -t` اعتبارسنجی کنید. برای Apache یا LiteSpeed که TLS را مستقیم دریافت می‌کند، [قواعد نمونه](../deploy/apache-canonical-rewrite.conf.example) را بالای rewriteهای پیش‌فرض Laravel قرار دهید. اگر CDN یا reverse proxy، TLS را خاتمه می‌دهد، ریدایرکت HTTPS را همان‌جا تعریف کنید تا درخواست HTTPS در مسیر HTTP داخلی دچار حلقه نشود. گواهی باید هر دو نام دامنه را پوشش دهد.
+
+یک مسیر عمومی فارسی با query را با هر چهار ترکیب HTTP/HTTPS و با/بدون www بررسی کنید. سه نسخهٔ جایگزین باید مستقیم با `301` به همان مسیر و query روی HTTPS بدون www برسند. نسخهٔ نهایی باید `200` بدهد و canonical، `og:url` و آدرس‌های JSON-LD در HTML خام از دامنهٔ اصلی استفاده کنند.
+
 ## Inertia SSR با Supervisor
 
 در ریشهٔ release جدید، با Node 22 و پس از نصب وابستگی‌های Composer، `npm ci` و `npm run build` را اجرا کنید. بیلد، فایل‌های مرورگر را در `public/build` و ورودی Node را در `bootstrap/inertia-ssr/ssr.js` می‌سازد. `node_modules` نصب‌شده برای اجرای SSR هم لازم است. هر دو خروجی و وابستگی‌ها باید متعلق به همان release باشند.

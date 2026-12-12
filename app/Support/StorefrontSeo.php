@@ -9,9 +9,22 @@ use Inertia\Inertia;
 
 final class StorefrontSeo
 {
+    private static function origin(): string
+    {
+        $publicUrl = config('app.public_storefront_url');
+        $publicHost = parse_url($publicUrl, PHP_URL_HOST);
+
+        // The known public storefront must keep its canonical origin even with stale APP_URL.
+        if (in_array(request()->getHost(), [$publicHost, 'www.'.$publicHost], true)) {
+            return $publicUrl;
+        }
+
+        return rtrim(config('app.url'), '/');
+    }
+
     public static function url(string $route, array $parameters = []): string
     {
-        return rtrim(config('app.url'), '/').route($route, $parameters, false);
+        return self::origin().route($route, $parameters, false);
     }
 
     public static function text(?string $value, int $length = 160): string
@@ -37,7 +50,7 @@ final class StorefrontSeo
             return null;
         }
 
-        return rtrim(config('app.url'), '/').'/'.ltrim($path, '/');
+        return self::origin().'/'.ltrim($path, '/');
     }
 
     public static function listing(

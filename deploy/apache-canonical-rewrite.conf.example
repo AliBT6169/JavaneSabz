@@ -1,0 +1,10 @@
+# For Apache/LiteSpeed serving public TLS directly. Add before Laravel's
+# trailing-slash and front-controller rewrites in the production document root.
+# If a proxy terminates public TLS, apply these redirects at that proxy instead.
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.javane-sabz-shop\.ir(?::\d+)?$ [NC,OR]
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} ^(?:www\.)?javane-sabz-shop\.ir(?::\d+)?$ [NC]
+# Read the raw path to preserve percent-encoded Persian slugs.
+RewriteCond %{THE_REQUEST} "\s(/[^?\s]*)[?\s]"
+RewriteRule ^ https://javane-sabz-shop.ir%1 [R=301,L,NE]

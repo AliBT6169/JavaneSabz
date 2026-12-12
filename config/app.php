@@ -56,6 +56,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'public_storefront_url' => 'https://javane-sabz-shop.ir',
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
