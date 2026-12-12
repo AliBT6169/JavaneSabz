@@ -10,11 +10,20 @@ use App\Http\Controllers\IndexController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SitemapController;
 use App\Models\AboutUsSetting;
 use App\Models\Setting;
 use App\Support\StorefrontSeo;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+
+Route::controller(SitemapController::class)->withoutMiddleware('web')->group(function () {
+    Route::get('/robots.txt', 'robots')->name('seo.robots');
+    Route::get('/sitemap.xml', 'index')->name('seo.sitemap');
+    Route::get('/sitemap-{section}-{page}.xml', 'show')
+        ->where('page', '[1-9][0-9]{0,14}')
+        ->name('seo.sitemap.section');
+});
 
 Route::controller(IndexController::class)->group(function () {
     Route::get('/', 'index')->name('index');

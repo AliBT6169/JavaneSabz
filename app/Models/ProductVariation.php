@@ -20,10 +20,19 @@ class ProductVariation extends Model
 
     public function scopeStorefront(\Illuminate\Database\Eloquent\Builder $query)
     {
-        return $query->where('is_active', true)->whereHas('product', fn ($q) => $q->whereNull('products.deleted_at')->where('is_active', true)->whereHas('brand', fn ($b) => $b->where('is_active', true))->whereHas('category', fn ($c) => $c->where('is_active', true)))
+        return $query->visibleInStorefront()
             ->with('product.brand', 'product.category', 'gallery')
             ->withAvg('rates', 'rate')
             ->withExists(['wish_lists as liked_by_current_user' => fn ($q) => $q->where('user_id', auth()->id() ?? 0)]);
+    }
+
+    public function scopeVisibleInStorefront(\Illuminate\Database\Eloquent\Builder $query)
+    {
+        return $query->where('is_active', true)->whereHas('product', fn ($product) => $product
+            ->whereNull('products.deleted_at')
+            ->where('is_active', true)
+            ->whereHas('brand', fn ($brand) => $brand->where('is_active', true))
+            ->whereHas('category', fn ($category) => $category->where('is_active', true)));
     }
 
     protected $fillable = [
