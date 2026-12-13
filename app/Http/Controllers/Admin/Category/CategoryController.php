@@ -38,6 +38,7 @@ class CategoryController extends Controller
             'description' => $request->description,
             'icon' => $URL,
             'is_active' => $request->is_active,
+            'index_without_products' => $request->boolean('index_without_products'),
         ]);
 
         return response()->json(['message' => 'success'], 200);
@@ -78,6 +79,7 @@ class CategoryController extends Controller
             'icon' => $URL,
             'description' => $request->description,
             'is_active' => $request->is_active,
+            'index_without_products' => $request->boolean('index_without_products', $categories->index_without_products),
         ]);
 
         return response()->json(['message' => 'success'], 200);

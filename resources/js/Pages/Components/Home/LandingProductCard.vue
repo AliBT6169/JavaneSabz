@@ -14,6 +14,7 @@ defineEmits(['toggle-favorite']);
 const auth = useAuthStore();
 const cartBusy = computed(() => Boolean(auth.cartBusy[`add-${props.product.id}`]));
 const available = computed(() => Number(props.product.quantity) > 0);
+const imageAlt = computed(() => props.product.image ? [props.product.name, props.product.value].filter(Boolean).join('، ') : '');
 const price = new Intl.NumberFormat('fa-IR');
 </script>
 
@@ -21,7 +22,7 @@ const price = new Intl.NumberFormat('fa-IR');
     <article class="landing-product">
         <div class="product-media">
             <Link :href="route('ProductShow', {id: product.id, slug: product.slug})" tabindex="-1" aria-hidden="true">
-                <img :src="product.image || '/images/default/product.png'" alt="" width="360" height="270" loading="lazy">
+                <img :src="product.image || '/images/default/product.png'" :alt="imageAlt" width="360" height="270" loading="lazy">
             </Link>
             <span v-if="product.off_sale > 0" class="discount">{{ price.format(product.off_sale) }}٪ تخفیف</span>
             <button type="button" class="favorite" :aria-pressed="liked"

@@ -22,7 +22,8 @@ const form = ref({
     id: props.categoryData.data.id,
     name: props.categoryData.data.name,
     description: props.categoryData.data.description,
-    is_active: props.categoryData.data.is_active
+    is_active: props.categoryData.data.is_active,
+    index_without_products: props.categoryData.data.index_without_products ? 1 : 0,
 });
 
 const sendData = async () => {
@@ -72,6 +73,10 @@ const sendData = async () => {
                     <admin-active-de-active-input v-model="form.is_active"/>
                 </div>
                 <AdminTextArea v-model="form.description"/>
+                <label class="flex items-center gap-2">
+                    <input type="checkbox" v-model="form.index_without_products" :true-value="1" :false-value="0">
+                    ایندکس دستهٔ بدون محصول در صورت داشتن محتوای مستقل
+                </label>
                 <div class="space-y-2 md:space-y-0 md:flex md:gap-4 md:justify-end">
                     <admin-button type="submit" text="ثبت"/>
                     <Link class="block" :href="route('admin.categories.index')">

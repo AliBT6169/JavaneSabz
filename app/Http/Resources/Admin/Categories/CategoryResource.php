@@ -20,6 +20,7 @@ class CategoryResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'is_active' => $this->is_active,
+            'index_without_products' => $this->index_without_products,
             'productsQuantity' => $this->products->count(),
             'icon' => $this->icon,
         ];

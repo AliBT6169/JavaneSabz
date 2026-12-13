@@ -34,12 +34,23 @@ class StorefrontSitemapTest extends TestCase
         $this->assertContains($attributes, $this->locations('/sitemap.xml', 'sitemapindex'));
 
         foreach ([
-            'categories' => ['/دسته-بندی/', $category->id, 'کود-جدید'],
             'brands' => ['/برند/', $brand->id, 'برند-جدید'],
             'attributes' => ['/مجموعه/', $attribute->id, 'محصولات-تازه'],
         ] as $section => [$prefix, $id, $slug]) {
             $this->assertContains(self::ORIGIN.$prefix.$id.'-'.$slug, $this->locations("/sitemap-{$section}-1.xml"));
         }
+
+        $categoryPath = '/دسته-بندی/'.$category->id.'-کود-جدید';
+        $this->assertNotContains(self::ORIGIN.$categoryPath, $this->locations('/sitemap-categories-1.xml'));
+        $this->get(self::ORIGIN.$categoryPath)->assertOk()->assertSee('content="noindex, follow"', false);
+
+        $category->update(['index_without_products' => true, 'description' => 'راهنمای مستقل انتخاب کود برای باغچه.']);
+        $this->assertContains(self::ORIGIN.$categoryPath, $this->locations('/sitemap-categories-1.xml'));
+        $this->get(self::ORIGIN.$categoryPath)->assertOk()->assertSee('content="index, follow"', false);
+
+        $category->update(['index_without_products' => false]);
+        $this->variation->product->update(['category_id' => $category->id]);
+        $this->assertContains(self::ORIGIN.$categoryPath, $this->locations('/sitemap-categories-1.xml'));
 
         $this->variation->update(['quantity' => 0]);
         $this->assertSame([self::ORIGIN.'/محصولات/'.$this->variation->id.'-seed'], $this->locations('/sitemap-products-1.xml'));
@@ -61,10 +72,14 @@ class StorefrontSitemapTest extends TestCase
         ]);
         $path = '/sitemap-articles-1.xml';
         $this->get(self::ORIGIN.$path)->assertNotFound();
+        $this->assertNotContains(self::ORIGIN.'/وبلاگ', $this->locations('/sitemap-pages-1.xml'));
+        $this->get(self::ORIGIN.'/وبلاگ')->assertOk()->assertSee('content="noindex, follow"', false);
 
         $article->update(['status' => true]);
         $this->assertContains(self::ORIGIN.$path, $this->locations('/sitemap.xml', 'sitemapindex'));
         $this->assertSame([self::ORIGIN.'/وبلاگ/'.$article->id.'-راهنمای-خرید-کود'], $this->locations($path));
+        $this->assertContains(self::ORIGIN.'/وبلاگ', $this->locations('/sitemap-pages-1.xml'));
+        $this->get(self::ORIGIN.'/وبلاگ')->assertOk()->assertSee('content="index, follow"', false);
 
         $article->update(['status' => false]);
         $this->assertNotContains(self::ORIGIN.$path, $this->locations('/sitemap.xml', 'sitemapindex'));

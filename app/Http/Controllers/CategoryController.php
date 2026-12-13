@@ -28,14 +28,18 @@ class CategoryController extends Controller
         $products = $catalog->query()->whereHas('product', fn ($query) => $query->where('category_id', $id));
 
         $listing = $catalog->filteredListing($products, $request->query('filter'), $request->query('sort'));
+        $paginator = $listing['products']->resource;
+        $indexable = $paginator->total() > 0
+            || ($category->index_without_products && Category::indexableInStorefront()->whereKey($id)->exists());
 
         return Inertia::render('CategoryProducts', [
             'category' => ['slug' => $canonicalSlug] + $category->only(['id', 'name', 'description', 'icon']),
             ...$listing,
             'seo' => StorefrontSeo::listing($category->name, StorefrontSeo::text($category->description) ?: "محصولات دستهٔ {$category->name} را در فروشگاه جوانه سبز مشاهده و مقایسه کنید.",
                 StorefrontSeo::url('categories.products.show', ['id' => $id, 'slug' => $canonicalSlug]),
-                $listing['products']->resource, StorefrontSeo::image($category->icon), $listing['filter'], $listing['sort'],
-                [['محصولات', StorefrontSeo::url('products.showAll')]]),
+                $paginator, StorefrontSeo::image($category->icon), $listing['filter'], $listing['sort'],
+                [['محصولات', StorefrontSeo::url('products.showAll')]],
+                indexable: $indexable),
         ]);
     }
 }

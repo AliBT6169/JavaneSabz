@@ -9,10 +9,10 @@ const appName = import.meta.env.VITE_APP_NAME || 'جوانه سبز';
 
 export const resolve = name => resolvePageComponent(`./Pages/${name}.vue`, pages);
 export function title(pageTitle) {
-    const seoTitle = usePage().props?.seo?.title;
-    if (seoTitle) {
-        const escaped = seoTitle.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-        return `${escaped} - ${appName}`;
+    const seo = usePage().props?.seo;
+    if (seo?.title) {
+        const fullTitle = seo.fullTitle ?? `${seo.title} - ${appName}`;
+        return fullTitle.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
     }
     return pageTitle ? `${pageTitle} - ${appName}` : appName;
 }

@@ -41,7 +41,8 @@ Route::get('/درباره-جوانه-سبز', function () {
 
     return Inertia::render('About-Us', [
         'info' => $info,
-        'seo' => StorefrontSeo::page('دربارهٔ '.($info?->store_name ?: config('app.name')),
+        'storeName' => StorefrontSeo::siteName(),
+        'seo' => StorefrontSeo::page('دربارهٔ فروشگاه',
             StorefrontSeo::text($story) ?: 'معرفی فروشگاه جوانه سبز و راه‌های ارتباط با فروشگاه.',
             StorefrontSeo::url('about-us'), StorefrontSeo::image($info?->store_image ?: '/images/farm.jpg'), ['@type' => 'AboutPage']),
     ]);

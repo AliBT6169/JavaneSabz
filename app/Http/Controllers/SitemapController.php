@@ -28,7 +28,7 @@ final class SitemapController extends Controller
         'courses' => 'courses.show',
     ];
 
-    private const PAGE_ROUTES = ['index', 'products.showAll', 'blogs', 'about-us', 'privacy-policy', 'terms-conditions'];
+    private const PAGE_ROUTES = ['index', 'products.showAll', 'about-us', 'privacy-policy', 'terms-conditions'];
 
     public function index(): Response
     {
@@ -56,7 +56,12 @@ final class SitemapController extends Controller
         if ($section === 'pages') {
             abort_unless($page === 1, 404);
 
-            return $this->xml('urlset', 'url', array_map(StorefrontSeo::url(...), self::PAGE_ROUTES));
+            $routes = self::PAGE_ROUTES;
+            if (Blog::published()->exists()) {
+                $routes[] = 'blogs';
+            }
+
+            return $this->xml('urlset', 'url', array_map(StorefrontSeo::url(...), $routes));
         }
 
         abort_unless(isset(self::SECTION_ROUTES[$section]), 404);
@@ -101,9 +106,9 @@ final class SitemapController extends Controller
             'products' => ProductVariation::visibleInStorefront()
                 ->select(['id', 'product_id'])->with('product:id,name,slug'),
             'brands' => Brand::where('is_active', true)->select(['id', 'name', 'slug']),
-            'categories' => Category::where('is_active', true)->select(['id', 'name', 'slug']),
+            'categories' => Category::indexableInStorefront()->select(['id', 'name', 'slug']),
             'attributes' => Attribute::where('is_active', true)->select(['id', 'name', 'slug']),
-            'articles' => Blog::where('status', 1)->select(['id', 'title', 'slug']),
+            'articles' => Blog::published()->select(['id', 'title', 'slug']),
             'courses' => Course::select('id'),
         };
     }

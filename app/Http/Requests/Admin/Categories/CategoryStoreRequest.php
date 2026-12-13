@@ -26,6 +26,7 @@ class CategoryStoreRequest extends FormRequest
             'image' => 'required|image|max:2048',
             'description' => 'required|string|max:500',
             'is_active' => 'required|boolean',
+            'index_without_products' => 'sometimes|boolean',
         ];
     }
 }

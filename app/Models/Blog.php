@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Blog extends Model
 {
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', 1);
+    }
+
     protected $casts = ['description' => \App\Casts\SafeHtml::class];
 
     protected $fillable = [

@@ -33,8 +33,14 @@ class ProductController extends Controller
         $category = $model->category;
         $categorySlug = StorefrontSlug::from($category->slug, $category->name);
         $url = StorefrontSeo::url('ProductShow', ['id' => $id, 'slug' => $canonicalSlug]);
-        $name = trim($model->name.' '.$product->value);
-        $description = StorefrontSeo::text($model->description) ?: "مشخصات، قیمت و موجودی {$name} از برند {$model->brand->name} در فروشگاه جوانه سبز.";
+        $size = trim($product->value ?? '');
+        $name = trim($model->name.' '.$size);
+        $summary = StorefrontSeo::text($model->description);
+        $description = $summary
+            ? ($size !== '' ? $name.' | '.$summary : $summary)
+            : "مشخصات، قیمت و موجودی {$name} از برند {$model->brand->name} در فروشگاه جوانه سبز.";
+        $variants = $model->product_variations()->where('is_active', true)
+            ->orderBy('id')->get(['id', 'value', 'quantity']);
         $images = ($product->gallery->isNotEmpty() ? $product->gallery->pluck('media')->all() : [$model->primary_image]);
         $images = array_values(array_unique(array_filter(array_map(StorefrontSeo::image(...), $images))));
         $schema = array_filter([
@@ -44,7 +50,32 @@ class ProductController extends Controller
             'image' => $images,
             'sku' => $product->sku,
             'brand' => ['@type' => 'Brand', 'name' => $model->brand->name],
+            'size' => $size,
         ]);
+        $variantSizes = $variants->filter(fn ($variant) => trim($variant->value ?? '') !== '');
+        $relatedEntities = [];
+        if ($size !== '' && $variantSizes->map(fn ($variant) => trim($variant->value))->uniqueStrict()->count() > 1) {
+            $groupId = 'product-'.$model->id;
+            $groupUrl = StorefrontSeo::url('index').'#'.$groupId;
+            $schema['@id'] = $url.'#product';
+            $schema['sku'] = $product->sku ?: 'variation-'.$product->id;
+            $schema['isVariantOf'] = ['@id' => $groupUrl];
+            $relatedEntities[] = [
+                '@type' => 'ProductGroup',
+                '@id' => $groupUrl,
+                'name' => $model->name,
+                'brand' => $schema['brand'],
+                'productGroupID' => $groupId,
+                'variesBy' => ['https://schema.org/size'],
+                'hasVariant' => [
+                    ['@id' => $schema['@id']],
+                    ...$variantSizes->reject(fn ($variant) => $variant->id === $product->id)
+                        ->map(fn ($variant) => ['url' => StorefrontSeo::url('ProductShow', [
+                            'id' => $variant->id, 'slug' => $canonicalSlug,
+                        ])])->values()->all(),
+                ],
+            ];
+        }
         if ($product->sale_price !== null && $product->sale_price >= 0) {
             $schema['offers'] = [
                 '@type' => 'Offer',
@@ -59,12 +90,12 @@ class ProductController extends Controller
             'seo' => StorefrontSeo::page($name, $description, $url, $images[0] ?? null, $schema, [
                 ['محصولات', StorefrontSeo::url('products.showAll')],
                 [$category->name, StorefrontSeo::url('categories.products.show', ['id' => $category->id, 'slug' => $categorySlug])],
-            ]),
+            ], relatedEntities: $relatedEntities),
             'productData' => ProductResource::make($product),
+            'productTitle' => $name,
             'productSlug' => $canonicalSlug,
             'categorySlug' => $categorySlug,
-            'variants' => $product->product->product_variations()->where('is_active', true)
-                ->orderBy('id')->get(['id', 'value', 'quantity']),
+            'variants' => $variants,
         ]);
     }
 

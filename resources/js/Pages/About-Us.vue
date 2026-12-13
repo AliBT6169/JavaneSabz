@@ -6,10 +6,12 @@ import SvgComponent from "@/Pages/Components/svg-component.vue";
 import {connectUsModalVisibility} from "@/Pages/Components/Helper/Helper.js";
 import {mapSearchUrl, socialLinks} from "@/Pages/Components/Helper/storefrontContact.js";
 
-const props = defineProps({info: {type: Object, default: null}});
+const props = defineProps({
+    info: {type: Object, default: null},
+    storeName: {type: String, required: true},
+});
 const page = usePage();
 const settings = computed(() => page.props.site?.settings?.data ?? {});
-const storeName = computed(() => props.info?.store_name?.trim() || 'جوانه سبز');
 const story = computed(() => {
     const description = props.info?.description?.trim();
     // Older default seeds shipped a placeholder instead of an introduction.

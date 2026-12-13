@@ -18,7 +18,8 @@ const loading = ref(false);
 const form = ref({
     name: '',
     description: '',
-    is_active: 1
+    is_active: 1,
+    index_without_products: 0,
 });
 
 const sendData = async () => {
@@ -64,6 +65,10 @@ const sendData = async () => {
                 </div>
                 <div class="space-y-2">
                     <AdminTextArea v-model="form.description"/>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" v-model="form.index_without_products" :true-value="1" :false-value="0">
+                        ایندکس دستهٔ بدون محصول در صورت داشتن محتوای مستقل
+                    </label>
                 </div>
                 <div class="space-y-2 md:space-y-0 md:flex md:gap-4 md:justify-end">
                     <admin-button type="submit" text="ثبت"/>

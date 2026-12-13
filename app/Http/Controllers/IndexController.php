@@ -115,18 +115,18 @@ class IndexController extends Controller
 
     public function blogs()
     {
-        $blogs = IndexBlogResource::collection(Blog::where('status', 1)->latest()->paginate(20));
+        $blogs = IndexBlogResource::collection(Blog::published()->latest()->orderByDesc('id')->paginate(20));
 
         return Inertia::render('Blogs', [
             'blogs' => $blogs,
             'seo' => StorefrontSeo::listing('وبلاگ کشاورزی', 'مقاله‌ها و مطالب آموزشی کشاورزی در وبلاگ جوانه سبز.',
-                StorefrontSeo::url('blogs'), $blogs->resource),
+                StorefrontSeo::url('blogs'), $blogs->resource, indexable: $blogs->resource->total() > 0),
         ]);
     }
 
     public function blogShow(Request $request, int $id, string $slug)
     {
-        $blog = Blog::where('status', 1)->findOrFail($id);
+        $blog = Blog::published()->findOrFail($id);
         $canonicalSlug = StorefrontSlug::from($blog->slug, $blog->title);
         if ($canonicalSlug !== $slug) {
             return to_route('blogs.show', ['id' => $id, 'slug' => $canonicalSlug] + $request->query(), 301);

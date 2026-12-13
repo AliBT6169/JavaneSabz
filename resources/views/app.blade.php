@@ -11,7 +11,7 @@
     @inertiaHead
     @php($seo = $page['props']['seo'] ?? [])
     @if (empty($__inertiaSsrResponse))
-        <title inertia>{{ isset($seo['title']) ? $seo['title'].' - '.config('app.name') : config('app.name') }}</title>
+        <title inertia>{{ $seo['fullTitle'] ?? config('app.name') }}</title>
     @endif
     @foreach ($seo['meta'] ?? ['robots' => 'noindex, follow'] as $name => $content)
         <meta data-storefront-seo name="{{ $name }}" content="{{ $content }}">

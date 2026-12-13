@@ -7,7 +7,7 @@ defineProps({
 
 <template>
     <IndexLyout>
-        <div class="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <main class="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8" aria-labelledby="article-title">
             <!-- Header Section with Overlay Image -->
             <div class="relative w-full h-[400px] rounded-3xl overflow-hidden shadow-2xl mb-10 group">
                 <img
@@ -17,7 +17,7 @@ defineProps({
                 >
                 <div class="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/40 to-transparent"></div>
                 <div class="absolute bottom-0 left-0 right-0 p-8 text-center sm:text-right">
-                    <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white drop-shadow-md leading-tight mb-4">
+                    <h1 id="article-title" class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white drop-shadow-md leading-tight mb-4">
                         {{ blog.data.title }}
                     </h1>
                     <div class="flex flex-wrap justify-center sm:justify-end items-center gap-4 text-gray-300 text-sm font-medium">
@@ -47,7 +47,7 @@ defineProps({
             <div class="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700 flex justify-center text-gray-500">
                 <p class="text-sm">پایان مقاله</p>
             </div>
-        </div>
+        </main>
     </IndexLyout>
 </template>
 

@@ -16,6 +16,7 @@ import {errorMessage} from "@/Pages/Components/Helper/requestError.js";
 
 const props = defineProps({
     productData: {type: Object, required: true},
+    productTitle: {type: String, required: true},
     productSlug: {type: String, required: true},
     categorySlug: {type: String, required: true},
     variants: {type: Array, required: true},
@@ -105,12 +106,12 @@ async function rate(value) {
                         <Carousel v-if="images.length > 1" v-model="activeImage" :items-to-show="1" dir="rtl"
                                   :wrap-around="false" :mouse-drag="true" :touch-drag="true" :transition="240">
                             <Slide v-for="(src, index) in images" :key="index">
-                                <img class="main-image" :src="src" :alt="product.name + '، تصویر ' + number.format(index + 1)"
+                                <img class="main-image" :src="src" :alt="productTitle + '، تصویر ' + number.format(index + 1)"
                                      width="640" height="560" :loading="index === 0 ? 'eager' : 'lazy'"
                                      :fetchpriority="index === 0 ? 'high' : undefined">
                             </Slide>
                         </Carousel>
-                        <img v-else class="main-image" :src="images[0]" :alt="product.name"
+                        <img v-else class="main-image" :src="images[0]" :alt="productTitle"
                              width="640" height="560" fetchpriority="high">
 
                         <span v-if="discounted && canBuy && product.off_sale > 0" class="discount">
@@ -135,7 +136,7 @@ async function rate(value) {
                 <section class="purchase" aria-labelledby="product-name">
                     <div class="product-intro">
                         <p class="brand">{{ product.brand.name }}</p>
-                        <h1 id="product-name">{{ product.name }}</h1>
+                        <h1 id="product-name">{{ productTitle }}</h1>
                         <div class="product-meta">
                             <a class="review-link" href="#reviews">
                                 <SvgComponent name="star" class="size-4" aria-hidden="true"/>
@@ -159,7 +160,6 @@ async function rate(value) {
                                 </Link>
                             </div>
                         </div>
-                        <p v-else-if="product.value" class="variant-single">{{ product.value }}</p>
 
                         <div class="purchase-box">
                             <div class="purchase-summary">
@@ -300,9 +300,8 @@ h1 { margin-block: .25rem .4rem; font-size: clamp(1.45rem, 3vw, 2.5rem); font-we
 .review-link { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; }
 .review-link svg { fill: var(--product-gold); color: var(--product-gold); }
 .review-count { font-weight: 500; }
-.variants, .variant-single { margin-top: 1rem; }
+.variants { margin-top: 1rem; }
 .variants h2 { margin-bottom: .45rem; font-size: .88rem; font-weight: 800; }
-.variant-single { color: var(--store-muted); font-size: .9rem; }
 .variant-options { display: flex; flex-wrap: wrap; gap: .4rem; }
 .variant-options a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .4rem .7rem; border: 1px solid var(--store-line); border-radius: .65rem; font-size: .82rem; }
 .variant-options a[aria-current="page"] { border-color: var(--store-accent); background: var(--store-soft); color: var(--store-accent); font-weight: 800; }

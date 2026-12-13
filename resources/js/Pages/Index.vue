@@ -57,8 +57,7 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
         <main class="landing" aria-labelledby="landing-title">
             <section class="hero">
                 <div class="hero-copy">
-                    <p class="hero-kicker">فروشگاه کشاورزی جوانه سبز</p>
-                    <h1 id="landing-title">از بذر<br class="hidden sm:block"> تا برداشت</h1>
+                    <h1 id="landing-title">فروشگاه محصولات کشاورزی جوانه سبز</h1>
                     <p class="hero-description">بذر، کود و ابزار آبیاری برای باغچه، گلخانه و مزرعه.</p>
                     <div class="hero-actions">
                         <Link :href="route('products.showAll')" class="hero-primary">
@@ -162,8 +161,7 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
     padding: clamp(2rem, 4vw, 3rem) clamp(2rem, 5vw, 4.5rem);
 }
 
-.hero-kicker { color: #cce499; font-size: .9rem; font-weight: 700; }
-.hero h1 { margin: .85rem 0 1rem; font-size: clamp(3rem, 5.7vw, 6rem); font-weight: 900; line-height: 1.03; }
+.hero h1 { margin: .85rem 0 1rem; font-size: clamp(2.15rem, 4vw, 4.5rem); font-weight: 900; line-height: 1.18; }
 .hero-description { color: #e0ead8; font-size: clamp(.95rem, 1.3vw, 1.125rem); line-height: 1.9; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; }
 

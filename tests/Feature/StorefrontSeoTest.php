@@ -30,17 +30,18 @@ class StorefrontSeoTest extends TestCase
 
     public function test_product_metadata_is_in_the_initial_html_for_the_selected_variation(): void
     {
-        config(['app.url' => 'https://shop.example', 'inertia.ssr.enabled' => false]);
+        config(['app.url' => 'https://shop.example', 'app.name' => 'Laravel', 'inertia.ssr.enabled' => false]);
         $this->variation->update(['sale_price' => 85000, 'quantity' => 0]);
 
         $response = $this->get(route('ProductShow', ['id' => $this->variation->id, 'slug' => 'seed', 'utm_source' => 'test']))
             ->assertOk()
-            ->assertSee('<title inertia>Seed 1kg - '.config('app.name').'</title>', false)
+            ->assertSee('<title inertia>Seed 1kg - جوانه سبز</title>', false)
             ->assertSee('rel="canonical" href="https://shop.example'.route('ProductShow', ['id' => $this->variation->id, 'slug' => 'seed'], false).'"', false)
             ->assertSee('property="og:title"', false)
             ->assertSee('name="twitter:card"', false);
 
         $schema = $this->schema($response->getContent());
+        $this->assertSame('جوانه سبز', collect($schema)->firstWhere('@type', 'Organization')['name']);
         $product = collect($schema)->firstWhere('@type', 'Product');
         $this->assertSame(850000, $product['offers']['price']);
         $this->assertSame('IRR', $product['offers']['priceCurrency']);
@@ -63,6 +64,33 @@ class StorefrontSeoTest extends TestCase
                 ->assertSee('name="robots" content="noindex, follow"', false)
                 ->assertDontSee('rel="canonical"', false);
         }
+    }
+
+    public function test_variant_pages_share_a_product_group_and_keep_their_own_metadata(): void
+    {
+        $fields = $this->variation->only(['product_id', 'weight', 'quantity', 'price', 'sale_price', 'is_active']);
+        $second = ProductVariation::create(['value' => '2kg'] + $fields);
+        $hidden = ProductVariation::create(['value' => '3kg', 'is_active' => false] + $fields);
+        $urls = collect([$this->variation, $second, $hidden])->map(
+            fn ($variant) => route('ProductShow', ['id' => $variant->id, 'slug' => 'seed'])
+        );
+        $groupIds = [];
+
+        foreach ([$this->variation, $second] as $index => $variant) {
+            $response = $this->get($urls[$index])->assertOk()
+                ->assertSee('name="description" content="Seed '.$variant->value.' | ', false);
+            $graph = collect($this->schema($response->getContent()));
+            $group = $graph->firstWhere('@type', 'ProductGroup');
+            $entity = $graph->firstWhere('@type', 'Product');
+            $groupIds[] = $group['productGroupID'];
+            $this->assertSame($variant->value, $entity['size']);
+            $this->assertSame($urls[$index], $entity['url']);
+            $this->assertSame($group['@id'], $entity['isVariantOf']['@id']);
+            $this->assertSame([['@id' => $entity['@id']], ['url' => $urls[1 - $index]]], $group['hasVariant']);
+        }
+
+        $this->assertSame($groupIds[0], $groupIds[1]);
+        $this->get($urls[2])->assertNotFound();
     }
 
     public function test_article_schema_is_safely_encoded_and_available_on_partial_inertia_requests(): void

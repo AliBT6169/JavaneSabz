@@ -27,6 +27,11 @@ final class StorefrontSeo
         return self::origin().route($route, $parameters, false);
     }
 
+    public static function siteName(): string
+    {
+        return config('app.public_storefront_name', 'جوانه سبز');
+    }
+
     public static function text(?string $value, int $length = 160): string
     {
         $value = preg_replace('~</?(?:p|div|li|h[1-6]|br|tr)\b[^>]*>~i', ' ', $value ?? '');
@@ -62,6 +67,7 @@ final class StorefrontSeo
         string $filter = 'all',
         string $sort = 'popular',
         array $parents = [],
+        bool $indexable = true,
     ): AlwaysProp {
         $page = $paginator->currentPage();
         if ($page > 1) {
@@ -69,8 +75,10 @@ final class StorefrontSeo
             $url .= '?page='.$page;
         }
 
-        if ($filter !== 'all' || $sort !== 'popular' || ($page > 1 && $page > $paginator->lastPage())) {
-            return Inertia::always(['title' => self::text($title, 120)]);
+        if (! $indexable || $filter !== 'all' || $sort !== 'popular' || ($page > 1 && $page > $paginator->lastPage())) {
+            $title = self::text($title, 120);
+
+            return Inertia::always(['title' => $title, 'fullTitle' => $title.' - '.self::siteName()]);
         }
 
         return self::page($title, $description, $url, $image, ['@type' => 'CollectionPage'], $parents);
@@ -84,10 +92,11 @@ final class StorefrontSeo
         array $entity = ['@type' => 'WebPage'],
         array $parents = [],
         bool $article = false,
+        array $relatedEntities = [],
     ): AlwaysProp {
         $title = self::text($title, 120);
         $description = self::text($description);
-        $name = config('app.name');
+        $name = self::siteName();
         $home = self::url('index');
         $logo = self::image('/images/default/logo.png');
         $locale = str_replace('_', '-', app()->getLocale());
@@ -96,6 +105,7 @@ final class StorefrontSeo
             ['@type' => 'WebSite', '@id' => $home.'#website', 'name' => $name, 'url' => $home, 'inLanguage' => $locale,
                 'publisher' => ['@id' => $home.'#organization']],
             $entity + array_filter(['name' => $title, 'description' => $description, 'url' => $url, 'image' => $image]),
+            ...$relatedEntities,
         ];
 
         if ($url !== $home) {
@@ -116,6 +126,7 @@ final class StorefrontSeo
 
         return Inertia::always([
             'title' => $title,
+            'fullTitle' => $socialTitle,
             'canonical' => $url,
             'meta' => ['description' => $description, 'robots' => 'index, follow',
                 'twitter:card' => $image ? 'summary_large_image' : 'summary',
