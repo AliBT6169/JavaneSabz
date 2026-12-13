@@ -156,7 +156,7 @@ async function rate(value) {
                                       :href="route('ProductShow', {id: variant.id, slug: productSlug})"
                                       :aria-current="variant.id === product.id ? 'page' : undefined">
                                     {{ variant.value || ('گزینهٔ ' + number.format(index + 1)) }}
-                                    <small v-if="variant.quantity < 1">ناموجود</small>
+                                    <small>{{ variant.quantity > 0 ? number.format(variant.quantity) + ' عدد' : 'ناموجود' }}</small>
                                 </Link>
                             </div>
                         </div>
@@ -164,7 +164,7 @@ async function rate(value) {
                         <div class="purchase-box">
                             <div class="purchase-summary">
                                 <span class="stock" :class="{'is-unavailable': !available}">
-                                    <span aria-hidden="true"></span>{{ available ? 'موجود' : 'ناموجود' }}
+                                    <span aria-hidden="true"></span>{{ available ? number.format(product.quantity) + ' عدد موجود' : 'ناموجود' }}
                                 </span>
                                 <div v-if="canBuy" class="prices">
                                     <del v-if="discounted">{{ number.format(product.price) }} تومان</del>

@@ -2,11 +2,14 @@
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 import {Carousel, Pagination, Slide} from "vue3-carousel";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {ref} from "vue";
+import {computed, ref} from "vue";
 
 const props = defineProps({
     productData: null,
 });
+
+const quantity = computed(() => Number(props.productData.quantity));
+const number = new Intl.NumberFormat('fa-IR');
 
 const carouselConfig = {
     itemsToShow: 1,
@@ -112,9 +115,9 @@ const showAllDescription = ref(false);
                     <div class="productShowItems w-[40%] justify-between px-3 ">
                         <strong>موجودی: </strong>
                         <strong
-                            :class="{'text-red-600':productData.quantity<20, 'text-yellow-500':productData.quantity<100&&productData.quantity>20}">{{
-                                productData.quantity
-                            }}</strong>
+                            :class="{'text-red-600': quantity < 20, 'text-yellow-500': quantity >= 20 && quantity < 100}">
+                            {{ quantity > 0 ? number.format(quantity) + ' عدد' : 'ناموجود' }}
+                        </strong>
                     </div>
                 </div>
             </div>

@@ -15,7 +15,7 @@ const auth = useAuthStore();
 const cartBusy = computed(() => Boolean(auth.cartBusy[`add-${props.product.id}`]));
 const available = computed(() => Number(props.product.quantity) > 0);
 const imageAlt = computed(() => props.product.image ? [props.product.name, props.product.value].filter(Boolean).join('، ') : '');
-const price = new Intl.NumberFormat('fa-IR');
+const number = new Intl.NumberFormat('fa-IR');
 </script>
 
 <template>
@@ -24,7 +24,7 @@ const price = new Intl.NumberFormat('fa-IR');
             <Link :href="route('ProductShow', {id: product.id, slug: product.slug})" tabindex="-1" aria-hidden="true">
                 <img :src="product.image || '/images/default/product.png'" :alt="imageAlt" width="360" height="270" loading="lazy">
             </Link>
-            <span v-if="product.off_sale > 0" class="discount">{{ price.format(product.off_sale) }}٪ تخفیف</span>
+            <span v-if="product.off_sale > 0" class="discount">{{ number.format(product.off_sale) }}٪ تخفیف</span>
             <button type="button" class="favorite" :aria-pressed="liked"
                     :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
                     :disabled="changingFavorite" @click="$emit('toggle-favorite')">
@@ -38,11 +38,11 @@ const price = new Intl.NumberFormat('fa-IR');
             <p v-if="product.value" class="variant">{{ product.value }}</p>
             <div class="product-bottom">
                 <div>
-                    <del v-if="available && product.off_sale > 0" class="old-price">{{ price.format(product.old_price) }}</del>
+                    <del v-if="available && product.off_sale > 0" class="old-price">{{ number.format(product.old_price) }}</del>
                     <p v-if="available && product.price != null" class="price">
-                        {{ price.format(product.price) }} <span>تومان</span>
+                        {{ number.format(product.price) }} <span>تومان</span>
                     </p>
-                    <p v-else-if="!available" class="unavailable">ناموجود</p>
+                    <p class="stock">{{ available ? number.format(product.quantity) + ' عدد موجود' : 'ناموجود' }}</p>
                 </div>
                 <button v-if="available" type="button" class="add-cart" :disabled="cartBusy"
                         :aria-label="'افزودن ' + product.name + ' به سبد خرید'"
@@ -68,7 +68,7 @@ const price = new Intl.NumberFormat('fa-IR');
 .product-copy { display: flex; flex: 1; flex-direction: column; gap: .3rem; padding: clamp(.65rem, 1.5vw, 1.1rem); }
 .product-copy h3 { font-weight: 800; font-size: clamp(.9rem, 1.6vw, 1.08rem); line-height: 1.5; overflow-wrap: anywhere; }
 .product-copy h3 a:hover { color: var(--landing-accent, var(--store-accent)); text-decoration: underline; }
-.variant, .old-price, .unavailable { font-size: .78rem; color: var(--landing-muted, var(--store-muted)); }
+.variant, .old-price, .stock { font-size: .78rem; color: var(--landing-muted, var(--store-muted)); }
 .old-price { display: block; }
 .product-bottom { display: flex; align-items: end; justify-content: space-between; gap: .3rem; margin-top: auto; padding-top: .5rem; }
 .product-bottom > div { min-width: 0; }
