@@ -13,6 +13,23 @@ class ZibalPaymentContractTest extends TestCase
 {
     use CommerceFixtures, RefreshDatabase;
 
+    public function test_payment_callback_uses_the_public_app_url_behind_a_proxy(): void
+    {
+        config(['app.url' => 'https://shop.example/']);
+        $order = $this->order();
+        Http::fake(['*/v1/request' => Http::response(['result' => 100, 'trackId' => 12345])]);
+
+        $paymentPath = route('ZibalPayPage', $order->id, false);
+        $this->actingAs($this->buyer)->postJson('http://internal.test'.$paymentPath)->assertOk();
+
+        $attempt = $order->transactions()->sole();
+        $proof = hash_hmac('sha256', $attempt->id.'|'.$order->id.'|'.$attempt->amount_rial, config('app.key'));
+        Http::assertSent(fn ($request) => $request['callbackUrl'] === 'https://shop.example/pay/Zibal?'.http_build_query([
+            'attempt' => $attempt->id,
+            'proof' => $proof,
+        ]));
+    }
+
     public function test_verify_and_inquiry_serialize_the_full_track_id_as_a_json_integer(): void
     {
         $order = $this->order();

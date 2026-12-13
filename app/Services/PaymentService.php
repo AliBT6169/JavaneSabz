@@ -43,11 +43,20 @@ final class PaymentService
             return $tx;
         }
         // Persist the local attempt before network I/O; never retry an ambiguous creation.
-        $callback = route('pay.ZibalCallBack', ['attempt' => $tx->id, 'proof' => $this->proof($tx)]);
+        $callback = rtrim(config('app.url'), '/').route('pay.ZibalCallBack', [
+            'attempt' => $tx->id,
+            'proof' => $this->proof($tx),
+        ], false);
         $result = $this->gateway->call('request', ['amount' => $tx->amount_rial, 'orderId' => (string) $tx->order_id, 'callbackUrl' => $callback]);
         if ((int) $result['result'] !== 100) {
             $tx->update(['status' => 0]);
-            Log::warning('payment.request_rejected', ['order_id' => $tx->order_id, 'transaction_id' => $tx->id, 'gateway_code' => (int) $result['result']]);
+            Log::warning('payment.request_rejected', [
+                'order_id' => $tx->order_id,
+                'transaction_id' => $tx->id,
+                'gateway_code' => (int) $result['result'],
+                'callback_scheme' => parse_url($callback, PHP_URL_SCHEME),
+                'callback_host' => parse_url($callback, PHP_URL_HOST),
+            ]);
             throw ValidationException::withMessages(['payment' => 'درخواست پرداخت پذیرفته نشد.']);
         }
         $trackId = ZibalGateway::trackIdAsInteger($result['trackId'] ?? null);
