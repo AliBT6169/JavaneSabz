@@ -35,10 +35,7 @@ final class AdminOrderService
             if ((int) $data['status'] >= 0) {
                 abort_unless($data['manual_payment_confirmed'] ?? false, 422, 'دریافت واقعی وجه باید تأیید شود.');
                 $this->lifecycle->markManualPayment($order, $data['payment_reference'] ?? '');
-                if ((int) $data['status'] === 2) {
-                    $this->lifecycle->transition($order, 1);
-                }
-                $this->lifecycle->transition($order, (int) $data['status']);
+                $this->transition($order, (int) $data['status']);
             }
 
             return $order;
@@ -78,8 +75,17 @@ final class AdminOrderService
                 $this->lifecycle->markManualPayment($order, $data['payment_reference'] ?? '');
             }
             if ($order->payment_status) {
-                $this->lifecycle->transition($order, (int) $data['status'], (bool) ($data['delivered'] ?? false));
+                $this->transition($order, (int) $data['status'], (bool) ($data['delivered'] ?? false));
             }
         }, 3);
+    }
+
+    private function transition(Order $order, int $status, bool $delivered = false): void
+    {
+        if ($order->status === 0 && $status === 2) {
+            $this->lifecycle->transition($order, 1);
+        }
+
+        $this->lifecycle->transition($order, $status, $delivered);
     }
 }

@@ -35,7 +35,10 @@ const delivery_amount = ref(0);
 const coupon_amount = ref(0);
 const paying_amount = ref(0);
 const loading = ref(false);
-const products = ref(props.order.data.items);
+const products = ref(props.order.data.items.map(item => ({
+    id: item.product_variation_id,
+    order_quantity: item.quantity,
+})));
 
 let quoteSequence = 0;
 const payAmountChanged = () => productSelection(null);
@@ -74,26 +77,10 @@ const sendData = async () => {
         listeners: {
             set: async () => {
                 loading.value = true;
-                const filteredProducts = ref(products.value.map(({
-                                                                     images,
-                                                                     name,
-                                                                     value,
-                                                                     weight,
-                                                                     price,
-                                                                     quantity,
-                                                                     sale_price,
-                                                                     order_item_id,
-                                                                     delivery_amount,
-                                                                     off_sale,
-                                                                     ...rest
-                                                                 }) => rest));
-                const data = ref(form.value);
-                data.value.items = filteredProducts.value;
-                await axios.post(route('admin.orders.update'), data.value, {
-                    headers: {
-                        'Content-Type': 'multipart/form-data',
-                        'X-HTTP-Method-Override': 'PUT'
-                    }
+                await axios.put(route('admin.orders.update'), {
+                    ...form.value,
+                    delivered: form.value.status === 2 && form.value.delivered,
+                    items: products.value.map(({id, order_quantity}) => ({id, order_quantity})),
                 }).then(res => {
                     loading.value = false;
                     useToast().success(res.data);
@@ -164,7 +151,7 @@ productSelection(null);
                 </div>
                 <div
                     class="space-y-6 py-4 !h-fit *:w-full md:space-y-0 md:flex md:flex-wrap md:justify-center md:gap-5 *:md:w-[45%]">
-                    <AdminOrderItemsModal v-if="!props.order.data.financial_locked" :order_items="products" @dataSend="productSelection($event)"/>
+                    <AdminOrderItemsModal v-if="!props.order.data.financial_locked" :order_items="props.order.data.items" @dataSend="productSelection($event)"/>
                     <SelectOrderUserModal v-if="!props.order.data.financial_locked" v-model="form.user"/>
                 </div>
                 <div class="space-y-2 md:space-y-0 md:flex md:gap-4 md:justify-end md:!w-[90%]">

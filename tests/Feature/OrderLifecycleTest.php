@@ -119,6 +119,31 @@ class OrderLifecycleTest extends TestCase
         $this->assertEquals(0, $this->variation->fresh()->sailed_quantity);
     }
 
+    public function test_admin_can_ship_an_order_awaiting_confirmation_after_online_payment(): void
+    {
+        $order = $this->order();
+        $tx = $this->initiation($order);
+        Http::fake(['*/v1/verify' => Http::response(['result' => 100, 'amount' => $tx->amount_rial, 'orderId' => $order->id])]);
+        app(PaymentService::class)->verify('12345');
+        $this->assertSame(0, $order->fresh()->status);
+
+        $this->actingAs(User::factory()->create(['is_admin' => true]))->putJson(route('admin.orders.update'), [
+            'id' => $order->id,
+            'status' => 2,
+            'manual_payment_confirmed' => false,
+            'payment_reference' => '',
+            'delivered' => false,
+        ] + $this->payload(1))->assertOk();
+
+        $order->refresh();
+        $this->assertSame(2, $order->status);
+        $this->assertSame(1, $order->payment_status);
+        $this->assertNull($order->delivered_at);
+        $this->assertSame(2, (int) $tx->fresh()->status);
+        $this->assertDatabaseCount('transactions', 1);
+        $this->assertEquals(2, $this->variation->fresh()->quantity);
+    }
+
     public function test_already_verified_gateway_response_requires_matching_inquiry(): void
     {
         $order = $this->order();
