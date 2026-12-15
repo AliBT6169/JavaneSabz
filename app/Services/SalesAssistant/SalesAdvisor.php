@@ -56,6 +56,9 @@ final class SalesAdvisor
             {"answer":"","catalog_terms":["خاک کاکتوس","بستر کاکتوس"],"use_previous_products":false,"web_topic":""}
             برای درخواست خرید، سؤال درباره موجودی یا جزئیات محصول فروشگاه یا مقایسه، answer را خالی بگذار
             و حداکثر چهار نام، اصطلاح یا مترادف کوتاه فارسی خاص کاتالوگ را به صورت آرایه بده. عبارت بلند نده.
+            درخواست غیرمستقیم «یه چیزی می‌خوام که...» هم درخواست محصول است. وقتی مشتری هدفش را
+            می‌گوید، در catalog_terms کاربردی را که ممکن است در توضیحات کالا نوشته شده باشد، همراه
+            یک یا دو گروه محصول یا مادهٔ مؤثر مرتبط جست‌وجو کن.
             اگر سؤال درباره محصولات پیشنهادشده قبلی است use_previous_products را true کن.
             برای بررسی بیرونی در صورت نیاز یکی از موضوعات watering, light, soil, fertilizer, pests, label را بده.
             در صورت درخواست جست‌وجو، جواب کامل را در این مرحله ننویس.
@@ -67,6 +70,7 @@ final class SalesAdvisor
         $topic = is_string($plan['web_topic'] ?? null) ? $plan['web_topic'] : '';
         $usePrevious = ($plan['use_previous_products'] ?? null) === true;
         $candidates = collect();
+        $documented = collect();
         $sources = [];
         $reply = $plan;
         $catalogRequested = $terms !== [] || $usePrevious;
@@ -80,11 +84,17 @@ final class SalesAdvisor
             $priorIds = $usePrevious ? $memory->reverse()
                 ->flatMap(fn (SalesChatTurn $turn) => $turn->references['products'] ?? [])
                 ->unique()->take(6)->values()->all() : [];
-            $candidates = $this->catalog->search($terms, $priorIds);
+            $candidates = $catalogRequested ? $this->catalog->search($terms, $priorIds, $question) : collect();
             $sources = $this->references->search($topic);
+            $catalogContext = $candidates->map(fn ($variation) => $this->catalog->context($variation, $terms, $question));
+            if ($terms !== []) {
+                $documented = $catalogContext->filter(fn (array $item) => $item['can_buy'] && $item['matching_benefit'] !== null)
+                    ->unique('product_id')->take(3);
+            }
             $evidence = json_encode([
                 'catalog_searched' => $catalogRequested,
-                'catalog' => $candidates->map($this->catalog->context(...))->values()->all(),
+                'catalog' => $catalogContext->values()->all(),
+                'documented_match_ids' => $documented->keys()->all(),
                 'sources' => array_map(fn (int $id, array $source) => ['id' => $id] + $source, array_keys($sources), $sources),
             ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
@@ -96,6 +106,15 @@ final class SalesAdvisor
                 product_ids و source_ids را خالی گذاشت.
                 حداکثر سه شناسه محصول مرتبط از داده‌ها را در product_ids بگذار. اولویت با گزینه‌های قابل خرید
                 است. فقط اگر کاربر درباره کالایی مشخص پرسیده، می‌توان گزینه ناموجود را برای بیان وضعیت آورد.
+                هدف مشتری را با کاربرد ثبت‌شدهٔ کالا تطبیق بده. اگر محصول موجود با هدف همخوانی دارد ولی نام گیاه در
+                توضیح نیامده، می‌توانی آن را به‌عنوان گزینهٔ قابل بررسی معرفی کنی، کاربرد درج‌شده را توضیح بده
+                و تأیید مصرف روی همان گیاه را به برچسب بسته وابسته بدان. اثر قطعی یا کاربرد اختصاصی ادعا نکن.
+                اگر چند محصول با ترکیب‌های متفاوت و کاربرد مرتبط در توضیحاتشان وجود دارد، تا سه گزینهٔ متمایز
+                معرفی کن و تفاوت کاربردشان را کوتاه بگو. برای اندازه‌های مختلف یک محصول فقط یک گزینه نمایش بده.
+                فیلد matching_benefit نشان می‌دهد بخشی از هدف مشتری عیناً در بخش مزایای کالا نوشته شده است.
+                گزینه‌های موجود در documented_match_ids را با ذکر مزیت ثبت‌شده در مقایسه بیاور و شناسه‌هایشان
+                را نیز در product_ids بگذار.
+                برای هر محصولی که پیشنهاد می‌دهی شناسهٔ همان محصول را هم در product_ids بگذار تا کارت خرید نمایش داده شود.
                 برای منابعی که واقعاً مبنای پاسخ بوده‌اند، فقط شناسه‌های عددی منبع را در source_ids بگذار.
                 PROMPT],
                 ...$messages,
@@ -110,6 +129,7 @@ final class SalesAdvisor
 
         $answer = mb_substr(trim($reply['answer']), 0, 3000);
         $productIds = $this->selectedIds($reply['product_ids'] ?? null, $candidates->keys()->all());
+        [$answer, $productIds] = $this->includeDocumentedMatches($answer, $productIds, $documented, $candidates);
         $sourceIds = $this->selectedIds($reply['source_ids'] ?? null, array_keys($sources));
         $usedSources = array_map(fn (int $id) => $sources[$id], $sourceIds);
         $pesticide = $topic === 'label' || preg_match('/آفت[‌ -]?کش|(?<!\p{L})سم(?:وم|[‌ ]?پاشی)?(?!\p{L})|حشره[‌ -]?کش|قارچ[‌ -]?کش|pesticid/iu', $question.' '.$answer);
@@ -128,6 +148,27 @@ final class SalesAdvisor
                 'products' => $productIds,
                 'sources' => array_map(fn (array $source) => ['title' => $source['title'], 'url' => $source['url']], $usedSources),
             ],
+        ];
+    }
+
+    /** Keep up to three distinct, buyable catalog matches even if the model omits some of them. */
+    private function includeDocumentedMatches(string $answer, array $productIds, Collection $documented, Collection $candidates): array
+    {
+        $selected = $candidates->only($productIds)->filter(fn ($variation) => $this->catalog->card($variation)['available']);
+        $missing = $documented->whereNotIn('product_id', $selected->pluck('product_id'));
+        if ($missing->isEmpty()) {
+            return [$answer, $productIds];
+        }
+
+        $canAppend = $productIds !== [] && count($productIds) + $missing->count() <= 3;
+        $shown = $canAppend ? $missing : $documented;
+        $notes = $shown->map(fn (array $item) => "«{$item['name']}» در بخش مزایا به «{$item['matching_benefit']}» اشاره می‌کند.");
+        $note = $notes->implode(' ').' این گزینه‌ها را می‌توانید بررسی کنید و پیش از مصرف، کاربرد روی گیاه‌تان را با برچسب همان بسته تطبیق دهید.';
+        Log::info('sales_assistant.catalog.documented_matches_added', ['variation_ids' => $missing->keys()->all()]);
+
+        return [
+            $canAppend ? $answer."\n\n".$note : $note,
+            [...($canAppend ? $productIds : []), ...$shown->keys()->all()],
         ];
     }
 

@@ -77,6 +77,50 @@ class SalesAssistantTest extends TestCase
         $this->postJson(route('BuyCart.adToBuyCart', $id))->assertNotFound();
     }
 
+    /** Verify that the customer's goal finds a product even when planned phrases miss its description. */
+    public function test_indirect_product_request_matches_a_later_description_excerpt(): void
+    {
+        $benefit = 'افزایش پایداری و استحکام محصول';
+        $intro = str_repeat('این محصول حاوی سیلیکات پتاسیم است و برای تغذیه گیاه مصرف می‌شود. ', 17);
+        $details = str_repeat('سیلیس بخشی از ترکیب این محصول است. ', 12);
+        $this->variation->product->update([
+            'name' => 'سیلیس پتاسیم',
+            'description' => '<p>'.$intro.'</p><p>استحکام دیواره سلولی</p><p>'.$details.'</p><p>«مزایا» '.$benefit.'</p>',
+        ]);
+        $alternativeProduct = $this->variation->product->replicate();
+        $alternativeProduct->fill([
+            'name' => 'کود کلسیم',
+            'slug' => 'calcium-demo',
+            'description' => '<p>«مزایا» کمک به استحکام بافت میوه</p>',
+        ])->save();
+        $alternative = $this->variation->replicate();
+        $alternative->fill(['product_id' => $alternativeProduct->id, 'sku' => null])->save();
+        $id = $this->variation->id;
+        $this->fakeAi(
+            ['catalog_terms' => ['کود کلسیم', 'سفتی میوه']],
+            ['answer' => 'کود کلسیم را می‌توانید بررسی کنید.', 'product_ids' => [$alternative->id]],
+            ['catalog_terms' => ['کود کلسیم', 'سفتی میوه']],
+            ['answer' => 'کود کلسیم را می‌توانید بررسی کنید.', 'product_ids' => [$alternative->id]],
+        );
+
+        $message = 'یه چیزی میوام که استحکام بار توتفرنگیم رو بالا ببره و موقع چیدن له و آبکی نشه';
+        $this->actingAs($this->buyer)->postJson(route('sales-assistant.send'), $this->message($message))
+            ->assertOk()->assertJsonCount(2, 'products')->assertJsonPath('products.0.id', $alternative->id)
+            ->assertJsonPath('products.1.id', $id)
+            ->assertJsonPath('answer', fn (string $answer) => str_contains($answer, 'سیلیس پتاسیم')
+                && str_contains($answer, 'کود کلسیم'))
+            ->assertJsonPath('products.1.available', true);
+        $evidence = json_decode(Http::recorded()[1][0]['messages'][2]['content'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame([$alternative->id, $id], $evidence['documented_match_ids']);
+        $catalog = array_column($evidence['catalog'], null, 'id');
+        $this->assertSame('استحکام', $catalog[$id]['matching_benefit']);
+        $this->assertStringContainsString($benefit, $catalog[$id]['description']);
+
+        $this->variation->update(['quantity' => 0]);
+        $this->postJson(route('sales-assistant.send'), $this->message($message))
+            ->assertOk()->assertJsonCount(1, 'products')->assertJsonPath('products.0.id', $alternative->id);
+    }
+
     /** Verify persisted memory, encryption, safe request content, and idempotent retries. */
     public function test_memory_is_encrypted_and_retries_reuse_the_answer(): void
     {

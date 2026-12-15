@@ -31,9 +31,10 @@ class ProductVariation extends Model
         return $query->withExists(['wish_lists as liked_by_current_user' => fn ($q) => $q->where('user_id', auth()->id() ?? 0)]);
     }
 
+    /** Restrict queries to active store products and variations, including queries with joins. */
     public function scopeVisibleInStorefront(\Illuminate\Database\Eloquent\Builder $query)
     {
-        return $query->where('is_active', true)->whereHas('product', fn ($product) => $product
+        return $query->where($query->qualifyColumn('is_active'), true)->whereHas('product', fn ($product) => $product
             ->whereNull('products.deleted_at')
             ->where('is_active', true)
             ->whereHas('brand', fn ($brand) => $brand->where('is_active', true))
