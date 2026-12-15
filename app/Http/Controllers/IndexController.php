@@ -15,6 +15,7 @@ use App\Models\Category;
 use App\Models\ProductVariation;
 use App\Models\Setting;
 use App\Models\SliderSettings;
+use App\Services\StorefrontThumbnails;
 use App\Support\StorefrontSeo;
 use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class IndexController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(StorefrontThumbnails $thumbnails)
     {
         $query = ProductVariation::visibleInStorefront()
             ->with(['product:id,category_id,brand_id,slug,name,primary_image', 'gallery'])
@@ -41,8 +42,10 @@ class IndexController extends Controller
                 ->withCount(['products as productsQuantity' => fn ($products) => $products
                     ->whereHas('product_variations', fn ($variations) => $variations->visibleInStorefront())])
                 ->limit(100)->get()
-                ->map(fn (Category $category) => ['slug' => StorefrontSlug::from($category->slug, $category->name)]
-                    + $category->only(['id', 'name', 'icon', 'productsQuantity'])),
+                ->map(fn (Category $category) => [
+                    'slug' => StorefrontSlug::from($category->slug, $category->name),
+                    'thumbnail' => $thumbnails->url($category->icon),
+                ] + $category->only(['id', 'name', 'icon', 'productsQuantity'])),
             'banners' => IndexBannersResource::collection(Banner::with('attribute')->whereNotNull('attribute_id')->where('is_active', true)->latest()->limit(20)->get()),
             'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
             'isAuth' => Auth::check(),

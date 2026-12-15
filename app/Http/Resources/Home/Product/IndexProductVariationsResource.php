@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Home\Product;
 
+use App\Services\StorefrontThumbnails;
 use App\Support\StorefrontSlug;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -15,6 +16,8 @@ class IndexProductVariationsResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $image = $this->gallery->first()?->media ?? $this->product->primary_image;
+
         return [
             'id' => $this->id,
             'product_id' => $this->product_id,
@@ -27,7 +30,8 @@ class IndexProductVariationsResource extends JsonResource
             'old_price' => $this->price,
             'price' => $this->sale_price,
             'off_sale' => $this->off_sale,
-            'image' => $this->gallery->count() != 0 ? $this->gallery[0]->media : $this->product->primary_image,
+            'image' => $image,
+            'thumbnail' => app(StorefrontThumbnails::class)->url($image),
             'is_liked' => (bool) $this->liked_by_current_user,
         ];
     }

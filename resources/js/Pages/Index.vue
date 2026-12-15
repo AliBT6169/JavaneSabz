@@ -33,6 +33,7 @@ const sections = computed(() => {
                 slug: banner.slug,
                 name: banner.title,
                 image: banner.icon,
+                thumbnail: banner.thumbnail,
                 description: banner.text,
             });
         }
@@ -82,7 +83,7 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
                 <ul class="category-grid">
                     <li v-for="category in categories" :key="category.id">
                         <Link :href="route('categories.products.show', {id: category.id, slug: category.slug})" class="category-card">
-                            <img :src="category.icon || '/images/default/product.png'" alt="" width="68" height="68" loading="lazy">
+                            <img :src="category.thumbnail || category.icon || '/images/default/product.png'" alt="" width="68" height="68" loading="lazy">
                             <div class="min-w-0">
                                 <h3>{{ category.name }}</h3>
                                 <p>{{ number.format(category.productsQuantity) }} محصول</p>
@@ -117,7 +118,7 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
                 <ul class="brand-grid">
                     <li v-for="brand in brands" :key="brand.id">
                         <Link :href="route('brands.products.show', {id: brand.id, slug: brand.slug})" class="brand-card">
-                            <img :src="brand.icon || '/images/default/logo.png'" alt="" width="48" height="48" loading="lazy">
+                            <img :src="brand.thumbnail || brand.icon || '/images/default/logo.png'" alt="" width="48" height="48" loading="lazy">
                             <h3>{{ brand.name }}</h3>
                         </Link>
                     </li>

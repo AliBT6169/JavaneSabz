@@ -22,7 +22,7 @@ const number = new Intl.NumberFormat('fa-IR');
     <article class="landing-product">
         <div class="product-media">
             <Link :href="route('ProductShow', {id: product.id, slug: product.slug})" tabindex="-1" aria-hidden="true">
-                <img :src="product.image || '/images/default/product.png'" :alt="imageAlt" width="360" height="270" loading="lazy">
+                <img :src="product.thumbnail || product.image || '/images/default/product.png'" :alt="imageAlt" width="360" height="270" loading="lazy">
             </Link>
             <span v-if="product.off_sale > 0" class="discount">{{ number.format(product.off_sale) }}٪ تخفیف</span>
             <button type="button" class="favorite" :aria-pressed="liked"

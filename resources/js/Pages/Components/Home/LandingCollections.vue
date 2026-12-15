@@ -30,7 +30,7 @@ function move(step) {
         <ul ref="track" class="collection-track" aria-label="اسلایدهای مجموعه‌های فروشگاه" @scroll.passive="syncSlide">
             <li v-for="collection in collections" :key="collection.id">
                 <Link :href="route('attributes.show', {id: collection.id, slug: collection.slug})" class="collection-card">
-                    <img :src="collection.image || '/images/farm.jpg'" alt="" width="820" height="360" loading="lazy">
+                    <img :src="collection.thumbnail || collection.image || '/images/farm.jpg'" alt="" width="820" height="360" loading="lazy">
                     <div class="collection-copy">
                         <h3>{{ collection.name }}</h3>
                         <p v-if="collection.description">{{ collection.description }}</p>
