@@ -5,18 +5,28 @@ namespace App\Services;
 use App\Models\ProductVariation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 final class CartService
 {
+    /** Add one storefront item after verifying current visibility, price, and quantity under a row lock. */
     public function add(User $user, int $variationId): array
     {
         return DB::transaction(function () use ($user, $variationId) {
             User::lockForUpdate()->findOrFail($user->id);
-            $variation = ProductVariation::with('product.brand', 'product.category')->findOrFail($variationId);
-            abort_unless($variation->is_active && $variation->product?->is_active && $variation->product->brand?->is_active && $variation->product->category?->is_active, 404);
+            $variation = ProductVariation::query()->visibleInStorefront()->lockForUpdate()->find($variationId);
+            if (! $variation || $variation->sale_price === null || $variation->sale_price < 0) {
+                Log::notice('cart.add.unavailable', ['variation_id' => $variationId]);
+                abort(404, 'این محصول در حال حاضر قابل خرید نیست.');
+            }
+
             $item = $user->buy_carts()->where('product_variation_id', $variationId)->first();
-            $this->checkQuantity(($item?->quantity ?? 0) + 1, $variation->quantity);
+            $requested = ($item?->quantity ?? 0) + 1;
+            if ($requested > min(255, $variation->quantity)) {
+                Log::notice('cart.add.insufficient_stock', ['variation_id' => $variationId, 'requested' => $requested, 'available' => $variation->quantity]);
+            }
+            $this->checkQuantity($requested, $variation->quantity);
             if ($item) {
                 $item->increment('quantity');
 

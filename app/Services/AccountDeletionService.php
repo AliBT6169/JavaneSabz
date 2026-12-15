@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\SalesChatTurn;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,6 +19,7 @@ final class AccountDeletionService
             abort_if($user->orders()->where('status', '<', 3)->exists() || $user->transactions()->whereIn('status', [1, 3])->whereNull('resolved_at')->exists() || $user->orders()->whereNotNull('refund_requested_at')->whereNull('refund_completed_at')->exists(), 409, 'ابتدا سفارش‌ها، پرداخت‌ها یا بازپرداخت‌های باز توسط پشتیبانی تعیین تکلیف شوند.');
             $user->buy_carts()->delete();
             $user->wish_lists()->delete();
+            SalesChatTurn::query()->where('user_id', $user->id)->delete();
             $user->address()->delete();
             $paths = $user->gallery()->pluck('media')->all();
             $user->gallery()->delete();

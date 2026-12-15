@@ -9,6 +9,7 @@ use App\Http\Controllers\Home\CallToAdmin\CallToAdminController;
 use App\Http\Controllers\IndexController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SalesAssistantController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SitemapController;
 use App\Models\AboutUsSetting;
@@ -58,6 +59,14 @@ Route::controller(SearchController::class)->group(function () {
     Route::get('/ProductSearch/{input?}', 'search')->name('ProductSearch');
     Route::get('/جستجو', 'searchPage')->name('searchPage');
 });
+
+Route::middleware('auth')->prefix('sales-assistant')->name('sales-assistant.')
+    ->controller(SalesAssistantController::class)->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::get('/history', 'history')->middleware('throttle:30,1,sales-history')->name('history');
+        Route::post('/messages', 'send')->middleware('throttle:sales-assistant-send')->name('send');
+        Route::delete('/history', 'clear')->middleware('throttle:6,1,sales-clear')->name('clear');
+    });
 
 Route::controller(AddressController::class)->group(function () {
     Route::get('/cities/{city_id}', 'cities')->name('cities');

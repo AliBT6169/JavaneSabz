@@ -37,6 +37,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'salesAssistantEnabled' => \App\Services\SalesAssistant\ChabokanChat::enabled(),
             ...(! $request->header('X-Inertia') && config('inertia.ssr.enabled') ? [
                 'ziggy' => fn () => [
                     ...(new Ziggy)->toArray(),

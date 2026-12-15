@@ -21,7 +21,9 @@ const defaults = [
 const categories = computed(() => page.props.site?.categories ?? []);
 const entries = computed(() => {
     const configured = page.props.site?.NavSetting?.data;
-    return (configured?.length ? configured : defaults).map(item => {
+    const items = configured?.length ? configured : defaults;
+    const assistant = {title: 'دستیار خرید', icon: 'comment', link: 'sales-assistant.show'};
+    return [...items, ...(page.props.salesAssistantEnabled && !items.some(item => item.link === assistant.link) ? [assistant] : [])].map(item => {
         const isCategory = ['categories', 'indexCategories'].includes(item.icon) || /^دسته[\s‌]*بندی/.test(item.title);
         const isContact = !item.link && (item.icon === 'tell' || item.title === 'تماس با ما');
         const href = item.link && route().has(item.link) ? route(item.link) : null;
