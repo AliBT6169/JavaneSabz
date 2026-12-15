@@ -50,7 +50,6 @@
         "@tiptap/starter-kit": "^3.14.0",
         "@tiptap/vue-3": "^3.14.0",
         "@vueuse/core": "^12.3.0",
-        "aos": "^2.3.4",
         "heic2any": "^0.0.4",
         "lowlight": "^3.3.0",
         "pinia": "^2.3.1",

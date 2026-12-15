@@ -23,7 +23,12 @@ class ProductVariation extends Model
         return $query->visibleInStorefront()
             ->with('product.brand', 'product.category', 'gallery')
             ->withAvg('rates', 'rate')
-            ->withExists(['wish_lists as liked_by_current_user' => fn ($q) => $q->where('user_id', auth()->id() ?? 0)]);
+            ->withStorefrontFavorite();
+    }
+
+    public function scopeWithStorefrontFavorite(\Illuminate\Database\Eloquent\Builder $query)
+    {
+        return $query->withExists(['wish_lists as liked_by_current_user' => fn ($q) => $q->where('user_id', auth()->id() ?? 0)]);
     }
 
     public function scopeVisibleInStorefront(\Illuminate\Database\Eloquent\Builder $query)

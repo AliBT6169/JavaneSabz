@@ -6,15 +6,12 @@ use App\Http\Resources\BrandResource;
 use App\Http\Resources\Home\Blog\BlogShowResource;
 use App\Http\Resources\Home\Blog\IndexBlogResource;
 use App\Http\Resources\Home\IndexBannersResource;
-use App\Http\Resources\Home\IndexSettingResource;
 use App\Http\Resources\Home\IndexSliderResource;
-use App\Http\Resources\Home\NavigationSettingResource;
 use App\Http\Resources\Home\Product\IndexProductVariationsResource;
 use App\Models\Banner;
 use App\Models\Blog;
 use App\Models\Brand;
 use App\Models\Category;
-use App\Models\NavBarSetting;
 use App\Models\ProductVariation;
 use App\Models\Setting;
 use App\Models\SliderSettings;
@@ -31,28 +28,24 @@ class IndexController extends Controller
      */
     public function index()
     {
-        $listing = app(\App\Services\CatalogBrowseService::class);
-        $query = $listing->query();
+        $query = ProductVariation::visibleInStorefront()
+            ->with(['product:id,category_id,brand_id,slug,name,primary_image', 'gallery'])
+            ->withStorefrontFavorite();
         $settings = Setting::first() ?? new Setting;
         $indexData = [
-            'offSaleProducts' => IndexProductVariationsResource::collection((clone $query)->where('off_sale', '>', 0)->latest()->limit(20)->get()),
-            'specialProducts' => IndexProductVariationsResource::collection((clone $query)->where('is_special', true)->latest()->limit(20)->get()),
-            'saleFullProducts' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->limit(20)->get()),
-            'products' => ProductVariation::getSomeProduct(20),
+            'offSaleProducts' => IndexProductVariationsResource::collection((clone $query)->where('off_sale', '>', 0)->latest()->limit(4)->get()),
+            'specialProducts' => IndexProductVariationsResource::collection((clone $query)->where('is_special', true)->latest()->limit(4)->get()),
+            'saleFullProducts' => IndexProductVariationsResource::collection((clone $query)->orderByDesc('sailed_quantity')->limit(4)->get()),
             'brands' => BrandResource::collection(Brand::where('is_best', true)->where('is_active', true)->limit(100)->get()),
             'categories' => Category::query()->select(['id', 'slug', 'name', 'icon'])->where('is_active', true)
                 ->withCount(['products as productsQuantity' => fn ($products) => $products
-                    ->whereHas('product_variations', fn ($variations) => $variations->storefront())])
+                    ->whereHas('product_variations', fn ($variations) => $variations->visibleInStorefront())])
                 ->limit(100)->get()
                 ->map(fn (Category $category) => ['slug' => StorefrontSlug::from($category->slug, $category->name)]
                     + $category->only(['id', 'name', 'icon', 'productsQuantity'])),
             'banners' => IndexBannersResource::collection(Banner::with('attribute')->whereNotNull('attribute_id')->where('is_active', true)->latest()->limit(20)->get()),
             'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
             'isAuth' => Auth::check(),
-            'settings' => [
-                'settings' => IndexSettingResource::make($settings),
-                'NavSetting' => NavigationSettingResource::collection(NavBarSetting::with('navItemSettingAttributes.attribute')->where('is_active', true)->orderBy('queue')->get()),
-            ],
         ];
 
         return Inertia::render('Index', [

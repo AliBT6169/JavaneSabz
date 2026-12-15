@@ -12,8 +12,6 @@ import {createPersistedState} from 'pinia-plugin-persistedstate';
 import {createPageStore, resolve, title} from './inertia.js';
 import {updateStorefrontHead} from './storefrontHead.js';
 import {useAdminStore} from './Pages/Admin/Components/Stores/AdminStore.js';
-import AOS from 'aos';
-import 'aos/dist/aos.css';
 
 // Discard legacy persisted account data; only UI preferences are persisted now.
 ['auth', 'index', 'search'].forEach(key => localStorage.removeItem(key));
@@ -81,14 +79,6 @@ createInertiaApp({
         router.on('navigate', event => hydrateAccount(pinia, event.detail.page.props.auth?.user));
         router.on('navigate', event => updateStorefrontHead(event.detail.page.props.seo));
         hydrateAccount(pinia, props.initialPage.props.auth?.user, true);
-        document.documentElement.classList.add('aos-enabled');
-        AOS.init({
-            duration: 700,
-            easing: 'ease-in-out',
-            offset: 200,
-            delay: 200,
-            once: true,
-        });
         return application;
     },
     progress: {

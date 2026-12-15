@@ -2,6 +2,7 @@
 @tailwind components;
 @font-face {
     font-family: "YekanBakh";
+    font-display: swap;
     font-style: normal;
     font-weight: 100;
     src: url(Fonts/YekanBakh/YekanBakhFaNum-Thin.ttf) format("truetype");
@@ -9,6 +10,7 @@
 
 @font-face {
     font-family: "YekanBakh";
+    font-display: swap;
     font-style: normal;
     font-weight: 300;
     src: url(Fonts/YekanBakh/YekanBakhFaNum-Light.ttf) format("truetype");
@@ -16,6 +18,7 @@
 
 @font-face {
     font-family: "YekanBakh";
+    font-display: swap;
     font-style: normal;
     font-weight: 500;
     src: url(Fonts/YekanBakh/YekanBakhFaNum-Regular.ttf) format("truetype");
@@ -23,6 +26,7 @@
 
 @font-face {
     font-family: "YekanBakh";
+    font-display: swap;
     font-style: normal;
     font-weight: bold;
     src: url(Fonts/YekanBakh/YekanBakhFaNum-Bold.ttf) format("truetype");
@@ -30,6 +34,7 @@
 
 @font-face {
     font-family: "YekanBakh";
+    font-display: swap;
     font-style: normal;
     font-weight: 900;
     src: url(Fonts/YekanBakh/YekanBakhFaNum-Black.ttf) format("truetype");
@@ -37,6 +42,7 @@
 
 @font-face {
     font-family: "YekanBakh";
+    font-display: swap;
     font-style: normal;
     font-weight: 900;
     src: url(Fonts/YekanBakh/YekanBakhFaNum-ExtraBlack.ttf) format("truetype");
@@ -181,10 +187,4 @@
     }
 }
 @tailwind utilities;
-
-html:not(.aos-enabled) [data-aos][data-aos] {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-}
 

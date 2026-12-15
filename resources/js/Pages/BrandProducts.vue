@@ -53,7 +53,10 @@ const number = new Intl.NumberFormat('fa-IR');
                     </a>
                 </div>
                 <div class="brand-cover">
-                    <img src="/images/farmer-tractor-farm.jpg" alt="" width="1920" height="1371" fetchpriority="high">
+                    <picture>
+                        <source srcset="/images/farmer-tractor-farm.webp" type="image/webp">
+                        <img src="/images/farmer-tractor-farm.jpg" alt="" width="1920" height="1371" fetchpriority="high">
+                    </picture>
                 </div>
             </header>
 

@@ -5,9 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="{{URL('images/default/logo.png')}}">
     <meta name="enamad" content="56204204"/>
+    @if ($page['component'] === 'Index')
+        <link rel="preload" as="image" href="/images/farm.webp" type="image/webp" fetchpriority="high">
+    @endif
     <!-- Scripts -->
     @routes
-    @vite('resources/js/app.js')
+    @vite(['resources/js/app.js', "resources/js/Pages/{$page['component']}.vue"])
     @inertiaHead
     @php($seo = $page['props']['seo'] ?? [])
     @if (empty($__inertiaSsrResponse))

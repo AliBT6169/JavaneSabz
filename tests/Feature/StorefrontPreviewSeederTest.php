@@ -160,8 +160,11 @@ class StorefrontPreviewSeederTest extends TestCase
             ->has('indexData.slider.data', 3)
             ->has('indexData.banners.data', 3)
             ->has('indexData.brands.data', 3)
-            ->has('indexData.offSaleProducts.data', 5)
-            ->has('indexData.specialProducts.data', 4));
+            ->has('indexData.offSaleProducts.data', 4)
+            ->has('indexData.specialProducts.data', 4)
+            ->has('indexData.saleFullProducts.data', 4)
+            ->missing('indexData.products')
+            ->missing('indexData.settings'));
 
         $attribute = Attribute::where('slug', 'preview-planting')->firstOrFail();
         $this->get(route('attributes.show', $attribute->only('id', 'slug')))->assertInertia(fn (Assert $page) => $page

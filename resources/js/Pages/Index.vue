@@ -5,7 +5,6 @@ import IndexLayout from "@/Pages/IndexLyout.vue";
 import LandingCollections from "@/Pages/Components/Home/LandingCollections.vue";
 import LandingProductCard from "@/Pages/Components/Home/LandingProductCard.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
-import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 import {useProductFavorites} from "@/Pages/Components/Helper/useProductFavorites.js";
 
@@ -15,7 +14,6 @@ const props = defineProps({
 
 const auth = useAuthStore();
 if (!props.indexData.isAuth) auth.$reset();
-useIndexStore().setSetting(props.indexData.settings);
 
 onMounted(async () => {
     if (!auth.user?.is_admin && auth.isAuthenticated && auth.Time + 1200000 < Date.now()) {
@@ -69,8 +67,11 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
                     </div>
                 </div>
                 <div class="hero-visual">
-                    <img src="/images/farm.jpg" width="822" height="422" alt="تراکتور در میان مزرعه در غروب"
-                         fetchpriority="high">
+                    <picture>
+                        <source srcset="/images/farm.webp" type="image/webp">
+                        <img src="/images/farm.jpg" width="822" height="422" alt="تراکتور در میان مزرعه در غروب"
+                             fetchpriority="high">
+                    </picture>
                 </div>
             </section>
 
@@ -102,7 +103,7 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
                     </Link>
                 </div>
                 <ul v-if="section.products" class="product-grid">
-                    <li v-for="product in section.products.slice(0, 4)" :key="product.id">
+                    <li v-for="product in section.products" :key="product.id">
                         <LandingProductCard :product="product" :liked="favorites[product.id] ?? product.is_liked"
                                             :changing-favorite="changingFavorites[product.id]"
                                             @toggle-favorite="toggleFavorite(product)"/>
