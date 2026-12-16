@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\DomCrawler\Crawler;
 
 final class SalesCatalog
 {
@@ -87,10 +88,11 @@ final class SalesCatalog
     }
 
     /** Supply the model with public catalog facts, including the shop's registered description. */
-    public function context(ProductVariation $variation, array $terms = [], string $question = ''): array
+    public function context(ProductVariation $variation, array $terms = [], string $question = '', bool $includeUsage = false): array
     {
         $product = $variation->product;
         $card = $this->card($variation);
+        $description = $product->description;
 
         return [
             'id' => $card['id'],
@@ -102,9 +104,48 @@ final class SalesCatalog
             'can_buy' => $card['available'],
             'brand' => $product->brand->name,
             'category' => $product->category->name,
-            'description' => $this->description($product->description, array_keys($this->signals($terms, $question))),
-            'matching_benefit' => $this->matchingBenefit($product->description, $question),
+            'description' => $this->description($description, array_keys($this->signals($terms, $question))),
+            'matching_benefit' => $this->matchingBenefit($description, $question),
+            ...($includeUsage ? ['usage_tables' => $this->usageTables($description)] : []),
         ];
+    }
+
+    /** Preserve catalog application rows and their method headers as structured evidence. */
+    private function usageTables(string $html): array
+    {
+        $tables = [];
+        foreach ((new Crawler($html))->filter('table')->slice(0, 8)->each(fn (Crawler $table) => $table) as $table) {
+            $tableRows = $table->filter('tr');
+            if ($tableRows->count() > 25) {
+                continue;
+            }
+
+            $rows = $tableRows->each(fn (Crawler $row) => $row->children('th,td')->each(
+                fn (Crawler $cell) => [
+                    'text' => mb_substr($cell->text(), 0, 280),
+                    'merged' => (int) $cell->attr('colspan') > 1 || (int) $cell->attr('rowspan') > 1,
+                ],
+            ));
+            $heading = array_shift($rows) ?? [];
+            $headers = array_column($heading, 'text');
+            $width = count($headers);
+            if ($width < 2 || in_array(true, array_column($heading, 'merged'), true)
+                || ! preg_match('/آبیاری|محلول\s*پاشی|مه\s*پاشی|مقدار\s*مصرف|دوز|رقت|سم\s*پاشی/u', $this->normalizeLetters(implode(' ', $headers)))) {
+                continue;
+            }
+
+            $rows = array_values(array_filter($rows));
+            $unaligned = array_filter($rows, fn (array $row) => count($row) !== $width
+                || in_array(true, array_column($row, 'merged'), true));
+            if ($rows !== [] && $unaligned === []) {
+                $tables[] = ['columns' => $headers, 'rows' => array_map(fn (array $row) => array_column($row, 'text'), $rows)];
+            }
+            if (count($tables) === 2) {
+                break;
+            }
+        }
+
+        return $tables;
     }
 
     /** Use the same publication rules as the existing storefront. */

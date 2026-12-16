@@ -121,6 +121,42 @@ class SalesAssistantTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'products')->assertJsonPath('products.0.id', $alternative->id);
     }
 
+    /** Verify that fertilizer usage keeps rates attached to the original crop and method columns. */
+    public function test_fertilizer_usage_preserves_catalog_rows_and_application_units(): void
+    {
+        $this->variation->product->update([
+            'name' => 'سیلیس پتاسیم',
+            'description' => str_repeat('<p>معرفی محصول و ویژگی‌های ترکیب سیلیس پتاسیم.</p>', 40).<<<'HTML'
+                <table><tr><td>عناصر</td><td>درصد وزنی</td></tr><tr><td>سیلیس کل</td><td>۱۸</td></tr></table>
+                <table>
+                  <tr><td>محصولات</td><td>آبیاری</td><td>محلول پاشی</td><td>زمان مصرف</td></tr>
+                  <tr><td>برنج</td><td>۴ تا ۵ لیتر در هکتار</td><td>۲ تا ۳ لیتر در هکتار</td><td>بعد از نشا</td></tr>
+                  <tr><td>همه محصولات</td><td>۵ تا ۱۰ لیتر در هکتار</td><td>۱ تا ۲ لیتر در هزار</td><td>از ابتدای رشد تا برداشت</td></tr>
+                </table>
+                HTML,
+        ]);
+        $id = $this->variation->id;
+        $this->fakeAi(
+            ['answer' => 'مقدار را از برچسب بررسی کنید.'],
+            ['answer' => 'در جدول فروشگاه، ردیف همه محصولات برای محلول‌پاشی ۱ تا ۲ لیتر در هزار نوشته است.', 'product_ids' => [$id]],
+        );
+
+        $question = 'طریقه مصرف و مهپاشی سلیس پتاسیم 1لیتر برای یه مزرعه 2خوییسی رو بگو';
+        $this->actingAs($this->buyer)->postJson(route('sales-assistant.send'), $this->message($question))
+            ->assertOk()->assertJsonPath('products.0.id', $id)
+            ->assertJsonPath('answer', fn (string $answer) => str_contains($answer, '۱ تا ۲ لیتر در هزار'));
+
+        $evidence = json_decode(Http::recorded()[1][0]['messages'][2]['content'], true, flags: JSON_THROW_ON_ERROR);
+        $this->assertTrue($evidence['usage_requested']);
+        $this->assertSame([[
+            'columns' => ['محصولات', 'آبیاری', 'محلول پاشی', 'زمان مصرف'],
+            'rows' => [
+                ['برنج', '۴ تا ۵ لیتر در هکتار', '۲ تا ۳ لیتر در هکتار', 'بعد از نشا'],
+                ['همه محصولات', '۵ تا ۱۰ لیتر در هکتار', '۱ تا ۲ لیتر در هزار', 'از ابتدای رشد تا برداشت'],
+            ],
+        ]], $evidence['catalog'][0]['usage_tables']);
+    }
+
     /** Verify persisted memory, encryption, safe request content, and idempotent retries. */
     public function test_memory_is_encrypted_and_retries_reuse_the_answer(): void
     {

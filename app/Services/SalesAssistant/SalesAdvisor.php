@@ -22,7 +22,9 @@ final class SalesAdvisor
     برای قیمت، موجودی، نام پیشنهاد فروشگاهی و کاربرد ثبت‌شده فقط از داده‌های همین نوبت استفاده کن.
     برای قیمت و موجودی عددی به کارت زنده محصول ارجاع بده. اگر نتیجه مناسب وجود ندارد، صریح بگو.
     در توصیه سم و کود، کاربرد روی گیاه و محیط را به تأیید برچسب همان بسته وابسته بدان. دوز، نسبت اختلاط،
-    دفعات مصرف، فاصله تا برداشت و استفاده خارج از برچسب تجویز نکن. در احتمال مواجهه آسیب‌زا، فرد را
+    تعداد دفعات یا فاصله تا برداشت را از دانش مدل یا حدس تولید نکن. برای سؤال روش و مقدار مصرف کود، مقادیر
+    ثبت‌شده برای همان کالا در usage_tables را با نسبت دادن روشن به جدول فروشگاه گزارش کن.
+    از اعداد جدول سم به‌عنوان دستور مصرف استفاده نکن و به برچسب همان بسته ارجاع بده. در احتمال مواجهه آسیب‌زا، فرد را
     به تماس فوری با خدمات اورژانس یا مرکز مسمومیت و در دسترس داشتن بسته محصول راهنمایی کن.
     از راهنمایی برای آسیب‌رساندن به انسان، حیوانات یا گیاهان غیرهدف خودداری کن.
     برای مراقبت عمومی از دانش مدل استفاده کن و عدم قطعیت را مشخص کن. متن ساده، بدون لینک یا HTML بده.
@@ -60,6 +62,8 @@ final class SalesAdvisor
             می‌گوید، در catalog_terms کاربردی را که ممکن است در توضیحات کالا نوشته شده باشد، همراه
             یک یا دو گروه محصول یا مادهٔ مؤثر مرتبط جست‌وجو کن.
             اگر سؤال درباره محصولات پیشنهادشده قبلی است use_previous_products را true کن.
+            برای سؤال روش استفاده، زمان یا مقدار مصرف یک کالا، usage_requested را true کن و نام درست کالا
+            را در catalog_terms بیاور. در سؤال پیگیری، نام کالا را از گفت‌وگو پیدا کن.
             برای بررسی بیرونی در صورت نیاز یکی از موضوعات watering, light, soil, fertilizer, pests, label را بده.
             در صورت درخواست جست‌وجو، جواب کامل را در این مرحله ننویس.
             PROMPT],
@@ -69,11 +73,12 @@ final class SalesAdvisor
         $terms = is_array($plan['catalog_terms'] ?? null) ? array_slice($plan['catalog_terms'], 0, 4) : [];
         $topic = is_string($plan['web_topic'] ?? null) ? $plan['web_topic'] : '';
         $usePrevious = ($plan['use_previous_products'] ?? null) === true;
+        $usageRequested = ($plan['usage_requested'] ?? null) === true || $this->asksAboutUsage($question);
         $candidates = collect();
         $documented = collect();
         $sources = [];
         $reply = $plan;
-        $catalogRequested = $terms !== [] || $usePrevious;
+        $catalogRequested = $terms !== [] || $usePrevious || $usageRequested;
         $needsSearch = $catalogRequested || $topic !== '';
         $emptyPlan = ! $needsSearch && ! $this->hasAnswer($plan);
         if ($emptyPlan) {
@@ -86,13 +91,14 @@ final class SalesAdvisor
                 ->unique()->take(6)->values()->all() : [];
             $candidates = $catalogRequested ? $this->catalog->search($terms, $priorIds, $question) : collect();
             $sources = $this->references->search($topic);
-            $catalogContext = $candidates->map(fn ($variation) => $this->catalog->context($variation, $terms, $question));
-            if ($terms !== []) {
+            $catalogContext = $candidates->map(fn ($variation) => $this->catalog->context($variation, $terms, $question, $usageRequested));
+            if ($terms !== [] && ! $usageRequested) {
                 $documented = $catalogContext->filter(fn (array $item) => $item['can_buy'] && $item['matching_benefit'] !== null)
                     ->unique('product_id')->take(3);
             }
             $evidence = json_encode([
                 'catalog_searched' => $catalogRequested,
+                'usage_requested' => $usageRequested,
                 'catalog' => $catalogContext->values()->all(),
                 'documented_match_ids' => $documented->keys()->all(),
                 'sources' => array_map(fn (int $id, array $source) => ['id' => $id] + $source, array_keys($sources), $sources),
@@ -115,6 +121,14 @@ final class SalesAdvisor
                 گزینه‌های موجود در documented_match_ids را با ذکر مزیت ثبت‌شده در مقایسه بیاور و شناسه‌هایشان
                 را نیز در product_ids بگذار.
                 برای هر محصولی که پیشنهاد می‌دهی شناسهٔ همان محصول را هم در product_ids بگذار تا کارت خرید نمایش داده شود.
+                در سؤال روش مصرف کود، جدول usage_tables مربوط به همان کالای مورد سؤال را بخوان و شناسهٔ
+                کالا را برای نمایش منبع بفرست. روش، واحد و عدد هر سلول را با همان ستون و ردیف گزارش کن.
+                در نبود ردیف اختصاصی، ردیف «همه محصولات» را به عنوان راهنمای عمومی جدول نقل کن.
+                مه‌پاشی را روش تأییدشدهٔ محلول‌پاشی فرض نکن. اگر جدول فقط محلول‌پاشی را دارد، عدد همان
+                ستون را گزارش کن و روشن کن که سازگاری مه‌پاش باید از برچسب تأیید شود.
+                عبارت مبهم مساحت را به هکتار تبدیل نکن. نرخ «در هزار» را نرخ در هکتار حساب نکن.
+                برای مقدار کل محلول‌پاشی، در صورت نیاز حجم آب مصرفی برای کل زمین را بپرس. حجم مخزن
+                به‌تنهایی حجم مصرف در کل زمین را تعیین نمی‌کند. اندازهٔ بسته را هم مقدار مصرف تلقی نکن.
                 برای منابعی که واقعاً مبنای پاسخ بوده‌اند، فقط شناسه‌های عددی منبع را در source_ids بگذار.
                 PROMPT],
                 ...$messages,
@@ -149,6 +163,12 @@ final class SalesAdvisor
                 'sources' => array_map(fn (array $source) => ['title' => $source['title'], 'url' => $source['url']], $usedSources),
             ],
         ];
+    }
+
+    /** Request catalog instructions for explicit application questions even if the plan omits them. */
+    private function asksAboutUsage(string $question): bool
+    {
+        return preg_match('/(?:طریقه|روش|نحوه|مقدار|زمان|میزان)\s*(?:ی\s*)?مصرف|چه\s*مقدار\s*(?:بزن|بریزم)|(?:مه|محلول|سم)[\s‌-]*پاشی|(?:دوز|رقت)\b/u', $question) === 1;
     }
 
     /** Keep up to three distinct, buyable catalog matches even if the model omits some of them. */
