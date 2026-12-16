@@ -1,5 +1,5 @@
 <script setup>
-import {Link} from "@inertiajs/vue3";
+import {Link, usePage} from "@inertiajs/vue3";
 import {computed, watch} from "vue";
 import CheckoutLayout from "@/Pages/Checkout/CheckoutLayout.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
@@ -27,6 +27,7 @@ const props = defineProps({
 });
 
 const auth = useAuthStore();
+const page = usePage();
 watch(() => props.User, user => auth.setUser(user.data), {immediate: true});
 
 const sections = [
@@ -45,6 +46,17 @@ const title = computed(() => {
 
 <template>
     <CheckoutLayout :title="title" :has-action="Boolean(selectedOrder?.can_pay)">
+        <Link v-if="page.props.salesAssistantEnabled && active === 'overview'" :href="route('sales-assistant.show')"
+              class="assistant-entry">
+            <span class="assistant-entry-icon" aria-hidden="true">
+                <SvgComponent name="comment" class="size-5"/>
+            </span>
+            <span class="assistant-entry-text">
+                <strong>دستیار خرید</strong>
+                <span>برای انتخاب محصول و نگهداری گیاه سؤال بپرسید.</span>
+            </span>
+            <SvgComponent name="arrow-left" class="size-4 shrink-0" aria-hidden="true"/>
+        </Link>
         <div class="account-layout">
             <nav class="checkout-card account-nav" aria-label="بخش‌های حساب کاربری">
                 <ul>
@@ -83,6 +95,12 @@ const title = computed(() => {
 </style>
 
 <style scoped>
+.assistant-entry { display: flex; align-items: center; gap: .75rem; min-height: 4.5rem; margin-block-end: .85rem; padding: .65rem .85rem; border-radius: .9rem; background: #1c6040; color: #fff; }
+.assistant-entry:hover { background: #144a31; }
+.assistant-entry-icon { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: .65rem; background: #ffffff24; }
+.assistant-entry-text { display: grid; flex: 1; min-width: 0; gap: .1rem; }
+.assistant-entry-text strong { font-weight: 850; }
+.assistant-entry-text > span { color: #e4f0e2; font-size: .79rem; }
 .account-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: .75rem; }
 .account-nav { min-width: 0; padding: .35rem; }
 .account-nav ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem; }

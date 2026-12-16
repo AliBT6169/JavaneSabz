@@ -31,7 +31,8 @@ const entries = computed(() => {
         return {...item, isCategory, isContact, href, collections};
     }).filter(item => item.href || item.isCategory || item.isContact || item.collections.length);
 });
-const mobileLinks = computed(() => entries.value.filter(item => !['index', 'products.showAll'].includes(item.link)));
+const mobileLinks = computed(() => entries.value.filter(item => !['index', 'products.showAll'].includes(item.link)
+    && (!page.props.salesAssistantEnabled || item.link !== 'sales-assistant.show')));
 const pathname = computed(() => new URL(page.url, 'http://localhost').pathname);
 const catalogUrl = () => route('products.showAll');
 const categoryLink = (item) => route('categories.products.show', {id: item.id, slug: item.slug});
@@ -103,12 +104,17 @@ onBeforeUnmount(() => { connectUsModalVisibility.value = false; });
         </ul>
     </nav>
 
-    <nav ref="mobile" class="store-nav mobile-nav" aria-label="ناوبری موبایل فروشگاه" @keydown.esc="closeMenu">
+    <nav ref="mobile" class="store-nav mobile-nav" :class="{'with-assistant': page.props.salesAssistantEnabled}"
+         aria-label="ناوبری موبایل فروشگاه" @keydown.esc="closeMenu">
         <Link :href="route('index')" class="mobile-item" :aria-current="active(route('index')) ? 'page' : undefined">
             <SvgComponent name="home" class="size-5" aria-hidden="true"/> خانه
         </Link>
         <Link :href="catalogUrl()" class="mobile-item" :aria-current="active(catalogUrl()) ? 'page' : undefined">
             <SvgComponent name="products" class="size-5" aria-hidden="true"/> محصولات
+        </Link>
+        <Link v-if="page.props.salesAssistantEnabled" :href="route('sales-assistant.show')"
+              class="mobile-item mobile-assistant" @click="closeMenus">
+            <SvgComponent name="comment" class="size-5" aria-hidden="true"/> دستیار خرید
         </Link>
         <Link :href="route('cart.show')" class="mobile-item" :aria-current="active(route('cart.show')) ? 'page' : undefined" @click="closeMenus">
             <SvgComponent name="cart" class="size-5" aria-hidden="true"/> سبد خرید
@@ -179,8 +185,9 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 767px) {
     .desktop-nav { display: none; }
     .mobile-nav { position: fixed; inset-inline: .55rem; bottom: max(.45rem, env(safe-area-inset-bottom)); z-index: 25; display: grid; width: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: .25rem; border: 1px solid var(--store-line); border-radius: .95rem; background: var(--store-card); box-shadow: 0 4px 24px #13291e26; }
+    .mobile-nav.with-assistant { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .mobile-item { display: flex; min-height: 3rem; width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; border-radius: .65rem; color: var(--store-muted); font-weight: 700; font-size: .72rem; white-space: nowrap; }
-    .mobile-item:hover, .mobile-item[aria-current="page"], .mobile-more[open] > summary { background: var(--store-soft); color: var(--store-accent); }
+    .mobile-item:hover, .mobile-item[aria-current="page"], .mobile-more[open] > summary, .mobile-item.mobile-assistant { background: var(--store-soft); color: var(--store-accent); }
     .mobile-panel { position: absolute; inset-inline: 0; bottom: calc(100% + .45rem); max-height: min(65dvh, 23rem); overflow-y: auto; }
     .mobile-collections { border-top: 1px solid var(--store-line); }
 }
