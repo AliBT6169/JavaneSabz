@@ -6,7 +6,7 @@ import Navigation from "@/Pages/Components/Home/navigation.vue";
 import Footer from "@/Pages/Parts/Footer.vue";
 import {useIndexStore} from "@/Pages/Components/Helper/indexData.js";
 
-defineProps({landing: Boolean, purchaseDock: Boolean, hideHeaderSearch: Boolean});
+defineProps({landing: Boolean, purchaseDock: Boolean, hideHeaderSearch: Boolean, conversation: Boolean});
 const page = usePage();
 const settings = computed(() => page.props.site?.settings?.data ?? {});
 const index = useIndexStore();
@@ -16,11 +16,11 @@ watchEffect(() => {
 </script>
 
 <template>
-    <div class="storefront-frame" :class="{'landing-frame': landing, 'with-purchase-dock': purchaseDock}">
-        <Header :settings="settings" :hide-search="hideHeaderSearch"/>
-        <Navigation/>
+    <div class="storefront-frame" :class="{'landing-frame': landing, 'with-purchase-dock': purchaseDock, 'conversation-frame': conversation}">
+        <Header v-if="!conversation" :settings="settings" :hide-search="hideHeaderSearch"/>
+        <Navigation v-if="!conversation"/>
         <slot/>
-        <Footer :settings="settings"/>
+        <Footer v-if="!conversation" :settings="settings"/>
     </div>
 </template>
 
@@ -57,4 +57,5 @@ watchEffect(() => {
     .storefront-frame { padding-bottom: calc(4.75rem + env(safe-area-inset-bottom)); }
     .with-purchase-dock { padding-bottom: calc(9.25rem + env(safe-area-inset-bottom)); }
 }
+.storefront-frame.conversation-frame { width: 100%; padding: 0; }
 </style>
