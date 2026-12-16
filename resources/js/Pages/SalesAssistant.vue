@@ -5,6 +5,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import IndexLayout from '@/Pages/IndexLyout.vue';
 import {useAuthStore} from '@/Pages/Components/Helper/authStore.js';
 import SvgComponent from '@/Pages/Components/svg-component.vue';
+import DarkLight from '@/Pages/Components/Home/DarkLight.vue';
 
 const props = defineProps({canSend: Boolean, sendTimeoutMs: {type: Number, required: true}});
 const auth = useAuthStore();
@@ -215,6 +216,7 @@ onBeforeUnmount(stop);
                         <SvgComponent name="cart" class="size-5" aria-hidden="true"/>
                         <span v-if="cartCount" class="cart-count" aria-hidden="true">{{ number.format(cartCount) }}</span>
                     </Link>
+                    <DarkLight class="chat-theme-toggle"/>
                     <button v-if="turns.length" type="button" class="icon-button delete-action" aria-label="حذف تاریخچه"
                             title="حذف تاریخچه" :disabled="!!busy || expired" @click="deleteDialog?.showModal()">
                         <SvgComponent name="delete" class="size-5" aria-hidden="true"/>
@@ -355,7 +357,8 @@ onBeforeUnmount(stop);
     margin: 1.5rem auto;
     padding-inline: clamp(1rem, 3vw, 2rem);
 }
-:global(.dark) .assistant-page {
+.dark .assistant-page {
+    color-scheme: dark;
     --chat-canvas: #18251e;
     --chat-question: #2a4333;
     --chat-accent: #277047;
@@ -404,6 +407,7 @@ onBeforeUnmount(stop);
     padding: .6rem clamp(.8rem, 2.5vw, 1.45rem); border-bottom: 1px solid var(--store-line);
 }
 .chat-toolbar h1 { flex: 1; min-width: 0; font-size: clamp(1rem, 1.6vw, 1.3rem); font-weight: 850; line-height: 1.5; }
+.chat-theme-toggle { flex: none; }
 .icon-button, .quiet-action {
     display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px;
     padding: .3rem .7rem; border: 1px solid var(--store-line); border-radius: .7rem;
@@ -526,7 +530,7 @@ button:disabled { opacity: .58; cursor: not-allowed; }
     .composer { padding: .45rem .6rem; }
     .recommendation .add-button { flex: 1 1 100%; }
 }
-@media (max-width: 360px) {
+@media (max-width: 400px) {
     .chat-toolbar h1 span { display: none; }
 }
 </style>
