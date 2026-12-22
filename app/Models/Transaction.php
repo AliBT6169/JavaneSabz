@@ -14,6 +14,7 @@ class Transaction extends Model
     protected $casts = ['resolved_at' => 'datetime', 'status' => 'integer', 'amount_rial' => 'integer', 'verified_at' => 'datetime'];
 
     protected $table = 'transactions';
+    protected $hidden = ['torobpay_session'];
 
     protected $fillable = [
         'id',
@@ -24,8 +25,13 @@ class Transaction extends Model
         'status',
         'amount_rial', 'verified_at', 'gateway_reference',
         'resolved_at', 'resolved_by', 'resolution', 'resolution_reference',
-        'created_at',
+        'created_at', 'torobpay_session',
     ];
+
+    protected function casts(): array
+    {
+        return ['torobpay_session' => 'encrypted:array'];
+    }
 
     public function scopeAwaitingZibalConfirmation(Builder $query): Builder
     {

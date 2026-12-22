@@ -7,6 +7,14 @@ return [
         'timeout' => (int) env('ZIBAL_TIMEOUT', 15),
         'max_amount_rial' => env('ZIBAL_MAX_AMOUNT_RIAL'),
     ],
+    'torobpay' => [
+        'enabled' => env('TOROBPAY_ENABLED', false),
+        'base_url' => env('TOROBPAY_BASE_URL', 'https://cpg.torobpay.com'),
+        'client_id' => env('TOROBPAY_CLIENT_ID'),
+        'client_secret' => env('TOROBPAY_CLIENT_SECRET'),
+        'username' => env('TOROBPAY_USERNAME'),
+        'password' => env('TOROBPAY_PASSWORD'),
+    ],
     'sms' => [
         'username' => env('SMS_USERNAME'),
         'password' => env('SMS_PASSWORD'),

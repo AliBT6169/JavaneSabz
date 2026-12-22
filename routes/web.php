@@ -103,6 +103,10 @@ Route::get('/شرایط-و-خدمات', function () {
 
 Route::prefix('pay/')->name('pay.')->controller(PaymentController::class)->group(function () {
     Route::get('/Zibal', 'ZibalCallBack')->name('ZibalCallBack');
+    Route::post('/torobpay/callback/{attempt}/{proof}', 'torobPayCallback')
+        ->whereNumber('attempt')->where('proof', '[0-9a-f]{64}')
+        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class)
+        ->name('torobpay.callback');
 });
 
 Route::prefix('courses')

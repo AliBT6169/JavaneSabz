@@ -27,6 +27,7 @@ Artisan::command('inspire', function () {
     ->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('commerce:expire-reservations')->everyMinute()->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('commerce:reconcile-zibal')->everyMinute()->withoutOverlapping();
+\Illuminate\Support\Facades\Schedule::command('commerce:reconcile-torobpay')->everyMinute()->withoutOverlapping();
 \Illuminate\Support\Facades\Schedule::command('ops:backup --mysql-only')
     ->everySixHours()
     ->when(fn () => in_array(config('database.connections.'.config('database.default').'.driver'), ['mysql', 'mariadb'], true))

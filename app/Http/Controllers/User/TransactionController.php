@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\DashboardResource;
 use App\Http\Resources\Dashboard\ShippingAddressResource;
 use App\Services\PaymentService;
+use App\Services\TorobPayService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class TransactionController extends Controller
 {
-    public function paymentPage(Request $request, int $order_id)
+    public function paymentPage(Request $request, int $order_id, TorobPayService $torobPay)
     {
         $order = $request->user()->orders()->with(['address.city.province', 'orderItems.product_variation.product'])->findOrFail($order_id);
         $unavailable = match (true) {
@@ -22,12 +23,16 @@ class TransactionController extends Controller
             default => null,
         };
 
+        $pendingGateway = $order->transactions()->where('status', 1)->value('gateway_name');
+
         return Inertia::render('ContinueToPayment', [
             'order' => DashboardResource::getOrder([$order])[0],
             'orderCode' => $order->code,
             'shippingAddress' => $order->address?->city ? ShippingAddressResource::make($order->address)->resolve($request) : null,
             'unavailable' => $unavailable,
             'allowCoupon' => $unavailable === null && $order->coupon_id === null && ! $order->transactions()->exists(),
+            'pendingGateway' => $pendingGateway,
+            'torobPayAvailable' => fn () => $unavailable === null && $pendingGateway === null && $torobPay->available($order),
         ]);
     }
 
@@ -36,5 +41,10 @@ class TransactionController extends Controller
         $tx = $payments->initiate($request->user(), $order_id);
 
         return response()->json(['url' => rtrim(config('services.zibal.base_url'), '/').'/start/'.$tx->track_id]);
+    }
+
+    public function torobPayPage(Request $request, int $order_id, TorobPayService $payments)
+    {
+        return response()->json(['url' => $payments->initiate($request->user(), $order_id)]);
     }
 }

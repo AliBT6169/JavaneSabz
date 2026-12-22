@@ -30,6 +30,7 @@ final class PaymentService
             $pendingAttempts = $order->transactions()->where('status', 1)->limit(2)->get();
             abort_if($pendingAttempts->count() > 1, 409, 'تلاش‌های قبلی پرداخت در حال بررسی هستند.');
             if ($pending = $pendingAttempts->first()) {
+                abort_if($pending->gateway_name !== 'zibal', 409, 'یک پرداخت با ترب‌پی برای این سفارش در جریان است.');
                 abort_if($pending->amount_rial !== $amount, 409);
                 abort_if(! $pending->track_id, 409, 'تلاش قبلی پرداخت هنوز تعیین تکلیف نشده است؛ با پشتیبانی تماس بگیرید.');
 
@@ -168,29 +169,40 @@ final class PaymentService
 
                 return $tx;
             }
-            $reference = $result['refNumber'] ?? null;
-            $confirmation = [
-                'track_id' => $trackId,
-                'verified_at' => now(),
-                'gateway_reference' => is_int($reference) || is_string($reference) ? substr((string) $reference, 0, 255) : null,
-            ];
-            if (! $matches || $order->payment_status || $order->status !== 0 || ! $order->inventory_reserved || $order->reservation_expires_at?->isPast()) {
-                $tx->update(['status' => 3] + $confirmation);
-                Notification::create(['title' => 'پرداخت نیازمند بررسی', 'body' => 'تراکنش '.$tx->id.' برای سفارش '.$order->id.' نیازمند تطبیق مالی و رسیدگی دستی است.']);
-                \App\Support\AuditLog::critical('payment.review_required', ['order_id' => $order->id, 'transaction_id' => $tx->id, 'amount_matches' => $matches]);
 
-                return $tx;
-            }
-            $tx->update(['status' => 2] + $confirmation);
-            $order->update(['payment_status' => 1, 'reservation_expires_at' => null]);
-            foreach ($order->orderItems()->orderBy('product_variation_id')->get() as $item) {
-                ProductVariation::withTrashed()->whereKey($item->product_variation_id)->increment('sailed_quantity', $item->quantity);
-            }
-            User::withTrashed()->whereKey($order->user_id)->increment('buy_item_quantity', $order->orderItems()->sum('quantity'));
-            \App\Support\AuditLog::info('payment.verified', ['order_id' => $order->id, 'transaction_id' => $tx->id, 'amount_rial' => $tx->amount_rial]);
+            return $this->confirmLockedPayment($order, $tx, $matches, $result['refNumber'] ?? null);
+        }, 3);
+    }
+
+    public function canFulfill(Order $order): bool
+    {
+        return ! $order->payment_status && $order->status === 0 && $order->inventory_reserved
+            && ! $order->reservation_expires_at?->isPast();
+    }
+
+    /** The caller holds the order and transaction locks and has confirmed the gateway result. */
+    public function confirmLockedPayment(Order $order, Transaction $tx, bool $matches, mixed $reference): Transaction
+    {
+        $confirmation = [
+            'verified_at' => now(),
+            'gateway_reference' => is_int($reference) || is_string($reference) ? substr((string) $reference, 0, 255) : null,
+        ];
+        if (! $matches || ! $this->canFulfill($order)) {
+            $tx->update(['status' => 3] + $confirmation);
+            Notification::create(['title' => 'پرداخت نیازمند بررسی', 'body' => 'تراکنش '.$tx->id.' برای سفارش '.$order->id.' نیازمند تطبیق مالی و رسیدگی دستی است.']);
+            AuditLog::critical('payment.review_required', ['order_id' => $order->id, 'transaction_id' => $tx->id, 'amount_matches' => $matches]);
 
             return $tx;
-        }, 3);
+        }
+        $tx->update(['status' => 2] + $confirmation);
+        $order->update(['payment_status' => 1, 'reservation_expires_at' => null]);
+        foreach ($order->orderItems()->orderBy('product_variation_id')->get() as $item) {
+            ProductVariation::withTrashed()->whereKey($item->product_variation_id)->increment('sailed_quantity', $item->quantity);
+        }
+        User::withTrashed()->whereKey($order->user_id)->increment('buy_item_quantity', $order->orderItems()->sum('quantity'));
+        AuditLog::info('payment.verified', ['order_id' => $order->id, 'transaction_id' => $tx->id, 'amount_rial' => $tx->amount_rial]);
+
+        return $tx;
     }
 
     private function paymentAmount(Order $order): int

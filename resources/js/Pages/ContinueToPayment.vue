@@ -1,6 +1,6 @@
 <script setup>
 import axios from "axios";
-import {Link} from "@inertiajs/vue3";
+import {Link, router} from "@inertiajs/vue3";
 import {computed, ref, watch} from "vue";
 import CheckoutLayout from "@/Pages/Checkout/CheckoutLayout.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
@@ -13,6 +13,8 @@ const props = defineProps({
     shippingAddress: {type: Object, default: null},
     allowCoupon: Boolean,
     unavailable: {type: String, default: null},
+    pendingGateway: {type: String, default: null},
+    torobPayAvailable: Boolean,
 });
 
 const auth = useAuthStore();
@@ -24,7 +26,12 @@ const couponApplied = ref(false);
 const couponError = ref("");
 const paying = ref(false);
 const paymentError = ref("");
+const paymentMethod = ref(props.pendingGateway === "torobpay" ? "torobpay" : "zibal");
+const canPay = computed(() => !props.pendingGateway || props.pendingGateway === paymentMethod.value);
 const canUseCoupon = computed(() => props.allowCoupon && !couponApplied.value);
+watch([() => props.torobPayAvailable, () => props.pendingGateway], ([available, gateway]) => {
+    if (gateway || !available) paymentMethod.value = gateway || "zibal";
+});
 watch(() => props.order, (value) => {
     order.value = value;
     coupon.value = "";
@@ -50,19 +57,21 @@ async function applyCoupon() {
         auth.Orders = data;
         order.value = updatedOrder;
         couponApplied.value = true;
+        router.reload({only: ["torobPayAvailable", "pendingGateway"], onFinish: () => { couponBusy.value = false; }});
     } catch (problem) {
         couponError.value = problem.response?.status === 404 ? "این کد تخفیف برای سفارش شما در دسترس نیست." : errorMessage(problem);
     } finally {
-        couponBusy.value = false;
+        if (!couponApplied.value) couponBusy.value = false;
     }
 }
 
 async function pay() {
-    if (paying.value || couponBusy.value || props.unavailable) return;
+    if (paying.value || couponBusy.value || props.unavailable || !canPay.value) return;
     paying.value = true;
     paymentError.value = "";
     try {
-        const {data} = await axios.post(route("ZibalPayPage", {order_id: order.value.id}));
+        const gatewayRoute = paymentMethod.value === "torobpay" ? "pay.torobpay.start" : "ZibalPayPage";
+        const {data} = await axios.post(route(gatewayRoute, {order_id: order.value.id}));
         window.location.assign(data.url);
     } catch (problem) {
         paymentError.value = errorMessage(problem);
@@ -132,15 +141,27 @@ async function pay() {
                     <div class="checkout-total"><dt>مبلغ قابل پرداخت</dt><dd class="checkout-amount">{{ money(order.paying_amount) }}</dd></div>
                 </dl>
                 <template v-if="!unavailable">
-                    <p class="checkout-muted mt-2">برای پرداخت به درگاه زیبال منتقل می‌شوید.</p>
+                    <p v-if="pendingGateway === 'torobpay'" class="checkout-muted mt-2">پرداخت اقساطی این سفارش در جریان است.</p>
+                    <fieldset v-else-if="torobPayAvailable" class="payment-methods" :disabled="paying || couponBusy">
+                        <legend>روش پرداخت</legend>
+                        <label>
+                            <input v-model="paymentMethod" type="radio" name="payment-method" value="zibal">
+                            پرداخت آنلاین با زیبال
+                        </label>
+                        <label>
+                            <input v-model="paymentMethod" type="radio" name="payment-method" value="torobpay">
+                            خرید اقساطی با ترب‌پی
+                        </label>
+                    </fieldset>
+                    <p v-else class="checkout-muted mt-2">برای پرداخت به درگاه زیبال منتقل می‌شوید.</p>
                     <div class="checkout-action">
                         <div class="checkout-action-value">
                             <span>مبلغ قابل پرداخت</span>
                             <strong class="checkout-amount">{{ money(order.paying_amount) }}</strong>
                         </div>
-                        <button type="button" class="checkout-btn checkout-primary" :disabled="paying || couponBusy" @click="pay">
+                        <button type="button" class="checkout-btn checkout-primary" :disabled="paying || couponBusy || !canPay" @click="pay">
                             <SvgComponent :name="paying ? 'spinner' : 'card'" class="size-5" aria-hidden="true"/>
-                            {{ paying ? 'در حال اتصال…' : 'پرداخت آنلاین' }}
+                            {{ paying ? 'در حال اتصال…' : (paymentMethod === 'torobpay' ? 'ادامه با ترب‌پی' : 'پرداخت آنلاین') }}
                         </button>
                         <p v-if="paymentError" class="checkout-error payment-error" role="alert">{{ paymentError }}</p>
                     </div>
@@ -158,4 +179,7 @@ async function pay() {
 .review-items img { width: 2.8rem; height: 2.8rem; object-fit: contain; border-radius: .55rem; background: var(--store-soft); }
 .coupon-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
 .payment-error { grid-column: 1 / -1; }
+.payment-methods { display: grid; gap: .35rem; margin-block-start: .75rem; }
+.payment-methods legend { font-weight: 600; margin-block-end: .25rem; }
+.payment-methods label { display: flex; align-items: center; gap: .45rem; }
 </style>
