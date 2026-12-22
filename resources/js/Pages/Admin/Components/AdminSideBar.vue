@@ -67,6 +67,10 @@ import {router} from "@inertiajs/vue3";
                              :href="route('admin.settings.index')" name="settings.index">
                 تنظیمات
             </AdminSidbarItem>
+            <AdminSidbarItem @mousedown="useAdminStore().sideBarSelector('sales-chats.index',15)" icon="comment"
+                             :href="route('admin.sales-chats.index')" name="sales-chats.index">
+                چت دستیار فروش
+            </AdminSidbarItem>
             <AdminSidbarItem @mousedown="useAuthStore().logout()" :href="route('logout')" icon="logout" methode="post">
                 خروج
             </AdminSidbarItem>

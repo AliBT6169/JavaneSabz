@@ -27,6 +27,8 @@ use App\Http\Middleware\AdminMiddleware;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(AdminMiddleware::class)->group(function () {
+    Route::get('/sales-chats/{user?}', \App\Http\Controllers\Admin\SalesChatController::class)
+        ->whereNumber('user')->name('sales-chats.index');
     Route::get('/finance', [\App\Http\Controllers\Admin\FinanceController::class, 'index'])->name('finance.index');
     Route::post('/finance/refund/{id}', [\App\Http\Controllers\Admin\FinanceController::class, 'completeRefund'])->middleware('throttle:10,1')->name('finance.refund');
     Route::post('/finance/attempt/{id}', [\App\Http\Controllers\Admin\FinanceController::class, 'resolveAttempt'])->middleware('throttle:10,1')->name('finance.resolve');
