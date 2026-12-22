@@ -1,9 +1,7 @@
 /.phpunit.cache
 /node_modules
-/public/build
 /public/hot
 /public/thumbnails
-/bootstrap/inertia-ssr
 /public/storage
 /public/images/users
 /public/images/course

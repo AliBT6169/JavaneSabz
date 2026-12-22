@@ -1,0 +1,1 @@
+.favorites-grid[data-v-e1d431b4]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.favorites-grid li[data-v-e1d431b4]{min-width:0}@media (min-width: 700px){.favorites-grid[data-v-e1d431b4]{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (min-width: 1100px){.favorites-grid[data-v-e1d431b4]{grid-template-columns:repeat(4,minmax(0,1fr))}}

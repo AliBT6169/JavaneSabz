@@ -19,6 +19,26 @@
 - worker و cron scheduler راه‌اندازی شوند؛ queue:retry روی SMS مبهم نباید بی‌بررسی اجرا شود. `schedule:run` باید هر دقیقه فعال باشد تا رزرو موجودی آزاد شود.
 - smoke مسیرهای خانه، محصول، ورود، پنل، quote و پیگیری مالی؛ سپس `/up` و `ops:health`. `/up` سلامت پرداخت یا صحت مالی را ثابت نمی‌کند.
 
+## بیلد محلی و انتشار با Git روی چابکان
+
+در ریشهٔ پروژه روی سیستم خودتان با Node 22 بیلد بگیرید. اگر وابستگی‌ها نصب نیستند یا `package-lock.json` تغییر کرده، ابتدا `npm ci` را اجرا کنید. پس از موفقیت بیلد، تغییرات سورس و خروجی هر دو بیلد را در همان commit ثبت کنید. دستورهای زیر برای checkout روی شاخهٔ `master` هستند.
+
+```bash
+npm run build
+git add -A -- public/build bootstrap/inertia-ssr
+git status --short
+git commit -m "Update production build"
+git push origin master
+```
+
+در ترمینال سرویس، از ریشهٔ checkout همین مخزن، نسخه را دریافت کنید.
+
+```bash
+git pull --ff-only origin master
+```
+
+فایل‌های فرانت‌اند به همراه کد دریافت می‌شوند و برای تولید آن‌ها روی سرور نیازی به اجرای Vite نیست. اگر SSR فعال است، وابستگی‌های Node باید از lockfile همان نسخه روی سرور نصب باشند. بعد از pull، فرایند SSR را طبق بخش Supervisor بازراه‌اندازی کنید. تغییرات وابستگی PHP و دیتابیس همچنان مراحل انتشار مربوط به خود را دارند.
+
 ## دامنهٔ اصلی فروشگاه
 
 در تنظیمات محیط تولید `APP_URL=https://javane-sabz-shop.ir` را ثبت کنید و از ریشهٔ همان نسخه `php artisan config:cache` را اجرا کنید. در صورت وجود کش CDN برای HTML، پاسخ‌های قدیمی را پاک کنید.
@@ -29,7 +49,7 @@
 
 ## Inertia SSR با Supervisor
 
-در ریشهٔ release جدید، با Node 22 و پس از نصب وابستگی‌های Composer، `npm ci` و `npm run build` را اجرا کنید. بیلد، فایل‌های مرورگر را در `public/build` و ورودی Node را در `bootstrap/inertia-ssr/ssr.js` می‌سازد. `node_modules` نصب‌شده برای اجرای SSR هم لازم است. هر دو خروجی و وابستگی‌ها باید متعلق به همان release باشند.
+برای هر release، فایل‌های مرورگر در `public/build` و ورودی Node در `bootstrap/inertia-ssr/ssr.js` باید از بیلد همان نسخه باشند. اگر خروجی‌ها را همراه commit دریافت کرده‌اید، برای اجرای SSR کافی است وابستگی‌های Node همان نسخه را با Node 22 و `npm ci` نصب کنید. اگر خروجی‌ها در release نیستند، پس از نصب وابستگی‌های Composer و Node، `npm run build` را هم اجرا کنید.
 
 در `.env` سرور `INERTIA_SSR_ENABLED=true` را تنظیم کنید و **بعد از بیلد** `php artisan config:cache` را اجرا کنید. [نمونهٔ Supervisor](../deploy/inertia-ssr.conf.example) را با مسیر برنامه، کاربر سرویس و مسیر PHP و Node سرور تطبیق دهید و در مسیر تنظیمات Supervisor نصب کنید. سرویس SSR فقط روی `127.0.0.1:13714` گوش می‌دهد.
 
