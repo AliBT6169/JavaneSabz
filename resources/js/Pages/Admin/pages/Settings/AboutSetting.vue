@@ -71,7 +71,6 @@ const sendData = () => {
             <AdminPictureInput v-model="icon"/>
             <div class="space-y-5 md:flex md:flex-wrap md:gap-5 md:*:w-[45%] md:space-y-0 md:justify-center">
                 <AdminInput name="شماره تماس " v-model="form.phone"/>
-                <AdminInput name="شماره تماس " v-model="form.phone"/>
                 <AdminInput name="ایمیل " v-model="form.email"/>
                 <AdminInput name="ایتا " v-model="form.eta"/>
                 <AdminInput name="فیس بوک " v-model="form.facebook"/>
@@ -80,6 +79,7 @@ const sendData = () => {
                 <AdminInput name="یوتیوب " v-model="form.youtube"/>
                 <AdminInput name="تلگرام " v-model="form.telegram"/>
                 <AdminInput name="واتساپ " v-model="form.whatsapp"/>
+                <AdminTextArea label="آدرس" v-model="form.address"/>
                 <AdminTextArea label="درباره :" v-model="form.about"/>
                 <div class="space-y-5 justify-end !w-full md:flex md:gap-5 *:md:w-48 md:space-y-0">
                     <AdminButton type="submit" text="ثبت اطلاعات"/>

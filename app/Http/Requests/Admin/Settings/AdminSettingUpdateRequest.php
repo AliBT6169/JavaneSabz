@@ -23,7 +23,7 @@ class AdminSettingUpdateRequest extends FormRequest
     {
         return [
             'address' => 'required|string|max:500',
-            'phone' => ['required', 'numeric', 'digits:11', 'regex:/^(\+98|0)?9\d{9}$/', 'unique:users,cellphone'],
+            'phone' => ['required', 'numeric', 'digits:11', 'regex:/^(\+98|0)?9\d{9}$/'],
             'email' => 'nullable|email|string',
             'about' => 'required|string|max:500',
             'facebook' => 'nullable|string|max:30',

@@ -17,7 +17,7 @@ class SettingFactory extends Factory
     public function definition(): array
     {
         return [
-            'address' => 'مازندران - بابلسر - بهنمیر - کیلومتر 4 بلوار درزیان -سر ورودی محل گالشکلا و پارومحله',
+            'address' => 'مازندران-شهرستان بابلسر-شهر بهنمیر-کیلومتر 2 جاده سیمرغ-ابتدای کوچه امام رضا4',
             'phone' => '09394001870',
             'icon' => '/images/default/logo.png',
             'email' => 'MojtabaGhorbani@gmail.com',
