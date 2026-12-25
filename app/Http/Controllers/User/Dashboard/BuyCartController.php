@@ -5,10 +5,10 @@ namespace App\Http\Controllers\User\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\DashboardResource;
 use App\Http\Resources\Dashboard\ShippingAddressResource;
-use App\Models\Province;
 use App\Models\User;
 use App\Services\CartService;
 use App\Services\CheckoutService;
+use App\Services\PostalAddressService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -25,7 +25,6 @@ class BuyCartController extends Controller
         return Inertia::render('Checkout/Cart', [
             'items' => DashboardResource::getBuyCartItems($user->buy_carts()->with('product_variation.product')->get()),
             'shippingAddress' => $address?->city ? ShippingAddressResource::make($address)->resolve($request) : null,
-            'provinces' => Province::orderBy('name')->get(['id', 'name']),
             'pendingOrderId' => $user->orders()->where('status', 0)->where('payment_status', 0)
                 ->where(fn ($query) => $query->whereNull('reservation_expires_at')->orWhere('reservation_expires_at', '>', now()))
                 ->whereDoesntHave('transactions', fn ($query) => $query->where('status', 3))
@@ -33,13 +32,12 @@ class BuyCartController extends Controller
         ]);
     }
 
-    public function updateAddress(Request $request)
+    public function updateAddress(Request $request, PostalAddressService $postalAddress)
     {
         $data = $request->validate([
-            'city_id' => ['required', 'integer', 'exists:cities,id'],
-            'address' => ['required', 'string', 'max:500'],
-            'postcode' => ['required', 'digits:10'],
+            'postcode' => ['required', 'string', 'regex:/\A[0-9]{10}\z/'],
         ]);
+        $data = $postalAddress->lookup($data['postcode'], 'postcode');
 
         $address = DB::transaction(function () use ($request, $data) {
             $user = User::lockForUpdate()->findOrFail($request->user()->id);

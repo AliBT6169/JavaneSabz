@@ -54,13 +54,11 @@ class UserController extends Controller
                     $fail('فیلد تصویر باید شامل تصویر باشد');
                 }
             }, 'max:2048'],
-            'city' => ['required', 'integer', 'exists:cities,id'],
-            'address' => ['required', 'string', 'max:500'],
             'cellphone' => ['required', 'numeric', 'digits:11', 'regex:/^(\+98|0)?9\d{9}$/',
                 Rule::unique('users')->ignore(Auth::id()), ],
             'mobile_code' => ['sometimes', 'nullable', 'regex:/^[0-9]{5}$/'],
             'gender' => ['required', 'in:0,1'],
-            'post_code' => ['required', 'numeric', 'digits:10'],
+            'post_code' => ['required', 'string', 'regex:/\A[0-9]{10}\z/'],
         ]);
         $user = app(\App\Services\UserProfileService::class)->update($request->user(), $validatedData);
 

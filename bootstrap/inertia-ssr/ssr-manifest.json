@@ -477,12 +477,12 @@
     "/build/assets/CategoryProducts-DIJuM5dO.css"
   ],
   "resources/js/Pages/Checkout/Cart.vue": [
-    "/build/assets/Cart-Bt9Pc5-_.js",
-    "/build/assets/Cart-CGSdF9Q3.css"
+    "/build/assets/Cart-BS6s0Pu5.js",
+    "/build/assets/Cart-BygrltP1.css"
   ],
-  "resources/js/Pages/Checkout/Cart.vue?vue&type=style&index=0&scoped=f72f74c8&lang.css": [
-    "/build/assets/Cart-Bt9Pc5-_.js",
-    "/build/assets/Cart-CGSdF9Q3.css"
+  "resources/js/Pages/Checkout/Cart.vue?vue&type=style&index=0&scoped=cfb3a928&lang.css": [
+    "/build/assets/Cart-BS6s0Pu5.js",
+    "/build/assets/Cart-BygrltP1.css"
   ],
   "resources/js/Pages/Checkout/CheckoutLayout.vue": [
     "/build/assets/CheckoutLayout-nJ63tUmz.js",
@@ -493,7 +493,7 @@
     "/build/assets/CheckoutLayout-B9XudSgx.css"
   ],
   "resources/js/Pages/Checkout/ShippingAddressForm.vue": [
-    "/build/assets/ShippingAddressForm-BgmQPxDf.js"
+    "/build/assets/ShippingAddressForm-DMB200az.js"
   ],
   "resources/js/Pages/Components/Form/ButtonBT2.vue": [
     "/build/assets/ButtonBT2-DlW6E_nf.js"
@@ -773,16 +773,16 @@
     "/build/assets/Edit-Cq3nBrOo.js"
   ],
   "resources/js/Pages/Profile/Index.vue": [
-    "/build/assets/Index-CvbBegx-.js",
-    "/build/assets/Index-DUCsMgIe.css"
+    "/build/assets/Index-Bx6GxKYD.js",
+    "/build/assets/Index-CpoTTkSi.css"
   ],
   "resources/js/Pages/Profile/Index.vue?vue&type=style&index=0&lang.css": [
-    "/build/assets/Index-CvbBegx-.js",
-    "/build/assets/Index-DUCsMgIe.css"
+    "/build/assets/Index-Bx6GxKYD.js",
+    "/build/assets/Index-CpoTTkSi.css"
   ],
-  "resources/js/Pages/Profile/Index.vue?vue&type=style&index=1&scoped=82da2729&lang.css": [
-    "/build/assets/Index-CvbBegx-.js",
-    "/build/assets/Index-DUCsMgIe.css"
+  "resources/js/Pages/Profile/Index.vue?vue&type=style&index=1&scoped=d4cc8ea0&lang.css": [
+    "/build/assets/Index-Bx6GxKYD.js",
+    "/build/assets/Index-CpoTTkSi.css"
   ],
   "resources/js/Pages/Profile/Pages/Comments.vue": [
     "/build/assets/Comments-CMnhlnCO.js"
@@ -796,12 +796,12 @@
     "/build/assets/Favorite-d9E_5UlI.css"
   ],
   "resources/js/Pages/Profile/Pages/InformationEdit.vue": [
-    "/build/assets/InformationEdit-BM_aKFED.js",
-    "/build/assets/InformationEdit-CyvkPpXM.css"
+    "/build/assets/InformationEdit-ug9OJXa7.js",
+    "/build/assets/InformationEdit-DBwK2Xtn.css"
   ],
-  "resources/js/Pages/Profile/Pages/InformationEdit.vue?vue&type=style&index=0&scoped=3f6bd914&lang.css": [
-    "/build/assets/InformationEdit-BM_aKFED.js",
-    "/build/assets/InformationEdit-CyvkPpXM.css"
+  "resources/js/Pages/Profile/Pages/InformationEdit.vue?vue&type=style&index=0&scoped=6d20cbfe&lang.css": [
+    "/build/assets/InformationEdit-ug9OJXa7.js",
+    "/build/assets/InformationEdit-DBwK2Xtn.css"
   ],
   "resources/js/Pages/Profile/Pages/Order.vue": [
     "/build/assets/Order-Ckb74NlV.js"

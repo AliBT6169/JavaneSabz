@@ -1,1 +1,0 @@
-import{o as s,c as a,a as t,t as l,m as o}from"./app-Cfkw1OGR.js";const n=["href"],m={__name:"svg-component",props:["name","color","title"],setup(e){return(c,r)=>(s(),a("svg",{class:"icon",style:o({fill:e.color})},[t("use",{href:`/images/icons.svg#${e.name}`},null,8,n),t("title",null,l(e.title),1)],4))}};export{m as default};

@@ -21,7 +21,6 @@ const props = defineProps({
     orderPayments: {type: Array, default: () => []},
     shippingAddress: {type: Object, default: null},
     recentOrders: {type: Array, default: () => []},
-    provinces: {type: Array, default: () => []},
     filter: {type: String, default: ""},
     reference: {type: String, default: ""},
 });
@@ -81,7 +80,7 @@ const title = computed(() => {
                               :order="selectedOrder" :payments="orderPayments" :address="shippingAddress"/>
                 <Transaction v-else-if="section === 'payments'" :payments="payments" :filter="filter" :reference="reference"/>
                 <Favorite v-else-if="section === 'favorites'"/>
-                <InformationEdit v-else-if="section === 'settings'" :provinces="provinces"/>
+                <InformationEdit v-else-if="section === 'settings'"/>
                 <ShowProfile v-else :recent-orders="recentOrders"/>
             </div>
         </div>

@@ -9,7 +9,6 @@ import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 const props = defineProps({
     items: {type: Array, required: true},
     shippingAddress: {type: Object, default: null},
-    provinces: {type: Array, required: true},
     pendingOrderId: {type: Number, default: null},
 });
 
@@ -138,14 +137,14 @@ async function continueToPayment() {
                                 {{ shippingAddress ? 'ویرایش نشانی' : 'افزودن نشانی' }}
                             </button>
                         </div>
-                        <ShippingAddressForm v-if="editing" :address="shippingAddress" :provinces="provinces"
+                        <ShippingAddressForm v-if="editing" :address="shippingAddress"
                                              @saved="saveAddress" @cancel="editing = false"/>
                         <address v-else-if="shippingAddress" class="checkout-address">
                             <strong>{{ shippingAddress.province }}، {{ shippingAddress.city }}</strong>
                             <span>{{ shippingAddress.address }}</span>
                             <span class="checkout-muted">کد پستی <bdi>{{ shippingAddress.postcode }}</bdi></span>
                         </address>
-                        <p v-else class="checkout-muted">برای ادامهٔ خرید، نشانی تحویل را وارد کنید.</p>
+                        <p v-else class="checkout-muted">برای تکمیل نشانی ارسال، کد پستی را وارد کنید.</p>
                     </section>
                 </div>
 

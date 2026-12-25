@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Dashboard\AccountOrderResource;
 use App\Http\Resources\Dashboard\DashboardResource;
 use App\Http\Resources\Dashboard\ShippingAddressResource;
-use App\Models\Province;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -26,7 +25,6 @@ class DashboardController extends Controller
             'User' => fn () => $this->account($request),
             'orders' => $section === 'orders' ? fn () => $this->orders($request) : null,
             'payments' => $section === 'payments' ? fn () => $this->payments($request) : null,
-            'provinces' => $section === 'settings' ? fn () => Province::orderBy('name')->get(['id', 'name']) : [],
             'recentOrders' => $section === 'overview'
                 ? fn () => AccountOrderResource::collection($this->orderQuery($request)->limit(3)->get())->resolve($request)
                 : [],

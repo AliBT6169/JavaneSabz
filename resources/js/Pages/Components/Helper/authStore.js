@@ -72,7 +72,7 @@ export const useAuthStore = defineStore('auth', {
         },
         async informationUpdate(form) {
             const payload = new FormData();
-            for (const [key, value] of Object.entries({...form, city: form.city_id, marketing_sms_consent: form.marketing_sms_consent ? '1' : '0'})) {
+            for (const [key, value] of Object.entries({...form, marketing_sms_consent: form.marketing_sms_consent ? '1' : '0'})) {
                 if (value !== null && value !== undefined) payload.append(key, value);
             }
             try {

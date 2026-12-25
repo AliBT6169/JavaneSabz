@@ -43,8 +43,17 @@ class CommerceSafetyTest extends TestCase
             ->where('items.0.variation_id', $this->variation->id)
             ->where('items.0.stock', 3));
 
-        $this->patchJson(route('cart.address.update'), ['city_id' => $this->buyer->address->city_id, 'address' => 'Updated address', 'postcode' => '0123456789'])
-            ->assertOk()->assertJsonPath('data.postcode', '0123456789');
+        config(['services.api_ir.api_key' => 'postal-test-key']);
+        Http::fake(['https://s.api.ir/api/sw1/PostalCodeInfo' => Http::response([
+            'success' => true,
+            'data' => ['province' => 'مازندران', 'city' => 'ساري', 'address' => 'Updated address'],
+        ])]);
+        $this->patchJson(route('cart.address.update'), ['postcode' => '0123456789'])
+            ->assertOk()->assertJsonPath('data.postcode', '0123456789')->assertJsonPath('data.city', 'ساری');
+        Http::assertSent(fn ($request) => $request->method() === 'POST'
+            && $request->url() === 'https://s.api.ir/api/sw1/PostalCodeInfo'
+            && $request->hasHeader('Authorization', 'Bearer postal-test-key')
+            && $request->data() === ['postalCode' => '0123456789']);
         $checkout = $this->postJson(route('BuyCart.completePayment'))->assertOk();
         $order = $this->buyer->orders()->firstOrFail();
         $checkout->assertHeader('X-Checkout-Order-Id', (string) $order->id);
@@ -58,6 +67,27 @@ class CommerceSafetyTest extends TestCase
         $this->get(route('cart.show'))->assertInertia(fn (Assert $page) => $page
             ->has('items', 0)
             ->where('pendingOrderId', $order->id));
+    }
+
+    public function test_failed_postal_lookup_preserves_the_saved_shipping_address(): void
+    {
+        config(['services.api_ir.api_key' => 'postal-test-key']);
+        Http::fake(['https://s.api.ir/api/sw1/PostalCodeInfo' => Http::sequence()
+            ->push(['success' => false, 'data' => null])
+            ->push(['success' => true, 'data' => ['province' => 'تهران', 'city' => 'ساری', 'address' => 'Wrong province']])
+            ->push([], 503)]);
+
+        $this->actingAs($this->buyer)->patchJson(route('cart.address.update'), ['postcode' => '01234'])
+            ->assertUnprocessable()->assertJsonValidationErrors('postcode');
+        Http::assertNothingSent();
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $this->patchJson(route('cart.address.update'), ['postcode' => '0123456789'])
+                ->assertUnprocessable()->assertJsonValidationErrors('postcode');
+        }
+
+        $this->assertSame('Test address', $this->buyer->fresh()->address->address);
+        $this->assertSame('1234567890', $this->buyer->fresh()->address->postcode);
     }
 
     public function test_account_links_payment_review_to_its_order_and_scopes_both_to_the_buyer(): void

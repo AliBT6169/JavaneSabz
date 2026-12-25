@@ -2,11 +2,9 @@
 import axios from "axios";
 import {computed, onBeforeUnmount, reactive, ref} from "vue";
 import {useToast} from "vue-toastification";
-import ProvinceCityFields from "@/Pages/Components/Form/ProvinceCityFields.vue";
 import {useAuthStore} from "@/Pages/Components/Helper/authStore.js";
 import {errorMessage} from "@/Pages/Components/Helper/requestError.js";
 
-defineProps({provinces: {type: Array, required: true}});
 const store = useAuthStore();
 const user = store.user;
 const form = reactive({
@@ -17,13 +15,9 @@ const form = reactive({
     gender: user.gender ?? "",
     image: user.image,
     marketing_sms_consent: Boolean(user.marketing_sms_consent),
-    city_id: user.user_address.city.id ?? "",
-    address: user.user_address.address ?? "",
     post_code: user.user_post_code ?? "",
     mobile_code: "",
 });
-const province = ref(user.user_address.province.id ?? "");
-const cityBusy = ref(false);
 const saving = ref(false);
 const imageBusy = ref(false);
 const sendingCode = ref(false);
@@ -34,6 +28,9 @@ const saved = ref(false);
 const digits = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩";
 const ascii = value => String(value).trim().replace(/[۰-۹٠-٩]/g, digit => String(digits.indexOf(digit) % 10));
 const mobileChanged = computed(() => ascii(form.cellphone) !== store.user.cellphone);
+const shippingAddress = computed(() => ascii(form.post_code) === store.user.user_post_code
+    ? store.user.user_address?.full_address
+    : "");
 onBeforeUnmount(() => {
     if (imageUrl.value) URL.revokeObjectURL(imageUrl.value);
 });
@@ -85,7 +82,7 @@ async function requestCode() {
 }
 
 async function save() {
-    if (saving.value || cityBusy.value || imageBusy.value) return;
+    if (saving.value || imageBusy.value) return;
     saving.value = true;
     saved.value = false;
     try {
@@ -159,18 +156,15 @@ async function save() {
 
         <fieldset :disabled="saving" class="checkout-card checkout-form">
             <h2>نشانی ارسال</h2>
-            <ProvinceCityFields :provinces="provinces" v-model:province="province" v-model:city="form.city_id" @busy="cityBusy = $event"/>
-            <label>نشانی کامل
-                <textarea v-model="form.address" rows="2" required maxlength="500" autocomplete="street-address"></textarea>
-            </label>
             <label>کد پستی ۱۰ رقمی
                 <input v-model="form.post_code" type="text" dir="ltr" inputmode="numeric" autocomplete="postal-code"
                        required maxlength="10" pattern="[0-9۰-۹٠-٩]{10}">
             </label>
+            <p v-if="shippingAddress">{{ shippingAddress }}</p>
         </fieldset>
         <p v-if="saved" role="status" class="checkout-muted">اطلاعات حساب ذخیره شد.</p>
         <button type="submit" class="checkout-btn checkout-primary settings-save"
-                :disabled="saving || imageBusy || cityBusy || !form.city_id">
+                :disabled="saving || imageBusy">
             {{ saving ? 'در حال ذخیره…' : 'ذخیرهٔ تغییرات' }}
         </button>
     </form>

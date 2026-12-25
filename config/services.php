@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'api_ir' => [
+        'api_key' => env('API_IR_API_KEY'),
+    ],
     'zibal' => [
         'merchant' => env('ZIBAL_MERCHANT'),
         'base_url' => env('ZIBAL_BASE_URL', 'https://gateway.zibal.ir'),

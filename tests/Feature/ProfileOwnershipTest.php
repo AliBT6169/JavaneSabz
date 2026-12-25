@@ -14,20 +14,28 @@ class ProfileOwnershipTest extends TestCase
 
     private function payload(): array
     {
-        return ['id' => 99999, 'name' => $this->buyer->name, 'full_name' => 'Test Buyer', 'email' => $this->buyer->email, 'cellphone' => $this->buyer->cellphone, 'gender' => 1, 'image' => '/images/default/default.jpg', 'city' => $this->buyer->address->city_id, 'address' => 'Updated address', 'post_code' => '1234567890', 'marketing_sms_consent' => true];
+        return ['id' => 99999, 'name' => $this->buyer->name, 'full_name' => 'Test Buyer', 'email' => $this->buyer->email, 'cellphone' => $this->buyer->cellphone, 'gender' => 1, 'image' => '/images/default/default.jpg', 'post_code' => '1234567890', 'marketing_sms_consent' => true];
     }
 
-    public function test_profile_ignores_foreign_account_id_and_validates_city(): void
+    public function test_profile_ignores_foreign_account_id_and_uses_the_postal_service_address(): void
     {
+        config(['services.api_ir.api_key' => 'postal-test-key']);
+        Http::fake(['https://s.api.ir/api/sw1/PostalCodeInfo' => Http::response([
+            'success' => true,
+            'data' => ['province' => 'مازندران', 'city' => 'ساری', 'address' => 'Updated address'],
+        ])]);
         $other = User::factory()->create();
         $payload = $this->payload();
         $payload['id'] = $other->id;
+        $payload['post_code'] = '0123456789';
+        $payload['address'] = 'Untrusted address';
+        $payload['city'] = 99999;
         $this->actingAs($this->buyer)->postJson(route('user.update'), $payload)->assertOk();
         $this->assertSame('Updated address', $this->buyer->fresh()->address->address);
         $this->assertNull($other->fresh()->address);
         $this->assertTrue($this->buyer->fresh()->marketing_sms_consent);
-        $payload['city'] = 99999;
-        $this->postJson(route('user.update'), $payload)->assertUnprocessable();
+        $this->postJson(route('user.update'), $payload)->assertOk();
+        Http::assertSentCount(1);
     }
 
     public function test_primary_login_mobile_cannot_change_without_verification_of_new_number(): void
