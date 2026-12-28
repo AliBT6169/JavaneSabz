@@ -21,7 +21,7 @@ const searchKeyWordChanged = (e) => {
     loading.value = true;
     axios.get(route("admin.products.search", {name: e === '' ? '~' : e})).then((res) => {
         loading.value = false;
-        productData.value = res.data;
+        productData.value = res.data.data;
     }).catch((err) => {
         loading.value = false;
     })
@@ -37,10 +37,10 @@ const pageCount = ref({
         <LoadingComponent :loading="loading"/>
         <AdminPageShower PageName="محصولات" :PageCount="pageCount"/>
         <Pagination :links="products.links" :meta="products.meta" create-link="admin.products.create"/>
-        <AdminInput v-if="productData.length>0" class="!m-auto md:w-1/2" name="جستجو"
+        <AdminInput class="!m-auto md:w-1/2" name="جستجو"
                     @update:modelValue="searchKeyWordChanged($event)"/>
         <div v-if="productData.length>0" class="flex p-4 flex-wrap gap-10 justify-center items-start">
-            <Product v-for="item in productData" @deleted="productDeleted($event)" :product="item"/>
+            <Product v-for="item in productData" :key="item.id" @deleted="productDeleted($event)" :product="item"/>
         </div>
         <div v-else class="text-center text-xl font-bold">محصولی موجود نیست!</div>
         <AdminCreateButton table-name="products"/>

@@ -1,1 +1,0 @@
-import{o as a,c as r,a as s,b as o,w as n,d,u as l,P as u}from"./app-CSL1DoUp.js";const p={dir:"rtl",class:"text-center p-16 space-y-5"},i={__name:"404",setup(c){return(t,e)=>(a(),r("main",p,[e[1]||(e[1]=s("h1",null,"صفحه پیدا نشد",-1)),o(l(u),{href:t.route("index")},{default:n(()=>e[0]||(e[0]=[d("بازگشت به خانه")])),_:1},8,["href"])]))}};export{i as default};

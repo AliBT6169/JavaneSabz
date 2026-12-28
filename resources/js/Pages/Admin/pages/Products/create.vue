@@ -10,7 +10,9 @@ import axios, {toFormData} from "axios";
 import {useToast} from "vue-toastification";
 import AdminDataList from "@/Pages/Admin/Components/AdminDataList.vue";
 import ProductVariationModal from "@/Pages/Admin/pages/Products/ProductVariationModal.vue";
+import ProductAssistant from "@/Pages/Admin/pages/Products/ProductAssistant.vue";
 import TipTapInput from "@/Pages/Components/Form/TipTapInput.vue";
+import SvgIcon from "@/Pages/Components/svg-component.vue";
 
 import LoadingComponent from "@/Pages/Components/Home/LoadingComponent.vue";
 import Multiselect from "vue-multiselect";
@@ -20,6 +22,7 @@ const productImage = ref('');
 const equipments = ref([]);
 const loading = ref(false);
 const equipmentSelected = ref([]);
+const assistantOpen = ref(false);
 
 onMounted(async () => {
     await axios.get(route('admin.equipments.getAll')).then(res => {
@@ -124,7 +127,19 @@ const VariationDataChanged = (index, value) => {
 <template>
     <Layout>
         <LoadingComponent :loading="loading"/>
-        <form @submit.prevent="saveChanges" class="pb-20">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div class="product-create-modes" role="group" aria-label="روش افزودن محصول">
+                <button type="button" :aria-pressed="!assistantOpen" @click="assistantOpen = false">افزودن دستی</button>
+                <button type="button" :aria-pressed="assistantOpen" @click="assistantOpen = true">
+                    <SvgIcon name="magic" aria-hidden="true"/> دستیار افزودن محصول
+                </button>
+            </div>
+            <Link :href="route('admin.products.index')" class="product-create-back">
+                <SvgIcon name="chev-right" aria-hidden="true"/> فهرست محصولات
+            </Link>
+        </div>
+        <ProductAssistant v-show="assistantOpen"/>
+        <form v-show="!assistantOpen" @submit.prevent="saveChanges" class="pb-20">
             <label for="image"
                    class="mb-4 cursor-pointer w-60 m-auto flex justify-center items-center duration-300 hover:scale-95 overflow-hidden">
                 <input type="file" id="image"
@@ -201,6 +216,22 @@ const VariationDataChanged = (index, value) => {
     </Layout>
 </template>
 <style scoped>
+.product-create-modes {
+    @apply flex flex-wrap gap-1 rounded-xl border border-slate-300/80 bg-white/70 p-1 dark:border-slate-700 dark:bg-slate-900/50;
+}
+
+.product-create-modes button, .product-create-back {
+    @apply inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 dark:text-slate-100 dark:hover:bg-slate-700 sm:px-3.5 sm:text-sm;
+}
+
+.product-create-modes button[aria-pressed="true"] {
+    @apply bg-[#dceee0] text-[#173c2c] dark:bg-[#315344] dark:text-[#effaf0];
+}
+
+.product-create-modes :deep(svg), .product-create-back :deep(svg) {
+    @apply size-3.5 fill-current;
+}
+
 :deep(.multiselect__option) {
     @apply bg-adminColor2/50;
 }

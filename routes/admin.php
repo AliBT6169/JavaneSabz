@@ -52,6 +52,8 @@ Route::middleware(AdminMiddleware::class)->group(function () {
         Route::get('/product/show', 'show')->name('products.show');
         Route::get('/product', 'create')->name('products.create');
         Route::post('/product', 'store')->name('products.store');
+        Route::post('/product/research', 'research')->middleware('throttle:6,1')->name('products.research');
+        Route::post('/product/read-label', 'readLabel')->middleware('throttle:6,1')->name('products.read-label');
         Route::get('/product/search/{name}', 'search')->name('products.search');
         Route::patch('/product/{id}', 'active_DeActive')->name('products.active_DeActive');
         Route::get('/product/{id}', 'edit')->name('products.edit');

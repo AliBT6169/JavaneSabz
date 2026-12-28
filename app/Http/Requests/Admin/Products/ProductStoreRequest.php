@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\Products;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ProductStoreRequest extends FormRequest
 {
@@ -23,7 +24,7 @@ class ProductStoreRequest extends FormRequest
     {
         return [
             'image' => 'required|image|max:5120',
-            'name' => 'required|string|max:50|unique:products,name',
+            'name' => ['required', 'string', 'max:255', Rule::unique('products', 'name')->withoutTrashed()],
             'brand' => 'required|exists:brands,id',
             'category' => 'required|exists:categories,id',
             'description' => 'required|string',
@@ -41,5 +42,10 @@ class ProductStoreRequest extends FormRequest
             'variation.*.is_special' => 'required|boolean',
             'variation.*.image.*' => 'required|image|max:5120',
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['name.unique' => 'محصولی با این نام در فهرست محصولات وجود دارد.'];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,12 +17,25 @@ final class CatalogProductService
         try {
             return DB::transaction(function () use ($data, $id, &$created) {
                 $product = $id ? Product::lockForUpdate()->findOrFail($id) : new Product;
+                $name = $data['name'];
+                $slug = $product->slug;
+                if ($product->name !== $name) {
+                    if (Product::where('name', $name)->when($id, fn ($query) => $query->whereKeyNot($id))->exists()) {
+                        throw ValidationException::withMessages(['name' => 'محصولی با این نام در فهرست محصولات وجود دارد.']);
+                    }
+
+                    $slug = $this->availableSlug($name, $id);
+                }
                 $image = $product->primary_image;
                 if (! empty($data['image'])) {
                     $image = $this->media->store($data['image'], 'images/products');
                     $created[] = $image;
                 }
-                $product->fill(['name' => $data['name'], 'slug' => $data['name'], 'brand_id' => $data['brand'], 'category_id' => $data['category'], 'description' => $data['description'], 'is_active' => $data['is_active'], 'primary_image' => $image])->save();
+                try {
+                    $product->fill(['name' => $name, 'slug' => $slug, 'brand_id' => $data['brand'], 'category_id' => $data['category'], 'description' => $data['description'], 'is_active' => $data['is_active'], 'primary_image' => $image])->save();
+                } catch (UniqueConstraintViolationException) {
+                    throw ValidationException::withMessages(['name' => 'هم‌زمان محصولی با این آدرس ثبت شد. دوباره تلاش کنید.']);
+                }
                 $product->Equipments()->sync($data['equipments'] ?? []);
                 $kept = [];
                 foreach ($data['variation'] as $row) {
@@ -69,6 +83,18 @@ final class CatalogProductService
                 $this->media->delete($path);
             } throw $e;
         }
+    }
+
+    private function availableSlug(string $name, ?int $productId): string
+    {
+        $slug = $name;
+        $existing = Product::withTrashed()->when($productId, fn ($query) => $query->whereKeyNot($productId));
+        for ($number = 2; (clone $existing)->where('slug', $slug)->exists(); $number++) {
+            $suffix = '-'.$number;
+            $slug = mb_substr($name, 0, 255 - strlen($suffix)).$suffix;
+        }
+
+        return $slug;
     }
 
     public function delete(int $id): void

@@ -1,1 +1,0 @@
-import{_ as a}from"./_plugin-vue_export-helper-DlAUqK2U.js";import{o as s,c as e,t as c,l as o}from"./app-CSL1DoUp.js";const r={__name:"AccountStatus",props:{state:{type:Array,required:!0}},setup(t){return(n,u)=>(s(),e("span",{class:o(["account-status","status-"+t.state[1]])},c(t.state[0]),3))}},_=a(r,[["__scopeId","data-v-8586c2b2"]]);export{_ as default};

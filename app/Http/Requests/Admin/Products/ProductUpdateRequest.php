@@ -24,7 +24,7 @@ class ProductUpdateRequest extends FormRequest
         return [
             'id' => 'required|exists:products,id',
             'image' => 'nullable|image|max:5120',
-            'name' => 'required|string|max:50',
+            'name' => 'required|string|max:255',
             'brand' => 'required|exists:brands,id',
             'category' => 'required|exists:categories,id',
             'description' => 'required|string',
