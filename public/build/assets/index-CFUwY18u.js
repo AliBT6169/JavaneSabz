@@ -1,1 +1,0 @@
-import{G as o}from"./app-DO1KtspU.js";const{Axios:e,AxiosError:a,CanceledError:s,isCancel:t,CancelToken:i,VERSION:n,all:l,Cancel:x,isAxiosError:C,spread:c,toFormData:d,AxiosHeaders:m,HttpStatusCode:p,formToJSON:A,getAdapter:E,mergeConfig:f}=o;export{d as t};

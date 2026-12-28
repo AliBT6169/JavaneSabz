@@ -18,6 +18,7 @@ const sourceUrl = ref("");
 const sourceType = ref("");
 const lookupStatus = ref("");
 const analysisLookup = ref(null);
+const missingSections = ref([]);
 const sourceExpanded = ref(false);
 const description = ref("");
 const brands = ref([]);
@@ -272,6 +273,7 @@ async function research() {
         sourceType.value = data.source_type;
         lookupStatus.value = data.lookup_status || "";
         analysisLookup.value = data.analysis_lookup || null;
+        missingSections.value = data.missing_sections || [];
         description.value = data.description_html;
         reviewing.value = true;
         focusPanel(stepHeading);
@@ -577,12 +579,13 @@ function editInputs() {
                             <div><h2 id="assistant-sources-title">منابع پیش‌نویس</h2></div>
                         </div>
                         <p v-if="sourceType === 'provided'" class="source-note">پیش‌نویس از متن منبع تهیه شده است. آن را با برچسب محصول تطبیق دهید.</p>
+                        <p v-if="missingSections.length" class="source-note">بخش‌های نیازمند تکمیل پیش از ثبت: {{ missingSections.join("، ") }}</p>
                         <p v-if="analysisLookup" class="source-note">
                             برای {{ analysisLookup.total }} خانهٔ آنالیز جست‌وجو شد. {{ analysisLookup.remaining }} خانه هنوز به منبع منطبق نیاز دارد.
                         </p>
                         <p v-if="sourceType === 'combined'" class="source-note">برای تکمیل جزئیات ناخوانا از منابع وب هم استفاده شده است. اطلاعات افزوده‌شده و لینک منابع را بازبینی کنید.</p>
                         <p v-else-if="lookupStatus === 'no_match'" class="source-note">جست‌وجوی تکمیلی انجام شد. برای جزئیات ناخوانا منبع منطبق با همین محصول پیدا نشد.</p>
-                        <p v-else-if="lookupStatus === 'unavailable'" class="source-note">جست‌وجوی تکمیلی کامل نشد. جزئیات ناخوانا برای بازبینی در پیش‌نویس مشخص شده‌اند.</p>
+                        <p v-else-if="lookupStatus === 'unavailable'" class="source-note">جست‌وجوی تکمیلی کامل نشد.</p>
                         <ul v-if="sources.length" class="source-links">
                             <li v-for="source in sources" :key="source.id">
                                 <a :href="source.url" target="_blank" rel="noopener noreferrer"><span>{{ source.title }}</span><SvgIcon name="arrow-left" aria-hidden="true"/></a>

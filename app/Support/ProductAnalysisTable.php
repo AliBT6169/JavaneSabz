@@ -102,9 +102,34 @@ final class ProductAnalysisTable
 
     public static function withoutAnalysisTables(string $markdown): string
     {
-        $tables = array_filter(self::tableBlocks($markdown), fn (string $block) => self::fromMarkdown($block) !== null);
+        $tables = array_filter(self::tableBlocks($markdown), fn (string $block) => self::fromMarkdown($block) !== null
+            || self::singlePercentageTable($block) !== null);
 
         return trim(str_replace($tables, '', $markdown));
+    }
+
+    public static function singlePercentageTable(string $markdown): ?string
+    {
+        foreach (self::tableBlocks($markdown) as $block) {
+            $lines = preg_split('/\R/u', $block) ?: [];
+            $headers = array_map('trim', explode('|', trim(trim($lines[0]), '|')));
+            if (count($headers) !== 2
+                || ! in_array(self::normalize($headers[0]), ['عنصر', 'ترکیب', 'ماده', 'جزء', 'مادهٔمغذی', 'ingredient', 'nutrient'], true)
+                || ! in_array(self::normalize($headers[1]), ['درصد', '%', 'درصدتضمینشده', 'درصدضمانتشده', 'percent', 'percentage'], true)) {
+                continue;
+            }
+
+            $readable = array_filter(array_slice($lines, 2), static function (string $line): bool {
+                $cells = array_map('trim', explode('|', trim(trim($line), '|')));
+
+                return count($cells) === 2 && $cells[0] !== '' && self::number($cells[1]) !== null;
+            });
+            if ($readable !== []) {
+                return implode("\n", [$lines[0], '| --- | --- |', ...$readable]);
+            }
+        }
+
+        return null;
     }
 
     private static function addRow(array &$rows, string $key, array $value): void

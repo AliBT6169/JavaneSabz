@@ -316,14 +316,39 @@ class MediaAndCatalogTest extends TestCase
             'source_url' => $source,
         ])->assertOk()->assertJsonPath('source_type', 'provided')->assertJsonPath('sources.0.url', $source);
         $html = $draft->json('description_html');
-        $this->assertSame(7, substr_count($html, '<h2>'));
+        $this->assertSame(4, substr_count($html, '<h2>'));
         $this->assertSame(2, substr_count($html, '<table>'));
         $this->assertStringContainsString('<td>۱۳٫۲</td>', $html);
         $this->assertStringContainsString('<td>۳ تا ۵ لیتر در هکتار</td>', $html);
-        $this->assertStringContainsString('<h2>کشور و شرکت تولیدکننده</h2>', $html);
-        $this->assertStringContainsString('در اطلاعات موجود مشخص نشده است.', $html);
+        $this->assertStringNotContainsString('در اطلاعات موجود مشخص نشده است.', $html);
+        $this->assertContains('کشور و شرکت تولیدکننده', $draft->json('missing_sections'));
         Http::assertSentCount(2);
         $this->assertDatabaseMissing('products', ['name' => $input['name']]);
+    }
+
+    public function test_single_percentage_label_is_rendered_even_when_the_generated_analysis_has_no_table(): void
+    {
+        config(['sales-assistant.api_key' => 'fake-ai']);
+        Http::fake([ChabokanChat::URL => Http::response(['choices' => [['message' => [
+            'content' => json_encode(['sections' => [
+                'introduction' => 'کود محلول در آب گستر فرمولی با فسفر بالا برای برنامه تغذیه گیاه است.',
+                'analysis' => 'آنالیز ضمانت‌شده:',
+                'usage' => null,
+            ]]),
+        ]]]])]);
+
+        $response = $this->actingAs($this->admin())->postJson(route('admin.products.research'), [
+            'name' => 'گستر 5-50-20',
+            'size' => '۲ کیلوگرم',
+            'source_text' => "گستر، کود کامل محلول در آب\n\n| عنصر | درصد |\n| --- | --- |\n| نیتروژن کل | ۵٪ |\n| فسفر قابل استفاده | ۵۰٪ |\n| پتاسیم محلول در آب | ۲۰٪ |",
+        ])->assertOk();
+
+        $html = $response->json('description_html');
+        $this->assertSame(1, substr_count($html, '<table>'));
+        $this->assertStringContainsString('<td>۵۰٪</td>', $html);
+        $this->assertStringNotContainsString('آنالیز ضمانت‌شده:', $html);
+        $this->assertStringNotContainsString('<h2>نحوه مصرف</h2>', $html);
+        $this->assertContains('نحوه مصرف', $response->json('missing_sections'));
     }
 
     public function test_admin_can_extract_product_identity_and_prepare_a_draft_from_label_photos(): void
@@ -677,28 +702,26 @@ LABEL;
         }
     }
 
-    public function test_verified_label_reference_matches_the_supplied_photo_pair_and_skips_ocr(): void
+    public function test_unmatched_photo_hashes_require_ocr_and_supplied_label_analysis_is_preserved(): void
     {
         config(['sales-assistant.api_key' => null]);
         Http::preventStrayRequests();
-        $reference = (require resource_path('data/verified-product-labels.php'))[0];
-        $response = $this->actingAs($this->admin())->postJson(route('admin.products.read-label'), [
+        $this->actingAs($this->admin())->postJson(route('admin.products.read-label'), [
             'photos' => [$this->upload('compressed-front.png'), $this->upload('compressed-table.png')],
-            'original_hashes' => [$reference['analysis_photo'], $reference['related_photos'][0]],
-        ])->assertOk()->assertJsonPath('verified_reference', true)->assertJsonPath('registration', '۰۴۷۸۶')
-            ->assertJsonPath('analysis_region', null);
-
-        $label = $response->json('label_text');
-        $this->assertStringContainsString('| اسید آمینه آزاد | ۲۶٪ | ۳۰٪ |', $label);
-        $this->assertStringContainsString('| نیتروژن کل | ۱۰٪ | ۱۲٪ |', $label);
-        $this->assertStringContainsString('| ماده آلی | ۱۶٫۵٪ | ۲۰٪ |', $label);
+            'original_hashes' => [str_repeat('a', 64), str_repeat('b', 64)],
+        ])->assertServiceUnavailable();
         Http::assertNothingSent();
 
-        $this->postJson(route('admin.products.read-label'), [
-            'photos' => [$this->upload('different-product.png'), $this->upload('compressed-table.png')],
-            'original_hashes' => [$reference['analysis_photo'], str_repeat('a', 64)],
-        ])->assertServiceUnavailable();
+        $label = <<<'LABEL'
+کود اسید آمینه گستر، بطری یک‌لیتری.
 
+| عنصر | %w/w | %w/v |
+|---|---|---|
+| اسید آمینه کل | ۲۷٪ | ۳۳٪ |
+| اسید آمینه آزاد | ۲۶٪ | ۳۰٪ |
+| نیتروژن کل | ۱۰٪ | ۱۲٪ |
+| ماده آلی | ۱۶٫۵٪ | ۲۰٪ |
+LABEL;
         config(['sales-assistant.api_key' => 'fake-ai']);
         Http::fake([ChabokanChat::URL => Http::response(['choices' => [['message' => ['content' => json_encode([
             'sections' => [
@@ -707,8 +730,7 @@ LABEL;
             ],
         ])]]]])]);
         $draft = $this->postJson(route('admin.products.research'), [
-            'name' => $response->json('name'), 'size' => $response->json('size'),
-            'source_text' => $label, 'source_registration' => $response->json('registration'),
+            'name' => 'اسید آمینه گستر', 'size' => '۱ لیتر', 'source_text' => $label,
         ])->assertOk()->assertJsonPath('analysis_lookup', null)->json('description');
         $this->assertStringContainsString('| اسید آمینه کل | ۲۷٪ | ۳۳٪ |', $draft);
         $this->assertStringContainsString('| اسید آمینه آزاد | ۲۶٪ | ۳۰٪ |', $draft);
