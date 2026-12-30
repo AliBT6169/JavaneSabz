@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="{{URL('images/default/logo.png')}}">
     <meta name="enamad" content="56204204"/>
+    <meta name="business-profile-verification" content="zCRZU4pJNai9p_7312XPUecTkaVQim91gksl575SXxI">
     @if ($page['component'] === 'Index')
         <link rel="preload" as="image" href="/images/farm.webp" type="image/webp" fetchpriority="high">
     @endif
