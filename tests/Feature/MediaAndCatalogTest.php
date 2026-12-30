@@ -15,6 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CommerceFixtures;
 use Tests\TestCase;
 
@@ -61,6 +62,20 @@ class MediaAndCatalogTest extends TestCase
         $this->postJson(route('admin.courses.addMedia'), ['file' => $this->upload('photo.png'), 'type' => 'video'])->assertUnprocessable();
         $this->postJson(route('admin.courses.addMedia'), ['file' => $this->upload('photo.php'), 'type' => 'image'])->assertUnprocessable();
         $this->assertDatabaseCount('gallery', 0);
+    }
+
+    #[TestWith(['true', 1])]
+    #[TestWith(['false', 0])]
+    public function test_blog_can_be_created_with_status_from_the_admin_form(string $status, int $storedStatus): void
+    {
+        $this->actingAs($this->admin())->post(route('admin.blogs.store'), [
+            'title' => 'Blog from the admin form',
+            'icon' => $this->upload('blog.png'),
+            'description' => str_repeat('Blog description. ', 15),
+            'status' => $status,
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $this->assertDatabaseHas('blogs', ['title' => 'Blog from the admin form', 'status' => $storedStatus]);
     }
 
     public function test_owned_media_can_be_claimed_but_other_admin_draft_cannot(): void

@@ -14,6 +14,15 @@ class BlogStoreRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $status = $this->input('status');
+
+        if (in_array($status, ['true', 'false'], true)) {
+            $this->merge(['status' => $status === 'true']);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
