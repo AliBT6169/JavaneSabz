@@ -38,6 +38,8 @@ class BlogUpdateRequest extends FormRequest
             }, 'max:2048'],
             'title' => 'required|string|min:3|max:255',
             'description' => 'required|string|min:200',
+            'inline_images' => 'sometimes|array',
+            'inline_images.*' => 'required|image|mimes:jpeg,png,gif,webp|max:2048',
             'status' => 'required|boolean',
         ];
     }

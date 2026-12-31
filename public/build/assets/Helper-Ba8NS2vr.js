@@ -1,1 +1,0 @@
-import{p as o,q as a,s as e,v as i}from"./app-Bg6rzKR8.js";import n from"./Favorite-ecpk97Ha.js";const r=o(n),u=a(!1),s=a(!1),l=a(),v=t=>{e().isAuthenticated?(s.value=!s.value,t==="Favorite"&&(l.value=r)):i().warning("برای دسترسی باید به حساب کاربری خود وارد شوید")};export{s as M,l as a,u as c,v as m};

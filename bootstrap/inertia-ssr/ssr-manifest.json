@@ -15,6 +15,14 @@
   "node_modules/vue3-carousel/dist/carousel.mjs": [
     "/build/assets/carousel-CRceHnXD.js"
   ],
+  "resources/css/admin-editor-form.css?vue&type=style&index=0&src=1dcc5323&scoped=1dcc5323&lang.css": [
+    "/build/assets/CourseForm-CXEaDIFY.js",
+    "/build/assets/CourseForm-IZyWUvFj.css"
+  ],
+  "resources/css/admin-editor-form.css?vue&type=style&index=0&src=b340e98e&scoped=b340e98e&lang.css": [
+    "/build/assets/BlogForm-DDv4KVeI.js",
+    "/build/assets/BlogForm-BA0tHFvI.css"
+  ],
   "resources/js/Components/ApplicationLogo.vue": [
     "/build/assets/ApplicationLogo-3H3I4iid.js"
   ],
@@ -146,6 +154,14 @@
   "resources/js/Pages/Admin/Components/AttributeProductVariationItem.vue": [
     "/build/assets/AttributeProductVariationItem-q4LFK_Lk.js"
   ],
+  "resources/js/Pages/Admin/Components/Blogs/BlogForm.vue": [
+    "/build/assets/BlogForm-DDv4KVeI.js",
+    "/build/assets/BlogForm-BA0tHFvI.css"
+  ],
+  "resources/js/Pages/Admin/Components/Blogs/BlogForm.vue?vue&type=style&index=1&scoped=b340e98e&lang.css": [
+    "/build/assets/BlogForm-DDv4KVeI.js",
+    "/build/assets/BlogForm-BA0tHFvI.css"
+  ],
   "resources/js/Pages/Admin/Components/BrandItem.vue": [
     "/build/assets/BrandItem-C7xeQHaS.js"
   ],
@@ -159,12 +175,12 @@
     "/build/assets/CourseAdminItem-D2ZyLcxD.js"
   ],
   "resources/js/Pages/Admin/Components/Courses/CourseForm.vue": [
-    "/build/assets/CourseForm-CbjI0vqm.js",
-    "/build/assets/CourseForm-CTNh4lmw.css"
+    "/build/assets/CourseForm-CXEaDIFY.js",
+    "/build/assets/CourseForm-IZyWUvFj.css"
   ],
-  "resources/js/Pages/Admin/Components/Courses/CourseForm.vue?vue&type=style&index=0&scoped=6865ada4&lang.css": [
-    "/build/assets/CourseForm-CbjI0vqm.js",
-    "/build/assets/CourseForm-CTNh4lmw.css"
+  "resources/js/Pages/Admin/Components/Courses/CourseForm.vue?vue&type=style&index=1&scoped=1dcc5323&lang.css": [
+    "/build/assets/CourseForm-CXEaDIFY.js",
+    "/build/assets/CourseForm-IZyWUvFj.css"
   ],
   "resources/js/Pages/Admin/Components/Dashboard/AdminProductShow.vue": [
     "/build/assets/AdminProductShow-DRKFWghj.js"
@@ -225,10 +241,10 @@
     "/build/assets/AdminBlogItem-CZ_T3zrd.js"
   ],
   "resources/js/Pages/Admin/pages/Blogs/create.vue": [
-    "/build/assets/create-aoMUwIbU.js"
+    "/build/assets/create-CWbPZHxH.js"
   ],
   "resources/js/Pages/Admin/pages/Blogs/edit.vue": [
-    "/build/assets/edit-C1Ba7w46.js"
+    "/build/assets/edit-1V5Y40qU.js"
   ],
   "resources/js/Pages/Admin/pages/Blogs/index.vue": [
     "/build/assets/index-BAbuW9ue.js"
@@ -258,10 +274,10 @@
     "/build/assets/index-CLm9JRUZ.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/create.vue": [
-    "/build/assets/create-C5bBvgI_.js"
+    "/build/assets/create-C65w0mjw.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/edit.vue": [
-    "/build/assets/edit-Bzua4SvX.js"
+    "/build/assets/edit-Bfug5c3B.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/index.vue": [
     "/build/assets/index-DiIqMEzn.js"
@@ -512,7 +528,7 @@
     "/build/assets/ButtonBT2-DlW6E_nf.js"
   ],
   "resources/js/Pages/Components/Form/CKEditorInput.vue": [
-    "/build/assets/CKEditorInput-Cp4iuiyM.js"
+    "/build/assets/CKEditorInput-CJETY2lI.js"
   ],
   "resources/js/Pages/Components/Form/CheckBoxBT.vue": [
     "/build/assets/CheckBoxBT-B3FfvkFe.js"
@@ -545,6 +561,10 @@
     "/build/assets/Helper-DTz5p_aX.js"
   ],
   "resources/js/Pages/Components/Helper/authStore.js": [],
+  "resources/js/Pages/Components/Helper/blogDescription.js": [
+    "/build/assets/BlogForm-DDv4KVeI.js",
+    "/build/assets/BlogForm-BA0tHFvI.css"
+  ],
   "resources/js/Pages/Components/Helper/indexData.js": [],
   "resources/js/Pages/Components/Helper/requestError.js": [],
   "resources/js/Pages/Components/Helper/storefrontContact.js": [

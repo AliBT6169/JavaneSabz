@@ -34,6 +34,8 @@ class BlogStoreRequest extends FormRequest
             'title' => 'required|string|min:5|max:255|unique:blogs',
             'icon' => 'required|image|max:2048',
             'description' => 'required|string|min:200',
+            'inline_images' => 'sometimes|array',
+            'inline_images.*' => 'required|image|mimes:jpeg,png,gif,webp|max:2048',
             'status' => 'required|boolean',
         ];
     }

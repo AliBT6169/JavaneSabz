@@ -116,6 +116,60 @@ class MediaAndCatalogTest extends TestCase
         }
     }
 
+    public function test_blog_inline_images_survive_create_edit_and_public_display(): void
+    {
+        $this->actingAs($this->admin());
+        $text = str_repeat('Blog description. ', 15);
+        $this->post(route('admin.blogs.store'), [
+            'title' => 'Blog with inline images',
+            'icon' => $this->upload('cover.png'),
+            'description' => $text.'<img src="blog-inline-image:0" alt="First image">',
+            'inline_images' => [$this->upload('blog-image.png')],
+            'status' => '1',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $blog = Blog::where('title', 'Blog with inline images')->firstOrFail();
+        $firstImage = (new \Symfony\Component\DomCrawler\Crawler($blog->description))->filter('img')->attr('src');
+        $this->assertStringStartsWith('/images/blogs/content/', $firstImage);
+        $this->assertFileExists(public_path($firstImage));
+        $this->assertFileExists(public_path($blog->icon));
+
+        $changed = $this->post(route('admin.blogs.update'), [
+            'id' => $blog->id,
+            'title' => $blog->title,
+            'icon' => $blog->icon,
+            'description' => $blog->description.'<img src="blog-inline-image:0" alt="New image">',
+            'inline_images' => [$this->upload('blog-image.png')],
+            'status' => '1',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $description = $blog->fresh()->description;
+        $images = (new \Symfony\Component\DomCrawler\Crawler($description))->filter('img');
+        $this->assertSame($firstImage, $images->first()->attr('src'));
+        $secondImage = $images->last()->attr('src');
+        $this->assertNotSame($firstImage, $secondImage);
+        $this->assertFileExists(public_path($secondImage));
+        $changed->assertJsonPath('data', $description);
+        $this->get(route('blogs.show', ['id' => $blog->id, 'slug' => 'blog-with-inline-images']))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('BlogShow')->where('blog.data.description', $description));
+    }
+
+    public function test_missing_inline_image_rolls_back_other_image_uploads(): void
+    {
+        $this->actingAs($this->admin())->post(route('admin.blogs.store'), [
+            'title' => 'Blog with missing image',
+            'icon' => $this->upload('cover.png'),
+            'description' => str_repeat('Blog description. ', 15).'<img src="blog-inline-image:0"><img src="blog-inline-image:1">',
+            'inline_images' => [$this->upload('inline.png')],
+            'status' => '1',
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('description');
+
+        $this->assertDatabaseCount('blogs', 0);
+        $this->assertSame([], File::files(public_path('images/blogs/content')));
+    }
+
     public function test_owned_media_can_be_claimed_but_other_admin_draft_cannot(): void
     {
         $owner = $this->admin();
