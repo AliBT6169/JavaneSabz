@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\BrandResource;
 use App\Http\Resources\Home\Blog\BlogShowResource;
 use App\Http\Resources\Home\Blog\IndexBlogResource;
+use App\Http\Resources\Home\CourseSummaryResource;
 use App\Http\Resources\Home\IndexBannersResource;
 use App\Http\Resources\Home\IndexSliderResource;
 use App\Http\Resources\Home\Product\IndexProductVariationsResource;
@@ -12,6 +13,7 @@ use App\Models\Banner;
 use App\Models\Blog;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Course;
 use App\Models\ProductVariation;
 use App\Models\Setting;
 use App\Models\SliderSettings;
@@ -48,6 +50,8 @@ class IndexController extends Controller
                 ] + $category->only(['id', 'name', 'icon', 'productsQuantity'])),
             'banners' => IndexBannersResource::collection(Banner::with('attribute')->whereNotNull('attribute_id')->where('is_active', true)->latest()->limit(20)->get()),
             'slider' => IndexSliderResource::collection(SliderSettings::with('attribute')->where('status', 1)->latest()->limit(20)->get()),
+            'courses' => CourseSummaryResource::collection(Course::query()
+                ->latest()->orderByDesc('id')->limit(3)->get(['id', 'title', 'subject', 'avatar'])),
             'isAuth' => Auth::check(),
         ];
 

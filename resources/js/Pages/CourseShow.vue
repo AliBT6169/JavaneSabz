@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {onMounted} from "vue";
 import axios from "axios";
+import {Link} from "@inertiajs/vue3";
 import IndexLyout from "@/Pages/IndexLyout.vue";
 
 const props = defineProps<{
@@ -24,6 +25,9 @@ onMounted(async () => {
 <template>
     <IndexLyout>
         <main dir="rtl" class="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+            <Link :href="route('courses.index')" class="mb-4 inline-flex min-h-11 items-center text-sm font-bold text-[var(--store-accent)] hover:underline">
+                همهٔ آموزش‌ها
+            </Link>
             <article class="bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
                 <!-- Avatar / Cover Image -->
                 <div class="relative w-full h-64 sm:h-80 md:h-[450px]">

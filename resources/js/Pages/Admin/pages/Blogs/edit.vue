@@ -22,7 +22,7 @@ const icon = ref(props.data.data.icon);
 const form = ref({
     id: props.data.data.id,
     title: props.data.data.title,
-    status: Boolean(props.data.data.status),
+    status: Number(props.data.data.status) === 1,
     description: props.data.data.description,
 });
 
@@ -38,20 +38,21 @@ const sendData = async () => {
         listeners: {
             set: async () => {
                 loading.value = true;
-                const formData = new FormData();
-                toFormData(form.value, formData);
-                if (icon.value !== '')
-                    formData.append('icon', icon.value.get('image'));
-                else
-                    formData.append('icon', icon.value);
-                await axios.post(route('admin.blogs.update'), formData).then(res => {
-                    loading.value = false;
+                try {
+                    const formData = toFormData({
+                        ...form.value,
+                        status: form.value.status ? '1' : '0',
+                    }, new FormData());
+                    const image = icon.value instanceof FormData ? icon.value.get('image') : icon.value;
+                    formData.append('icon', image);
+                    const res = await axios.post(route('admin.blogs.update'), formData);
                     useToast().success(res.data.message);
                     preview.value.innerHTML = res.data.data;
-                }).catch(err => {
+                } catch (err) {
+                    useToast().error(err.response?.data?.message ?? 'ذخیره تغییرات وبلاگ انجام نشد.');
+                } finally {
                     loading.value = false;
-                    useToast().error(err.response.data.message)
-                });
+                }
             }
         }
     }

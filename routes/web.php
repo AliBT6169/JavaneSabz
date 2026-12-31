@@ -113,6 +113,7 @@ Route::prefix('courses')
     ->name('courses.')
     ->controller(CourseController::class)
     ->group(function () {
+        Route::get('/', 'publicPages')->name('index');
         Route::get('/show/{id}', 'show')->name('show');
         Route::get('/increaseView{id}', 'increaseView')->name('increaseView');
     });

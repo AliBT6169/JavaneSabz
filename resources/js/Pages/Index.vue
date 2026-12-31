@@ -2,6 +2,7 @@
 import {computed, onMounted} from "vue";
 import {Head, Link} from "@inertiajs/vue3";
 import IndexLayout from "@/Pages/IndexLyout.vue";
+import CourseCard from "@/Pages/Components/Home/CourseCard.vue";
 import LandingCollections from "@/Pages/Components/Home/LandingCollections.vue";
 import LandingProductCard from "@/Pages/Components/Home/LandingProductCard.vue";
 import SvgComponent from "@/Pages/Components/svg-component.vue";
@@ -24,6 +25,7 @@ onMounted(async () => {
 
 const categories = computed(() => (props.indexData.categories ?? []).filter(category => category.slug));
 const brands = computed(() => (props.indexData.brands?.data ?? []).filter(brand => brand.slug));
+const courses = computed(() => props.indexData.courses?.data ?? []);
 const sections = computed(() => {
     const byId = new Map((props.indexData.slider?.data ?? []).map(item => [item.id, item]));
     for (const banner of props.indexData.banners?.data ?? []) {
@@ -65,6 +67,7 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
                         </Link>
                         <a v-if="categories.length" href="#shop-categories" class="hero-secondary">مرور دسته‌ها</a>
                         <Link v-else :href="route('searchPage')" class="hero-secondary">جستجوی محصول</Link>
+                        <Link v-if="courses.length" :href="route('courses.index')" class="hero-secondary">آموزش‌های کشاورزی</Link>
                     </div>
                 </div>
                 <div class="hero-visual">
@@ -111,6 +114,21 @@ const {favorites, changingFavorites, toggleFavorite} = useProductFavorites();
                     </li>
                 </ul>
                 <LandingCollections v-else :collections="section.collections"/>
+            </section>
+
+            <section v-if="courses.length" class="landing-section" aria-labelledby="latest-courses-title">
+                <div class="section-heading">
+                    <h2 id="latest-courses-title">تازه‌ترین آموزش‌ها</h2>
+                    <Link :href="route('courses.index')" class="section-link">
+                        همهٔ آموزش‌ها
+                        <SvgComponent name="arrow-left" class="size-4" aria-hidden="true"/>
+                    </Link>
+                </div>
+                <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <li v-for="course in courses" :key="course.id" class="min-w-0">
+                        <CourseCard :course="course"/>
+                    </li>
+                </ul>
             </section>
 
             <section v-if="brands.length" class="landing-section" aria-labelledby="brands-title">

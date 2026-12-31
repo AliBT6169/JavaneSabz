@@ -39,8 +39,8 @@ defineProps({
             </div>
 
             <!-- Content Section -->
-            <article class="prose prose-lg prose-slate dark:prose-invert max-w-none mx-auto bg-white dark:bg-gray-800 p-8 md:p-12 rounded-3xl shadow-lg border border-gray-100 dark:border-gray-700">
-                <div class="leading-relaxed text-justify" v-html="blog.data.description"></div>
+            <article class="bg-white dark:bg-gray-800 p-4 sm:p-8 md:p-12 rounded-3xl shadow-lg border border-gray-100 dark:border-gray-700">
+                <div class="article-content" v-html="blog.data.description"></div>
             </article>
 
             <!-- Footer / Share Section (Optional Placeholder) -->
@@ -51,16 +51,60 @@ defineProps({
     </IndexLyout>
 </template>
 
-<style>
-/* Custom prose styling for better typography in the content block */
-.prose img {
+<style scoped>
+.article-content {
+    overflow-x: auto;
+    overflow-wrap: anywhere;
+    line-height: 1.9;
+}
+.article-content :deep(:is(p, ul, ol, blockquote, pre, table, hr) + *) {
+    margin-block-start: 1em;
+}
+.article-content :deep(:is(h1, h2, h3, h4, h5, h6)) {
+    font-weight: 800;
+    line-height: 1.5;
+    margin-block-end: .45em;
+}
+.article-content :deep(:is(h1, h2)) { font-size: clamp(1.25rem, 3vw, 1.65rem); }
+.article-content :deep(h3) { font-size: 1.15em; }
+.article-content :deep(:is(ul, ol)) { padding-inline-start: 1.5em; }
+.article-content :deep(ul) { list-style: disc; }
+.article-content :deep(ol) { list-style: decimal; }
+.article-content :deep(a) { color: var(--store-accent); text-decoration: underline; }
+.article-content :deep(:is(blockquote, pre)) {
+    background: var(--store-soft);
+    border-radius: .5rem;
+    padding: .65rem .85rem;
+}
+.article-content :deep(blockquote) { border-inline-start: 3px solid var(--store-accent); }
+.article-content :deep(pre) { overflow-x: auto; }
+.article-content :deep(hr) { border-color: var(--store-line); }
+.article-content :deep(img) {
+    height: auto;
     border-radius: 1rem;
-    margin-left: auto;
-    margin-right: auto;
+    margin-inline: auto;
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
-.prose h2, .prose h3 {
-    color: inherit;
+.article-content :deep(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .95em;
+    line-height: 1.65;
+}
+.article-content :deep(caption) {
+    padding-block: .4rem;
+    color: var(--store-muted);
+    font-weight: 700;
+}
+.article-content :deep(:is(th, td)) {
+    min-width: 6rem;
+    padding: .55rem .75rem;
+    border: 1px solid var(--store-line);
+    text-align: start;
+    vertical-align: top;
+}
+.article-content :deep(th) {
+    background-color: var(--store-soft);
     font-weight: 700;
 }
 </style>

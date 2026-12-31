@@ -1,0 +1,1 @@
+import{s as o,H as a}from"./app-Bg6rzKR8.js";function l(){const s=o(),e=a({}),t=a({});async function n(i){t[i.id]=!0;try{e[i.id]=await s.likeOrUnLike(i.id,e[i.id]??i.is_liked)}finally{delete t[i.id]}}return{favorites:e,changingFavorites:t,toggleFavorite:n}}export{l as u};

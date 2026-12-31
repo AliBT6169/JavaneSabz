@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Admin\Course\CourseStoreRequest;
 use App\Http\Requests\Course\AddMediaToCourseRequest;
 use App\Http\Resources\Admin\Courses\CourseResource;
+use App\Http\Resources\Home\CourseSummaryResource;
 use App\Models\Course;
 use App\Services\CourseService;
 use App\Support\StorefrontSeo;
@@ -54,11 +55,21 @@ class CourseController extends Controller
             'seo' => StorefrontSeo::page($course->title,
                 StorefrontSeo::text($course->content) ?: "دورهٔ آموزشی {$course->title} در جوانه سبز.",
                 StorefrontSeo::url('courses.show', ['id' => $id]), StorefrontSeo::image($course->avatar),
-                array_filter(['@type' => 'Course', 'keywords' => $course->subject])),
+                array_filter(['@type' => 'Course', 'keywords' => $course->subject]),
+                [['آموزش‌های کشاورزی', StorefrontSeo::url('courses.index')]]),
         ]);
     }
 
-    public function publicPages() {}
+    public function publicPages(): Response
+    {
+        $courses = Course::query()->latest()->orderByDesc('id')->paginate(12, ['id', 'title', 'subject', 'avatar']);
+
+        return Inertia::render('Courses', [
+            'courses' => CourseSummaryResource::collection($courses),
+            'seo' => StorefrontSeo::listing('آموزش‌های کشاورزی', 'راهنماها و دوره‌های آموزشی کشاورزی جوانه سبز.',
+                StorefrontSeo::url('courses.index'), $courses, indexable: $courses->total() > 0),
+        ]);
+    }
 
     public function edit(int $id): Response
     {

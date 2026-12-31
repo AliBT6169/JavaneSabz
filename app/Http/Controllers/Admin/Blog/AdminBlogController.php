@@ -75,7 +75,7 @@ class AdminBlogController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'ملیات به روز رسانی بلاگ موفقیت آمیز بودع',
+            'message' => 'عملیات به روز رسانی بلاگ موفقیت آمیز بود',
             'data' => $request->description,
             'status' => 201,
         ]);

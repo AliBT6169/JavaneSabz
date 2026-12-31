@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Blog;
 use App\Models\Course;
 use App\Models\Gallery;
 use App\Models\Product;
@@ -76,6 +77,43 @@ class MediaAndCatalogTest extends TestCase
         ], ['Accept' => 'application/json'])->assertOk();
 
         $this->assertDatabaseHas('blogs', ['title' => 'Blog from the admin form', 'status' => $storedStatus]);
+    }
+
+    #[TestWith([false, '0'])]
+    #[TestWith([true, '1'])]
+    public function test_blog_update_accepts_existing_or_new_image(bool $replaceImage, string $status): void
+    {
+        $admin = $this->admin();
+        $originalPath = '/images/blogs/original.png';
+        $this->upload('original.png')->move(public_path('images/blogs'), 'original.png');
+        $blog = Blog::create([
+            'user_id' => $admin->id,
+            'title' => 'Original title',
+            'slug' => 'original-title',
+            'icon' => $originalPath,
+            'description' => 'Original description',
+            'status' => $status === '0',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.blogs.update'), [
+            'id' => $blog->id,
+            'title' => 'Updated title',
+            'icon' => $replaceImage ? $this->upload('replacement.png') : $originalPath,
+            'description' => str_repeat('Updated blog description. ', 10),
+            'status' => $status,
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $blog->refresh();
+        $this->assertSame('Updated title', $blog->title);
+        $this->assertSame((int) $status, (int) $blog->status);
+        $this->assertFileExists(public_path($blog->icon));
+
+        if ($replaceImage) {
+            $this->assertNotSame($originalPath, $blog->icon);
+            $this->assertFileDoesNotExist(public_path($originalPath));
+        } else {
+            $this->assertSame($originalPath, $blog->icon);
+        }
     }
 
     public function test_owned_media_can_be_claimed_but_other_admin_draft_cannot(): void

@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Blog;
+use App\Models\Course;
 use App\Models\ProductVariation;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\CommerceFixtures;
 use Tests\TestCase;
 
@@ -116,6 +118,59 @@ class StorefrontSeoTest extends TestCase
             'X-Inertia-Partial-Data' => 'blog',
             'X-Inertia-Version' => app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request()),
         ])->assertOk()->assertJsonFragment(['og:type' => 'article']);
+    }
+
+    public function test_published_blog_exposes_editor_formatting_to_the_article_page(): void
+    {
+        $description = '<h2>برنامه کوددهی</h2><ul><li>آبیاری</li></ul>'
+            .'<table><caption>مقدار مصرف</caption><tbody><tr><th>زمان</th>'
+            .'<td style="text-align: center">بهار</td></tr></tbody></table>';
+        $blog = Blog::create([
+            'user_id' => $this->buyer->id,
+            'title' => 'برنامه کوددهی',
+            'slug' => 'برنامه-کوددهی',
+            'icon' => '/images/default/default.jpg',
+            'description' => $description,
+            'status' => true,
+        ]);
+
+        $this->get(route('blogs.show', ['id' => $blog->id, 'slug' => $blog->slug]))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('BlogShow')
+                ->where('blog.data.description', $description));
+    }
+
+    public function test_visitors_can_find_recent_courses_on_the_homepage_and_browse_the_archive(): void
+    {
+        $this->get(route('courses.index'))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Courses')->has('courses.data', 0));
+
+        $courses = collect(range(1, 13))->map(fn ($number) => Course::create([
+            'title' => 'آموزش '.$number,
+            'subject' => 'آبیاری',
+            'avatar' => '/images/default/default.jpg',
+            'content' => '<p>راهنمای آبیاری</p>',
+        ]));
+        $first = $courses->first();
+        $latest = $courses->last();
+
+        $this->get(route('index'))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Index')
+                ->has('indexData.courses.data', 3)
+                ->where('indexData.courses.data.0.id', $latest->id)
+                ->missing('indexData.courses.data.0.content'));
+        $this->get(route('courses.index'))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Courses')
+                ->has('courses.data', 12)
+                ->where('courses.data.0.id', $latest->id)
+                ->where('courses.links.next', route('courses.index', ['page' => 2])));
+        $this->get(route('courses.index', ['page' => 2]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('courses.data', 1)
+                ->where('courses.data.0.id', $first->id));
+        $this->get(route('courses.show', ['id' => $latest->id]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('CourseShow')
+                ->where('course.data.id', $latest->id));
     }
 
     private function schema(string $html): array

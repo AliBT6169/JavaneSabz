@@ -153,10 +153,18 @@
     "/build/assets/CategoryItem-adrA_FgD.js"
   ],
   "resources/js/Pages/Admin/Components/Courses/CourseAdminItem.vue": [
-    "/build/assets/CourseAdminItem-DhKH8K59.js"
+    "/build/assets/CourseAdminItem-D2ZyLcxD.js"
   ],
   "resources/js/Pages/Admin/Components/Courses/CourseAdminItem.vue?vue&type=script&setup=true&lang.ts": [
-    "/build/assets/CourseAdminItem-DhKH8K59.js"
+    "/build/assets/CourseAdminItem-D2ZyLcxD.js"
+  ],
+  "resources/js/Pages/Admin/Components/Courses/CourseForm.vue": [
+    "/build/assets/CourseForm-CbjI0vqm.js",
+    "/build/assets/CourseForm-CTNh4lmw.css"
+  ],
+  "resources/js/Pages/Admin/Components/Courses/CourseForm.vue?vue&type=style&index=0&scoped=6865ada4&lang.css": [
+    "/build/assets/CourseForm-CbjI0vqm.js",
+    "/build/assets/CourseForm-CTNh4lmw.css"
   ],
   "resources/js/Pages/Admin/Components/Dashboard/AdminProductShow.vue": [
     "/build/assets/AdminProductShow-DRKFWghj.js"
@@ -220,7 +228,7 @@
     "/build/assets/create-aoMUwIbU.js"
   ],
   "resources/js/Pages/Admin/pages/Blogs/edit.vue": [
-    "/build/assets/edit-DshUZ3Of.js"
+    "/build/assets/edit-C1Ba7w46.js"
   ],
   "resources/js/Pages/Admin/pages/Blogs/index.vue": [
     "/build/assets/index-BAbuW9ue.js"
@@ -250,19 +258,16 @@
     "/build/assets/index-CLm9JRUZ.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/create.vue": [
-    "/build/assets/create-C0ZQadIF.js"
-  ],
-  "resources/js/Pages/Admin/pages/Courses/create.vue?vue&type=script&setup=true&lang.ts": [
-    "/build/assets/create-C0ZQadIF.js"
+    "/build/assets/create-C5bBvgI_.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/edit.vue": [
-    "/build/assets/edit-DwpFHTfl.js"
+    "/build/assets/edit-Bzua4SvX.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/index.vue": [
-    "/build/assets/index-GB_fFmuC.js"
+    "/build/assets/index-DiIqMEzn.js"
   ],
   "resources/js/Pages/Admin/pages/Courses/index.vue?vue&type=script&setup=true&lang.ts": [
-    "/build/assets/index-GB_fFmuC.js"
+    "/build/assets/index-DiIqMEzn.js"
   ],
   "resources/js/Pages/Admin/pages/Equipments/Create.vue": [
     "/build/assets/Create-D2ls-X5D.js"
@@ -458,12 +463,12 @@
     "/build/assets/VerifyEmail-rIEuKUiB.js"
   ],
   "resources/js/Pages/BlogShow.vue": [
-    "/build/assets/BlogShow-B9PDtaZS.js",
-    "/build/assets/BlogShow-DObcNyRC.css"
+    "/build/assets/BlogShow-BUhLCa7d.js",
+    "/build/assets/BlogShow-BWfJDbAW.css"
   ],
-  "resources/js/Pages/BlogShow.vue?vue&type=style&index=0&lang.css": [
-    "/build/assets/BlogShow-B9PDtaZS.js",
-    "/build/assets/BlogShow-DObcNyRC.css"
+  "resources/js/Pages/BlogShow.vue?vue&type=style&index=0&scoped=172ff8bc&lang.css": [
+    "/build/assets/BlogShow-BUhLCa7d.js",
+    "/build/assets/BlogShow-BWfJDbAW.css"
   ],
   "resources/js/Pages/Blogs.vue": [
     "/build/assets/Blogs-C4eqSKKx.js"
@@ -593,6 +598,9 @@
     "/build/assets/Comments-Cya9ekAz.js",
     "/build/assets/Comments-C1_jNevg.css"
   ],
+  "resources/js/Pages/Components/Home/CourseCard.vue": [
+    "/build/assets/CourseCard-Bxg0TCSH.js"
+  ],
   "resources/js/Pages/Components/Home/DarkLight.vue": [
     "/build/assets/DarkLight-D4LHBIHJ.js",
     "/build/assets/DarkLight-Bn2Kil0A.css"
@@ -710,21 +718,29 @@
     "/build/assets/ContinueToPayment-Cq17ke5d.css"
   ],
   "resources/js/Pages/CourseShow.vue": [
-    "/build/assets/CourseShow-BxjJWcUs.js"
+    "/build/assets/CourseShow-BoDjaLkL.js"
   ],
   "resources/js/Pages/CourseShow.vue?vue&type=script&setup=true&lang.ts": [
-    "/build/assets/CourseShow-BxjJWcUs.js"
+    "/build/assets/CourseShow-BoDjaLkL.js"
+  ],
+  "resources/js/Pages/Courses.vue": [
+    "/build/assets/Courses-CSHRZYG5.js",
+    "/build/assets/Courses-DJnvLKUs.css"
+  ],
+  "resources/js/Pages/Courses.vue?vue&type=style&index=0&scoped=d18d5952&lang.css": [
+    "/build/assets/Courses-CSHRZYG5.js",
+    "/build/assets/Courses-DJnvLKUs.css"
   ],
   "resources/js/Pages/Dashboard.vue": [
     "/build/assets/Dashboard-BVGsAUzj.js"
   ],
   "resources/js/Pages/Index.vue": [
-    "/build/assets/Index-BcLW5tUa.js",
-    "/build/assets/Index-BoS0WENw.css"
+    "/build/assets/Index-BqkR5Qj0.js",
+    "/build/assets/Index-rI30doan.css"
   ],
-  "resources/js/Pages/Index.vue?vue&type=style&index=0&scoped=482b88ef&lang.css": [
-    "/build/assets/Index-BcLW5tUa.js",
-    "/build/assets/Index-BoS0WENw.css"
+  "resources/js/Pages/Index.vue?vue&type=style&index=0&scoped=b66968e6&lang.css": [
+    "/build/assets/Index-BqkR5Qj0.js",
+    "/build/assets/Index-rI30doan.css"
   ],
   "resources/js/Pages/IndexLyout.vue": [
     "/build/assets/IndexLyout-e-F6fpTo.js",
